@@ -18,6 +18,7 @@ import { fmtNum, pct } from '../format.js';
 import { masteryPanel } from '../ui/widgets.js';
 import { maybeConcept } from '../ui/concept.js';
 import { openManualModal } from '../ui/boss.js';
+import { unitsButton } from '../ui/units.js';
 import { toast } from '../ui/modal.js';
 
 const DEG = Math.PI / 180;
@@ -215,7 +216,7 @@ export const turretView = {
         modes.map(([k, l, ok]) => h('option', { value: k, selected: mode() === k, disabled: !ok }, ok ? l : `${l} (locked)`)));
       const types = mode() === 'shield' ? ['dot-product'] : mode() === 'offset' ? ['vec-add', 'vec-components'] : ['vec-angle', 'vec-components'];
       const top = h('div.panel.row', h('span', 'Field:'), fieldSel, h('span', 'Mode:'), modeSel,
-        btn('📚 Manual', () => openManualModal(types[0]), 'small'));
+        btn('📚 Manual', () => openManualModal(types[0]), 'small'), unitsButton(mode() === 'shield' ? ['m/s'] : ['°', 'm']));
       if (mode() === 'shield') {
         cancelAnimationFrame(raf);
         if (!shieldP) newShield();

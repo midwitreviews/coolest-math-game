@@ -17,6 +17,7 @@ import { masteryPanel } from '../ui/widgets.js';
 import { maybeConcept } from '../ui/concept.js';
 import { emit } from '../events.js';
 import { openManualModal } from '../ui/boss.js';
+import { unitsButton } from '../ui/units.js';
 
 export function barTolMult(s) { return (1 + gearBonus(s, 'barTol')) * ch1TolMult(s); }
 
@@ -128,7 +129,7 @@ export const barView = {
           h('div.row', pourBtn, trickleBtn),
           h('div.row', btn(order.cur === order.ings.length - 1 ? 'Serve (Enter)' : 'Next ingredient (Enter)', () => { stopHold(); nextIngredient(); }, 'good'),
             btn('Empty (⌫)', () => { it.poured = 0; updateGauge(); }, 'small'),
-            btn('📚 Manual', () => openManualModal(it.p.type), 'small')),
+            btn('📚 Manual', () => openManualModal(it.p.type), 'small'), unitsButton(it.p)),
           h('div.small.dim', h('span.kbd', 'Space'), ' pour · ', h('span.kbd', 'Shift'), ' trickle · ', h('span.kbd', 'Enter'), ' next'))));
     }
     function resultScreen() {

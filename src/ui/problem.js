@@ -2,6 +2,7 @@
 import { h, btn } from './dom.js';
 import { parseNumber } from '../systems/grading.js';
 import { G } from '../game.js';
+import { unitsButton } from './units.js';
 
 export function answerBox(problem, onSubmit, opts = {}) {
   const input = h('input.ans', { type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: opts.placeholder ?? 'answer',
@@ -16,7 +17,7 @@ export function answerBox(problem, onSubmit, opts = {}) {
   input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); submit(); } });
   const label = problem?.exponent ? h('span.unit', 'n =') : null;
   const unit = problem?.exponent ? null : h('span.unit', problem?.unit ?? '');
-  const row = h('div.row', label, input, unit, btn(opts.label ?? 'Submit', submit, 'primary'), msg);
+  const row = h('div.row', label, input, unit, btn(opts.label ?? 'Submit', submit, 'primary'), unitsButton(problem), msg);
   const el = h('div.answer', row, keypad(() => input, submit));
   el.input = input;
   el.focus = () => setTimeout(() => input.focus(), 0);

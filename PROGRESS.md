@@ -61,6 +61,7 @@ Live build: https://midwitreviews.github.io/coolest-math-game/ (GitHub Pages, re
 **Owner feedback 2026-12-03 (bugs + bar/calculator/maths):** start a new game (Settings → reset, or a private window).
 - A "📏 New units" card appears at the top of the right column explaining N, kg, m/s² and the first Bar order's units. "Got it" closes it.
   Every later new unit gets its own card once. Training Manuals → 📏 Units lists them all.
+  After closing it, the **📏 Units** button next to any problem (answer boxes, Bar, Kitchen, Point Defense) reopens it for that problem's units.
 - Prompts, worked steps and manual formulas render as real maths (fractions, vectors, superscripts).
 - Bar: orders arrive at random (open "Order mix" to see the odds shift as you serve). There are no ingredients to buy and nothing
   goes into the inventory; you are paid when you serve. Kitchen: same.
@@ -106,6 +107,8 @@ _(One line per implementation decision, newest first.)_
   Fermi stay plain text (sig-fig strings must read literally; Fermi is prose).
 - Units: the card explains units from a problem's `\unit{}` tags plus its answer unit; compound units not in the glossary are
   explained by their parts ("cm/h" → cm, h). Seen units live in `state.unitsSeen`. Stat-bar units are introduced on first launch.
+- 📏 Units button (owner request): sits next to each answer box and in the Bar/Kitchen/Point Defense controls; reopens the card
+  titled "Units" with that problem's units, seen or not. ° counts as a unit when a prompt contains it.
 - The "New unit" card sits in the right column's flow (not floating) so it never covers an answer box.
 - Calculator trig is in degrees (the game's convention); "→ answer box" fills the modal's answer box first, else the last one used.
 - Number pad: shown by default, Settings toggle `settings.keypad`.

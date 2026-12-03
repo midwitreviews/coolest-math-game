@@ -16,6 +16,7 @@ import { pct, fmtNum, fmtMoney } from '../format.js';
 import { masteryPanel } from '../ui/widgets.js';
 import { maybeConcept } from '../ui/concept.js';
 import { openManualModal } from '../ui/boss.js';
+import { unitsButton } from '../ui/units.js';
 
 export const extruderView = {
   render(root) {
@@ -81,7 +82,7 @@ export const extruderView = {
         mount(body, h('div.panel', h('div.order-card', h('div.small.dim', `Order from ${order.customer}:`), h('b', `${d.icon} a ${order.problem.display} ${d.name.toLowerCase()}`)),
           h('p.small.dim', 'The ruler is in centimetres. Extrusion speeds up the longer you hold.'),
           ruler(), readEl,
-          h('div.row', hb, btn('Serve (Enter)', serve, 'good'), btn('Scrap & restart (⌫)', () => { length = 0; upd(); }, 'small'), btn('📚 Manual', () => openManualModal('unit-length'), 'small')),
+          h('div.row', hb, btn('Serve (Enter)', serve, 'good'), btn('Scrap & restart (⌫)', () => { length = 0; upd(); }, 'small'), btn('📚 Manual', () => openManualModal('unit-length'), 'small'), unitsButton(order.problem)),
           h('div.small.dim', h('span.kbd', 'Space'), ' extrude · ', h('span.kbd', 'Enter'), ' serve')),
           masteryPanel(['unit-length'], 'kitchen'));
         upd();
