@@ -1,11 +1,54 @@
 # Progress
 
-Status of the 3-chapter demo described in `SPEC.md`. **All milestones M1–M5 are built; next step is owner playtesting.** Build milestones in order. Each one
-ends playable, tested, committed and pushed (see `CLAUDE.md`).
+Status of the Chapter 1 rework described in `SPEC.md`. **The rework spec is drafted and waiting for owner review
+(2026-12-03). No rework code yet.** Build milestones R1–R8 in order once approved. Each one ends playable, tested,
+committed and pushed (see `CLAUDE.md`).
 
-## Milestones
+## Rework milestones (Chapter 1 only)
 
-### M1: Shell, core systems, and the Bar (first feel test)
+### R1: Bug fixes
+- [ ] Hydroponics: grow-time limit (≤ 3× true time), Discard button, withered (>25% error) gives no produce and no seeds, harvest by click (no auto-harvest)
+- [ ] Calculator: "Put result in the answer box" disabled when no answer box exists (no blank red popup); submitting an answer clears the calculator
+
+### R2: Chapter 1 only
+- [ ] `balance.content.maxChapter = 1` hides chapter 2–3 tabs, bosses, items, loot, debug shortcuts and offline simulation
+- [ ] Save version bump with wipe + notice; new starting state (SPEC §4.0)
+- [ ] "Chapter 2: coming soon" screen after The Gala
+
+### R3: Stats and bosses
+- [ ] New Mass/Accel/Force formulas (SPEC §2.1); mastery hidden, no Accel from mastery
+- [ ] Boss damage: no floor, `minHits` cap, new HPs, "appears when" requirements, rewards are unlocks
+- [ ] Boss strip on every tab: HP bar, yellow Force bar, hits to kill, live pops
+
+### R4: Bar rework
+- [ ] Bar + Kitchen merged into one Bar tab and job
+- [ ] Seats, arrivals (online and offline), Accept / Turn away, ingredient shelf with caps, overflow to the cargo hold
+- [ ] Recipes and snacks tables (SPEC §4.1.6), stacked coloured pour layers, glass-capacity guarantee
+- [ ] Streak, recipe Accel bonuses with stars, snack Mass, Earth tourists (after 1.3b)
+
+### R5: Levels and roadmaps
+- [ ] XP tables, levels 1–10 for Bar, Hydroponics, Shipping Desk
+- [ ] Roadmap strip + unrolled roadmap, locked content hidden, level-up banner, NEW badges, starters
+
+### R6: Shipping Desk
+- [ ] Contracts, outposts, customs-form Fermi with star rewards, imports, rare recipes, gear rolls
+- [ ] Fermi bank expanded to ≥ 20 templates, at least half about the station
+- [ ] Remove selling from Cargo
+
+### R7: UI
+- [ ] Cargo: Locker (paper doll, owned gear with stars, stat breakdown, full inventory) + gear shop with stat previews + Supplies with Shelving
+- [ ] Gear converted to Mass % / utility; duplicate gear → stars
+- [ ] Inventory shown only where used (Bar shelf, Hydroponics seed packets); right column = Calc + Scratch only
+
+### R8: Balance pass
+- [ ] Play chapter 1 end to end; tune `balance.js` against the Force targets in SPEC §11; update smoke test
+
+## First build (chapters 1–3, archived)
+
+_Built and pushed before the rework. Chapters 2–3 stay in the code for reference but are shelved (SPEC §1.1)._
+
+
+#### M1: Shell, core systems, and the Bar (first feel test)
 - [x] `index.html`, `css/style.css` with the SS13-style layout (SPEC §9): stat bar, department-grouped sidebar, centre panel, right column (paper doll + inventory), Station Log ticker
 - [x] `balance.js`, `rng.js`, `format.js` (SI prefixes), `events.js`
 - [x] State, versioned save/load, autosave, export/import/reset, offline catch-up skeleton
@@ -20,7 +63,7 @@ ends playable, tested, committed and pushed (see `CLAUDE.md`).
 - [x] Debug panel (SPEC §10.4)
 - [x] `tests/smoke.mjs`
 
-### M2: The rest of Chapter 1
+#### M2: The rest of Chapter 1
 - [x] Generators + tests: `unit-length`, `unit-rate`, `dimensional`, `fermi`, `sigfigs`
 - [x] Snack Extruder + food items + permanent Mass (with cap)
 - [x] Hydroponics (trays, real-time growth, harvest timer, yields, seeds, Mutant Starfruit rare)
@@ -29,7 +72,7 @@ ends playable, tested, committed and pushed (see `CLAUDE.md`).
 - [x] Concept checks (ch1 set), Golden Jigger rare, Study Coffee → Cheat Sheets
 - [x] Manuals for all ch1 types; CASSIE lines expanded to at least 60
 
-### M3: Chapter 2 + automation framework
+#### M3: Chapter 2 + automation framework
 - [x] Generators + tests: `vec-angle`, `vec-components`, `vec-add`, `dot-product`
 - [x] Asteroid Turret (canvas): basic, range focus, Offset Turret, Shield Calibration; Near Belt field
 - [x] Refinery (queue + Precision Pour, exotic matter absorb) and Fabricator (blueprints, recipes, queues)
@@ -37,7 +80,7 @@ ends playable, tested, committed and pushed (see `CLAUDE.md`).
 - [x] Automation modules: framework + Auto-Dispenser, Auto-Extruder, Hydro-Timer, Targeting Computer
 - [x] Bosses 2.2a, 2.2b, 2.3, 2.4 and the Ch2 Cert; ch2 concept checks; manuals
 
-### M4: Chapter 3 + demo ending
+#### M4: Chapter 3 + demo ending
 - [x] Generators + tests: `const-velocity`, `avg-velocity`, `inst-velocity`, `kinematics`, `free-fall`, `integrate-accel`
 - [x] Pod Courier modes A–D, pod engines Mk I–III, v–t graph after Mode B
 - [x] Ice Ring and Deep Field asteroid fields (pod-range gating), Comet Heart rare
@@ -46,7 +89,7 @@ ends playable, tested, committed and pushed (see `CLAUDE.md`).
 - [x] Bosses 3.1, 3.2, 3.4, 3.5, 3.6 and the Ch3 Cert; Calculus Refresher manuals; ch3 concept checks
 - [x] Demo ending screen
 
-### M5: Retention systems and finish
+#### M5: Retention systems and finish
 - [x] Jams (spaced review schedule), Overclock stacks, manual-reward reduction after automation
 - [x] Full offline progress + "While you were away" summary
 - [x] Incidents (optional bosses) + Lucky Dice
@@ -101,6 +144,18 @@ Current Boss → answer 3 problems to beat 1.3a. `node --test tests/` and `node 
 ## Decisions
 
 _(One line per implementation decision, newest first.)_
+
+- **Rework design (2026-12-03, agreed with the owner in chat; full rules in SPEC):** Force = (60 + food Mass) × (1 + Σ gear %) ×
+  (1 + Σ recipe Accel bonuses); gear gives Mass % or utility only, duplicates add stars; recipes fill their own Accel bonus;
+  bosses unlock systems, never stats; no damage floor, hit cap HP/3; Bar + Kitchen merged as "Bar" with seats, Accept/Turn
+  away, no patience, streak (reset by turn-away or quality < 0.7); harvest by click only; levels 1–10 per job with roadmaps,
+  locked content hidden; ingredient shelf caps + cargo hold; no selling; Quartermaster replaced by the Shipping Desk
+  (export surplus, Fermi customs form, imports + rare gear); mastery hidden; chapters 2–3 shelved; saves wiped.
+- Rework choices made while writing the spec (owner can override): Bar/Hydro/Shipping roadmaps and recipe tables as in
+  SPEC §4; some bosses wait for the job level that teaches their maths (1.3b at Bar Lv 4, 1.3c at Hydro Lv 3, 1.5 at
+  Shipping Lv 2); the 1.3c boss gates sugarcane; imports aren't ordered until the Shipping Desk is open; rare recipes are
+  only ordered while you hold their ingredient; hold-full harvest excess is composted; concept checks give XP instead of
+  a timed buff; gear stars add +12.5% of base effect each, max ★5.
 
 - Maths: own TeX-subset → MathML converter (`src/tex.js`) instead of KaTeX/MathJax (no runtime deps, no network; MathML is native
   in Chrome 109+, Firefox, Safari). `h()` renders any string containing `\( \)` as maths, so views need no changes. Sig figs and
@@ -184,6 +239,14 @@ _(Newest first.)_
 ## Owner feedback log
 
 _(Paste batched feedback here or in chat, labelled **bug** or **design**. Newest first.)_
+
+- 2026-12-03 **bug**: hydroponics accepts any grow time (tray locked forever); a 1 s grow returns seeds; "Put result in answer box"
+  shows a blank red popup with no answer box; submitting should clear the calculator. **Planned in R1.**
+- 2026-12-03 **design** (playtest): the game feels meaningless. Bar/Snacks/Hydroponics only fill an inventory and money that
+  do nothing; Force and bosses feel disconnected; levels don't feel like anything; the Snack Extruder has no purpose.
+  Requests: merge Bar and snacks; hydroponics feeds drinks, Cargo feeds snacks; snacks give Mass, drinks give Accel;
+  Force shown as a yellow bar under the boss HP; remove maxSolves; stacked pour layers. Discussed at length; result is the
+  Chapter 1 rework in SPEC. **Spec drafted, awaiting review.**
 
 - 2026-12-03 **bug**: logo animation restarts (stat bar rebuilt every tick); native scrollbars on hover; yellow outlines clipped or
   overlapping; `§` reads as a digit; reloading a tab rerolls the problem. **All fixed.**
