@@ -63,10 +63,10 @@ tests/
 ```
 Force (N) = Mass (kg) × Accel (m/s²) × product of multipliers
 Mass  = 60 base + gear mass + permanent food mass + exotic matter absorbed
-Accel = (1.0 base + gear accel) × (1 + 0.01 × total mastery ranks) × (1 + drink buff)
+Accel = (1.0 base + gear accel) × (1 + 0.01 × total mastery ranks)
 ```
 
-- The stat bar is always visible: Force, Mass, Accel, spacebucks (§), current boss and its HP.
+- The stat bar is always visible: Force, Mass, Accel, spacebucks ($), current boss and its HP.
 - Every number with a unit uses SI-prefix formatting (`1.24 kN`). A settings toggle
   switches to scientific notation.
 - Hovering an item shows its ΔForce if equipped.
@@ -97,7 +97,7 @@ Accel = (1.0 base + gear accel) × (1 + 0.01 × total mastery ranks) × (1 + dri
 - Certification bosses have 3–4 **phases**, each its own problem type and HP bar.
 - A boss screen shows: story blurb, problem, answer box, HP bar, **Study** button (opens
   the Training Manual for that problem type) and, if owned, a **Use Cheat Sheet** button.
-- Cheat Sheet (consumable from the bar's Study Coffee): shows the generator's
+- Cheat Sheet (consumable: tipped by Bar customers for perfect drinks, and in loot tables): shows the generator's
   `steps` one at a time. The player still types the final answer.
 - Defeating a boss: CASSIE line, log entry, rewards, unlocks.
 
@@ -231,49 +231,44 @@ are visible, greyed out, and say what unlocks them.
 
 ### 4.1 Bar (Service): `unit-volume`, `density`
 
-- **Order card:** a drink recipe whose ingredients are given in mixed units, e.g.
-  *Nebula Sour: 1.5 fl oz gin · 30 mL lime juice · 12 g syrup (ρ = 1.30 g/mL) · ½ cup soda*.
+_Redesigned 2026-12 (owner feedback): no recipe menu, no ingredient inventory, no drink items or
+timed buffs. Drinks are served straight to the customer._
+
+- **Orders arrive at random.** A random customer (the Clown, a sleepy Botanist, ...) orders a
+  randomly named drink (*Airlock Mule*, *Clown Car Daiquiri*, ...) with random silly ingredients
+  in mixed units, e.g. *4.3 cL recycled water (do not ask) · 12 g honey (ρ = 1.42 g/mL)*.
+  Names and ingredients don't have to stay consistent; the maths does.
+- **Complexity tiers** (`balance.bar.tiers`) keep the learning progression: 1 ingredient in
+  mL/cL/L → 2 ingredients → one given by mass (density) → fl oz (difficulty 2, needs the 1.3b
+  boss) → cups/tbsp/tsp and kg/m³ (difficulty 3) → 4 ingredients with 2 by mass. Tiers unlock
+  by Bar level.
+- **Weighting:** each unlocked tier has a weight. It ramps up as the tier below is served well
+  (quality ≥ 0.7) and fades as the tier above is served well, so orders drift toward harder,
+  better-paying ones as the player gets good. The Bar tab shows the current order mix.
 - **Pour:** for each ingredient, hold **Pour** (25 mL/s) or **Trickle** (4 mL/s) and
   release. The glass shows an mL-graduated gauge. The target is never shown in mL, so the
   player has to convert. Holding either button = mouse/touch hold or holding Space/Shift.
 - **Grading:** per-ingredient accuracy (tol 15%). Drink quality = mean accuracy.
   Perfect = every ingredient perfect.
-- **Rewards:** § = price × quality (+ tip if quality ≥ 0.9). Quality ≥ 0.7 also yields the
-  drink item into inventory (drink it for its buff, or sell it). XP.
-- **Ingredients:** spirits/soda/syrup bought cheaply at the Cargo Shop; juices and beans
-  come from Hydroponics. A recipe whose ingredients are missing is shown but disabled.
-- **Recipes** (unlock by Bar level):
-
-| Drink | Lvl | Needs | Effect when drunk |
-| --- | --- | --- | --- |
-| Station Water | 1 | water (free) | none; cheap practice |
-| Nebula Sour | 1 | gin, lime, syrup | +5% Accel, 15 min |
-| Plasma Punch | 5 | rum, berries, syrup | +8% Accel, 20 min |
-| Study Coffee | 8 | coffee beans, water | becomes a **Cheat Sheet** (see 2.3) |
-| Engineer's Grog | 12 | rum, lime, syrup, soda | +10% Accel, 30 min |
-| Starfruit Fizz | 15 | starfruit juice, soda | +12% Accel, 30 min |
-| Mutant Starfruit Fizz | 15 | mutant starfruit, soda | +15% Accel, 2 h |
-
-- Only one drink buff is active at a time. A stronger one replaces a weaker one;
-  drinking the same one refreshes its duration.
+- **Rewards:** $ = tier price × quality (+ tip if quality ≥ 0.9), and XP. Nothing goes into the
+  inventory, except: a perfect drink has an 8% chance that the customer tips a **Cheat Sheet**.
+- The current order is saved until it is served: reloading or switching tabs never rerolls it.
 - **Signature rare:** *Golden Jigger* (trinket), 1/400 chance per **perfect** drink.
   +25% tolerance in all ch1 minigames; perfect Refinery pours give +1 ingot.
-- **Automation:** *Auto-Dispenser* (blueprint at `unit-volume` rank 3). It makes the
-  cheapest owned recipe you've unlocked, at quality 0.8, and sells it.
-- Difficulty scales with level: more ingredients, more unit kinds, densities.
+- **Automation:** *Auto-Dispenser* (blueprint at `unit-volume` rank 3). It serves random orders
+  (same tier weights) at quality 0.8.
 
 ### 4.2 Kitchen: Snack Extruder (Service) `unit-length`
 
 - Unlocked by the 1.3 Shift Evaluation (the first boss).
-- **Order:** "0.42 yd hotdog", "14 in pretzel", "0.8 m sandwich". Hold **Extrude**: the snack
-  grows along a cm ruler (and accelerates slowly the longer you hold, so it's not trivial).
-  Release.
+- **Order:** a random customer orders a random unlocked snack: "0.42 yd hotdog", "14 in pretzel",
+  "0.8 m sandwich". Sandwiches unlock at Kitchen level 4, subs at 8, the Gravmelon Tart after the
+  3.6 boss. Hold **Extrude**: the snack grows along a cm ruler (and accelerates slowly the longer
+  you hold, so it's not trivial). Release.
 - **Grading:** tol 12%.
-- **Rewards:** a food item. Eating food gives **permanent** Mass:
-  `0.05–0.25 kg × quality`. Total food Mass is capped at 20 kg in the demo, and the cap is
-  shown. Food can also be sold for §.
-- **Ingredients:** dough (wheat from Hydroponics → auto-converted), synthmeat (shop).
-- **Automation:** *Auto-Extruder* (`unit-length` rank 3).
+- **Rewards:** $ = snack price × accuracy (+ tip at ≥ 0.9) and XP. The snack goes to the
+  customer, not the inventory. No ingredients needed.
+- **Automation:** *Auto-Extruder* (`unit-length` rank 3): serves random snacks at quality 0.8.
 
 ### 4.3 Quartermaster's Guess (Supply): `fermi`
 
@@ -283,7 +278,7 @@ are visible, greyed out, and say what unlocks them.
   value.
 - The player types an estimate. Score = `|log10(guess / ref)|`: ≤ 0.15 perfect, ≤ 0.5
   good, ≤ 1.0 partial, else miss.
-- **Rewards:** salvage crates (perfect 2, good 1, partial 30% chance). § small.
+- **Rewards:** salvage crates (perfect 2, good 1, partial 30% chance). $ small.
 - Max 10 guesses per real hour (stated by CASSIE as corporate policy) so crates stay
   valuable.
 - No automation: Fermi estimating stays manual on purpose.
@@ -298,14 +293,14 @@ are visible, greyed out, and say what unlocks them.
   ≤ 10% ×1.0; ≤ 25% ×0.6; > 25% ×0.25 ("withered").
 - Growth runs in real time (2–20 min per crop) and continues offline.
 
-| Crop | Lvl | Grow time | Produce used by |
+| Crop | Lvl | Grow time | Produce |
 | --- | --- | --- | --- |
-| Lime | 1 | ~3 min | Bar |
-| Wheat | 1 | ~4 min | Kitchen dough |
-| Berries | 4 | ~6 min | Bar |
-| Coffee | 8 | ~10 min | Study Coffee |
-| Starfruit | 12 | ~15 min | Bar |
-| Advanced: Gravmelon | — (unlocked by the 3.6 boss) | r(t) = a + bt | sells high; Kitchen premium food (+0.5 kg) |
+| Lime | 1 | ~3 min | sells |
+| Wheat | 1 | ~4 min | sells |
+| Berries | 4 | ~6 min | sells |
+| Coffee | 8 | ~10 min | sells |
+| Starfruit | 12 | ~15 min | sells |
+| Advanced: Gravmelon | — (unlocked by the 3.6 boss) | r(t) = a + bt | sells high; also unlocks Gravmelon Tart orders in the Kitchen (via the 3.6 boss) |
 
 - Advanced crops (after the 3.6 boss) use `integrate-accel`: the rate grows linearly, so the
   player solves `aT + bT²/2 = H` for T.
@@ -337,7 +332,7 @@ are visible, greyed out, and say what unlocks them.
 
 | Order | Boss | Problem type | HP (N) | Unlocks / reward |
 | --- | --- | --- | --- | --- |
-| 1.3a | The Health Inspector | `unit-volume` | 150 | Kitchen; 50 § |
+| 1.3a | The Health Inspector | `unit-volume` | 150 | Kitchen; $50 |
 | 1.3b | The Syrup Smuggler | `density` | 190 | Bar recipes tier 2; Rubber Gloves |
 | 1.3c | The Overgrown Lab | `unit-rate` | 230 | Hydroponics crops tier 2; 2 salvage crates |
 | 1.4 | The Pedantic Auditor | `dimensional` | 270 | Quartermaster's Guess |
@@ -423,7 +418,7 @@ are visible, greyed out, and say what unlocks them.
   average velocity (signed). Quick, pays §.
 - **Mode D: Telemetry** (after 3.2 boss, `inst-velocity`). The station's docking ring
   position is x(t) = polynomial. Enter v at time t to match speed.
-- **Rewards:** delivery § (scaled by accuracy and engine tier), Courier XP, crate chance.
+- **Rewards:** delivery $ (scaled by accuracy and engine tier), Courier XP, crate chance.
 - **Pod engines** (pod has one engine slot; fabricated):
 
 | Engine | Recipe | Effect |
@@ -479,16 +474,16 @@ Clicking also works on touch: select an item, then a slot.
 | --- | --- | --- | --- | --- | --- |
 | Grey Jumpsuit | suit | 2 | — | — | start |
 | Assistant ID | id | — | — | 1 automation slot | start |
-| Rubber Gloves | gloves | 0.5 | — | Bar tolerance +5% | boss 1.3b / shop 60 § |
+| Rubber Gloves | gloves | 0.5 | — | Bar tolerance +5% | boss 1.3b / shop 60 $ |
 | Hard Hat | head | 1.5 | — | Refinery speed +10% | boss 1.6 / fab: 3 iron ingot |
-| Work Boots | boots | 2 | +0.2 | — | shop 120 § |
-| Oxygen Tank | back | 6 | +0.1 | — | shop 90 § |
+| Work Boots | boots | 2 | +0.2 | — | shop 120 $ |
+| Oxygen Tank | back | 6 | +0.1 | — | shop 90 $ |
 | Mag-Boots | boots | 4 | +0.5 | Courier pay +10% | fab: 4 iron ingot, 2 copper wire, 1 circuit |
 | Mining Laser | tool | 3 | — | Turret ore +15% | fab (blueprint from 2.2b): 3 iron ingot, 2 circuit |
 | Welding Visor | head | 2 | — | Turret hit window +10% | fab (blueprint from 2.4): 2 glass, 2 iron ingot |
 | EVA Suit | suit | 15 | — | Ore yield +10% | fab (blueprint from crates): 4 plating, 2 glass |
 | Jetpack | back | 10 | +1.0 | Pod pay +10% | fab (blueprint from 3.4): 6 iron ingot, 3 copper wire, 2 circuit, 2 fuel cell |
-| Chef's Apron | suit | 1 | — | Food Mass +20% | crate |
+| Chef's Apron | suit | 1 | — | Snack Extruder pay +20% | crate |
 | Technician / Engineer / Quartermaster ID | id | — | — | 2 / 3 / 4 slots | certs |
 | Golden Jigger | trinket | — | — | see 4.1 | Bar rare |
 | Comet Heart | trinket | 40 | — | — | Turret rare |
@@ -514,7 +509,7 @@ jobs with new tools.
 **Salvage crates:** opened from inventory. The weighted table holds §, ores, seeds,
 blueprints (EVA Suit, Chef's Apron) and occasional ingots.
 
-**Cargo Shop:** buys and sells. It sells seeds, spirits/soda/syrup, synthmeat, Rubber Gloves,
+**Cargo Shop:** buys and sells. It sells seeds, Rubber Gloves,
 Work Boots and Oxygen Tank. Tier 2 (after 1.5) adds more seeds and stock. Dynamic sell
 prices: each unit sold drops that item's price by 2% (floor 50%), recovering 1% per minute.
 
@@ -560,10 +555,25 @@ prices: each unit sold drops that item's price by 2% (floor 50%), recovering 1% 
   - fixed top stat bar
   - left sidebar of tabs
   - centre panel for the active view
-  - right column with paper doll + inventory, which collapses under the centre on narrow
-    screens
+  - right column with tool tabs (🎒 Gear: paper doll + inventory; 🧮 Calc; ✏️ Scratch), which
+    collapses under the centre on narrow screens
   - bottom Station Log ticker
+- The Current Boss tab (and Incident, while one is active) sits at the top of the sidebar, above
+  the departments.
 - Tab badges (a dot): crop ready, machine jammed, boss killable in one hit, incident active.
+- Money is shown as `$` (spacebucks).
+- **Problem tools (owner request, 2026-12-03):**
+  - Calculator: + − × ÷ ^, brackets, √, trig in degrees, log/ln, π, ×10ⁿ, Ans. A "→ Put result in
+    the answer box" button fills the answer box on screen (or the one used last).
+  - Scratchpad: a canvas to draw on (colours, eraser, undo, clear); not saved.
+  - Number pad next to every typed answer (digits, ., ±, ×10ⁿ, ⌫, C, Enter); can be hidden in Settings.
+- **Maths display:** prompts, worked steps and manual formulas are written in a TeX subset
+  (`\( … \)` inline, `\[ … \]` display) and rendered as MathML by `src/tex.js` (no library, no
+  network). Canvas, log and tooltip text uses its plain-text form.
+- **Units:** the first time a unit appears in a problem (and the stat-bar units N, kg, m/s² on first
+  launch), a "New unit" card explains it. Training Manuals has a Units glossary page. Every unit a
+  generator uses must have a glossary entry (tested).
+- **Problems never reroll on reload:** a problem on screen is saved until it is answered.
 
 ---
 
@@ -585,7 +595,7 @@ prices: each unit sold drops that item's price by 2% (floor 50%), recovering 1% 
    - Use the debug panel to unlock everything, then click every tab again.
    - Play one round of each minigame programmatically.
 4. **Debug panel** (toggle with the backtick key or `?debug=1`):
-   - grant § and items
+   - grant $ and items
    - set any mastery rank or job level
    - unlock any boss or section
    - force a jam or an incident
@@ -598,7 +608,7 @@ prices: each unit sold drops that item's price by 2% (floor 50%), recovering 1% 
 
 All tunable numbers live here, grouped and commented: base stats, every tolerance, pour
 rates, boss HPs and tolerances, `maxSolves`, mastery rules, XP curve, drop weights and rare
-chances, recipe costs, prices, grow times, automation rates, jam intervals, food Mass cap,
+chances, recipe costs, prices, grow times, automation rates, jam intervals,
 and incident chance. **No magic numbers in game code.** The owner tunes the game by editing
 this one file.
 

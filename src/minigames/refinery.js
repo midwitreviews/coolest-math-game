@@ -1,6 +1,6 @@
 // Refinery (SPEC §4.5): timed queue, optional Precision Pour, exotic matter absorb.
 import { h, mount, btn, bar } from '../ui/dom.js';
-import { G, now, markDirty, save, setProblem } from '../game.js';
+import { G, now, markDirty, save, setProblem, pending as keep, clearPending } from '../game.js';
 import { viewTitle } from '../ui/layout.js';
 import { B } from '../balance.js';
 import { itemDef } from '../content/items.js';
@@ -25,14 +25,17 @@ export const refineryView = {
     root.append(viewTitle('refinery', '🔥 Refinery', h('span.small.dim', 'Engineering · density (Precision Pour)')), body);
     function startPour(key) {
       const r = B.refinery.recipes[key];
-      const p = generate('density', G.rng, 2, { mode: 'v2m', substance: { name: r.label, rho: r.rho }, rhoUnit: 'g/cm³', volUnit: 'cm³', massUnit: 'g',
-        volume: roundSig(G.rng.float(50, 800), 2) });
-      p.tol = B.refinery.pourTol;
-      pour = { key, p, at: now() }; setProblem(p); draw();
+      pour = keep('pour:' + key, () => {
+        const p = generate('density', G.rng, 2, { mode: 'v2m', substance: { name: r.label, rho: r.rho }, rhoUnit: 'g/cm³', volUnit: 'cm³', massUnit: 'g',
+          volume: roundSig(G.rng.float(50, 800), 2) });
+        p.tol = B.refinery.pourTol;
+        return { key, p, at: now() };
+      }); setProblem(pour.p); draw();
     }
     function submitPour(v) {
       const s = G.state, { key, p, at } = pour;
       const g = gradeMinigame(p, v);
+      clearPending('pour:' + key);
       recordSolve(s, 'density', g.accuracy, (now() - at) / 1000, now());
       const dbl = g.accuracy >= B.refinery.pourDoubleAt;
       const extra = g.perfect && gearBonus(s, 'pourIngot') ? gearBonus(s, 'pourIngot') : 0;

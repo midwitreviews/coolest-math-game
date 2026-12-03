@@ -1,6 +1,6 @@
 // Boss screen (and Incident screen, which reuses it).
 import { h, mount, bar, btn } from './dom.js';
-import { G, now, markDirty, save, setProblem } from '../game.js';
+import { G, now, markDirty, save, setProblem, pending } from '../game.js';
 import { viewTitle, showTab } from './layout.js';
 import { answerBox, stepsList } from './problem.js';
 import { currentBoss, bossMaxHP, bossProblem, attemptBoss, ensureBoss, damageFor, bossType } from '../systems/boss.js';
@@ -26,7 +26,10 @@ function bossScreen(root, mode) {
   const body = h('div');
   root.append(viewTitle(isInc ? 'incident' : 'boss', isInc ? '🚨 Incident' : '💀 Current Boss'), body);
   const next = () => {
-    problem = isInc ? incidentProblem(G.state, G.rng) : bossProblem(G.state, G.rng);
+    const s = G.state, a = s.incidents.active;
+    problem = isInc
+      ? (a ? pending('incident', () => incidentProblem(s, G.rng), `${a.id}:${a.expiresAt}:${a.attempts}`) : null)
+      : (ensureBoss(s) ? pending('boss', () => bossProblem(s, G.rng), `${s.boss.idx}:${s.boss.phase}:${s.boss.attempts ?? 0}`) : null);
     sheetSteps = 0; setProblem(problem); draw();
   };
   function submit(v) {

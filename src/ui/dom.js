@@ -1,4 +1,6 @@
 // Tiny DOM helper: h('div.cls#id', {attrs, on:{click}}, ...children)
+// String children containing \( … \) or \[ … \] are rendered as maths (see src/tex.js).
+import { toHTML } from '../tex.js';
 export function h(tag, props, ...kids) {
   if (props === null || typeof props !== 'object' || props instanceof Node || Array.isArray(props)) { kids.unshift(props); props = {}; }
   const m = tag.match(/^([a-z0-9]+)?((?:[.#][\w-]+)*)$/i);
@@ -21,9 +23,18 @@ export function h(tag, props, ...kids) {
 function append(el, kids) {
   for (const k of kids.flat(Infinity)) {
     if (k === null || k === undefined || k === false) continue;
-    el.appendChild(k instanceof Node ? k : document.createTextNode(String(k)));
+    el.appendChild(k instanceof Node ? k : textOrMath(String(k)));
   }
 }
+const HAS_MATH = /\\[([]/;
+function textOrMath(t) {
+  if (!HAS_MATH.test(t)) return document.createTextNode(t);
+  const span = document.createElement('span');
+  span.className = 'rich';
+  span.innerHTML = toHTML(t);
+  return span;
+}
+// For text that must stay plain (canvas, title attributes, log lines) use plain() from tex.js.
 export function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); return el; }
 export function mount(el, ...kids) { clear(el); append(el, kids); return el; }
 export function bar(frac, label = '', cls = '') {

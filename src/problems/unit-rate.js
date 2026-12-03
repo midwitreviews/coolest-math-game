@@ -1,6 +1,6 @@
 import { B } from '../balance.js';
 import { roundSig } from '../rng.js';
-import { OS, fa } from './common.js';
+import { OS, fa, M, Q, MQ, FR } from './common.js';
 import { fmtVal } from '../format.js';
 
 const LEN_MM = { mm: 1, cm: 10, m: 1000, in: 25.4 };
@@ -28,14 +28,14 @@ export default {
     const rMMperMin = rate * LEN_MM[rl] / TIME_MIN[rt];
     const answer = hMMexact / rMMperMin;
     const steps = [
-      `Time = height ÷ rate. Put both in the same units first (mm and min).`,
-      `Height: ${height} ${hUnit} = ${fmtVal(hMMexact, 6)} mm.`,
-      `Rate: ${rate} ${rl}/${rt} = ${fmtVal(rMMperMin, 6)} mm/min.`,
-      `Answer: ${fmtVal(hMMexact, 6)} ÷ ${fmtVal(rMMperMin, 6)} = ${fa(answer)} min.`,
+      `${M(`t = ${FR('h', 'r')}`)} (time = height ÷ rate). Put both in the same units first (mm and min).`,
+      `Height: ${M(`${Q(height, hUnit)} = ${Q(fmtVal(hMMexact, 6), 'mm')}`)}.`,
+      `Rate: ${M(`${Q(rate, `${rl}/${rt}`)} = ${Q(fmtVal(rMMperMin, 6), 'mm/min')}`)}.`,
+      `Answer: ${M(`t = ${FR(Q(fmtVal(hMMexact, 6), 'mm'), Q(fmtVal(rMMperMin, 6), 'mm/min'))} = ${Q(fa(answer), 'min')}`)}`,
     ];
     const crop = opts.crop ?? 'The sample';
     return {
-      type: 'unit-rate', prompt: `${crop} grows ${rate} ${rl}/${rt} and is ready at ${height} ${hUnit}. How many minutes until it's ready?`,
+      type: 'unit-rate', prompt: `${crop} grows ${MQ(rate, `${rl}/${rt}`)} and is ready at ${MQ(height, hUnit)}. How many minutes until it's ready?`,
       params: { rate, rateUnit: `${rl}/${rt}`, rl, rt, height, hUnit }, answer, unit: 'min',
       tol: opts.tol ?? B.hydro.tol, grade: 'rel', steps,
     };

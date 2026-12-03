@@ -15,7 +15,7 @@ export const G = {
 export const now = clockNow;
 export function markDirty(...keys) { for (const k of keys) G.dirty.add(k); }
 export function save() { if (G.state) { G.state.lastSeen = now(); saveLocal(G.state); } }
-export function setProblem(p) { G.currentProblem = p; G.ui.debugRefresh?.(); }
+export function setProblem(p) { G.currentProblem = p; G.ui.debugRefresh?.(); if (p) G.ui.onProblem?.(p); }
 export function fastForward(ms) { advance(ms); G.ui.onFastForward?.(ms); }
 
 // Standard bookkeeping for a manual minigame solve.
@@ -27,5 +27,20 @@ export function manualSolve(type, job, accuracy, seconds, baseXp) {
   markDirty('stats', 'side');
   return mm;
 }
+// Problems on screen are stored in the save until answered, so reloading or switching tabs
+// shows the same numbers instead of a fresh (possibly easier) roll. `tag` invalidates a stored
+// entry when its context changed (e.g. a different boss phase or engine).
+export function pending(key, make, tag = '') {
+  const st = G.state;
+  st.pending = st.pending || {};
+  const cur = st.pending[key];
+  if (cur && cur.tag === tag) return cur.value;
+  const value = make();
+  st.pending[key] = { tag, value };
+  save();
+  return value;
+}
+export function clearPending(key) { if (G.state.pending) delete G.state.pending[key]; }
+export function hasPending(key) { return !!G.state.pending?.[key]; }
 export function difficulty(job) { return difficultyFor(G.state, job); }
 export { B, emit };

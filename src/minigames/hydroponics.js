@@ -1,6 +1,6 @@
 // Hydroponics (SPEC §4.4): enter minutes until harvest; trays auto-harvest at that time.
 import { h, mount, btn, bar } from '../ui/dom.js';
-import { G, now, markDirty, save, setProblem, difficulty } from '../game.js';
+import { G, now, markDirty, save, setProblem, difficulty, pending as keep, clearPending } from '../game.js';
 import { viewTitle } from '../ui/layout.js';
 import { B } from '../balance.js';
 import { CROPS } from '../content/crops.js';
@@ -26,10 +26,12 @@ export const hydroView = {
       const c = B.crops[crop];
       const T = c.growMin * G.rng.float(1 - B.hydro.growJitter, 1 + B.hydro.growJitter);
       const name = CROPS[crop].name;
-      const p = type === 'unit-rate'
-        ? generate(type, G.rng, difficulty('hydro'), { targetMin: T, crop: `${name} (tray ${i + 1})` })
-        : generate(type, G.rng, 2, { variant: 'grow', targetMin: T, crop: `${name} (tray ${i + 1})` });
-      pending[i] = { crop, problem: p, shownAt: now() };
+      // Stored per crop (not per tray) so cancelling and re-picking shows the same numbers.
+      const { p, at } = keep('hydro:' + crop, () => ({ at: now(), p: type === 'unit-rate'
+        ? generate(type, G.rng, difficulty('hydro'), { targetMin: T, crop: `The ${name.toLowerCase()}` })
+        : generate(type, G.rng, 2, { variant: 'grow', targetMin: T, crop: `The ${name.toLowerCase()}` }) }));
+      for (const k of Object.keys(pending)) if (pending[k].crop === crop) delete pending[k]; // one tray at a time per crop
+      pending[i] = { crop, problem: p, shownAt: at };
       setProblem(p); draw();
     }
     function doPlant(i, v) {
@@ -37,7 +39,7 @@ export const hydroView = {
       const m = parseNumber(v);
       if (!(m > 0) || m > 600) { toast('Enter a positive number of minutes (max 600).', 'bad'); return; }
       if (plant(G.state, i, pd.crop, pd.problem, m, (now() - pd.shownAt) / 1000, now())) {
-        delete pending[i]; setProblem(null); markDirty('inv', 'side'); save(); draw();
+        clearPending('hydro:' + pd.crop); delete pending[i]; setProblem(null); markDirty('inv', 'side'); save(); draw();
         maybeConcept('hydro');
       } else toast('No seed!', 'bad');
     }

@@ -1,6 +1,6 @@
 // Automation tab: slots, module status, jams, overclock.
 import { h, mount, btn } from './dom.js';
-import { G, now, markDirty, save, setProblem } from '../game.js';
+import { G, now, markDirty, save, setProblem, pending, clearPending } from '../game.js';
 import { viewTitle } from './layout.js';
 import { B } from '../balance.js';
 import { itemDef } from '../content/items.js';
@@ -15,13 +15,13 @@ import { answerBox, stepsList } from './problem.js';
 import { quip } from '../content/cassie.js';
 
 export function jamPopup(id, onDone) {
-  const p = jamProblem(G.state, id, G.rng);
+  const p = pending('jam:' + id, () => jamProblem(G.state, id, G.rng), String(modState(G.state, id).jamStep));
   setProblem(p);
   const fb = h('div');
   let m;
   const ab = answerBox(p, v => {
     const g = gradeBoss(p, v);
-    if (g.correct) { const lines = clearJam(G.state, id, G.rng, now()); m.close(); markDirty('inv', 'stats', 'side'); save(); toast(`Unjammed! ${lines.join(', ')}`); onDone?.(); }
+    if (g.correct) { clearPending('jam:' + id); const lines = clearJam(G.state, id, G.rng, now()); m.close(); markDirty('inv', 'stats', 'side'); save(); toast(`Unjammed! ${lines.join(', ')}`); onDone?.(); }
     else mount(fb, h('div.result.bad', `Not quite (answer ${+p.answer.toPrecision(5)} ${p.unit}). The machine is still jammed: try another.`), stepsList(p.steps));
   }, { label: 'Clear jam' });
   m = modal(`Clear jam: ${itemDef(id).name}`, h('div', h('p.cassie', `CASSIE: ${quip('jam', G.rng)}`), h('div.small.dim', `${PROBLEMS[p.type].title}: boss tolerance applies. Payout: ${B.automation.jamPayoutMult}× a normal round + ${B.automation.jamRareRolls} rare rolls.`),

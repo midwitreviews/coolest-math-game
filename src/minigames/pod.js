@@ -1,6 +1,6 @@
 // Pod Courier (SPEC §6.1–6.2): Cruise, Burn-Flip-Brake, Route Audit, Telemetry, Drop Pods.
 import { h, mount, btn } from '../ui/dom.js';
-import { G, now, markDirty, save, setProblem, difficulty } from '../game.js';
+import { G, now, markDirty, save, setProblem, difficulty, pending, clearPending } from '../game.js';
 import { viewTitle } from '../ui/layout.js';
 import { B } from '../balance.js';
 import { itemDef } from '../content/items.js';
@@ -46,6 +46,10 @@ export const podView = {
     const vt = h('canvas.game', { width: 320, height: 150, style: { maxWidth: '320px' } });
 
     function newProblem() {
+      ({ problem, shownAt } = pending('pod:' + mode, () => { rollProblem(); return { problem, shownAt: now() }; }, G.state.pod.engine));
+      setProblem(problem); result = null;
+    }
+    function rollProblem() {
       const s = G.state, e = engine(s), diff = difficulty('courier');
       if (mode === 'A') problem = generate('const-velocity', G.rng, diff, { v: e.v, variant: diff >= 3 ? 'km' : 'm' });
       else if (mode === 'B') {
@@ -54,13 +58,13 @@ export const podView = {
       } else if (mode === 'C') problem = generate('avg-velocity', G.rng, diff);
       else if (mode === 'D') problem = generate('inst-velocity', G.rng, diff);
       else problem = generate('free-fall', G.rng, Math.max(2, diff), { variant: 'delay' });
-      shownAt = now(); setProblem(problem); result = null;
     }
     function submit(v) {
       const s = G.state;
       const p = problem;
       const g = gradeMinigame(p, v);
       if (!g.valid) return;
+      clearPending('pod:' + mode);
       recordSolve(s, p.type, g.accuracy, (now() - shownAt) / 1000, now());
       const mm = manualMult(s, p.type);
       const tier = engine(s).tier;

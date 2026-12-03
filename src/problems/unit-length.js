@@ -1,6 +1,6 @@
 import { B } from '../balance.js';
 import { roundSig } from '../rng.js';
-import { OS, fa } from './common.js';
+import { OS, fa, M, U, Q, MQ, MU, FR, ANS } from './common.js';
 import { fmtVal } from '../format.js';
 
 export const LEN_CM = { mm: 0.1, cm: 1, m: 100, in: 2.54, ft: 30.48, yd: 91.44 };
@@ -26,10 +26,10 @@ export default {
     const cm = value * LEN_CM[from];
     const answer = cm / LEN_CM[to];
     const steps = [];
-    if (from !== 'cm') steps.push(`1 ${from} = ${LEN_CM[from]} cm, so ${value} ${from} = ${fmtVal(cm, 6)} cm.`);
-    if (to !== 'cm') steps.push(`1 ${to} = ${LEN_CM[to]} cm, so divide: ${fmtVal(cm, 6)} cm ÷ ${LEN_CM[to]} cm/${to}.`);
-    steps.push(`Answer: ${fa(answer)} ${to}.`);
-    return { type: 'unit-length', prompt: `Convert ${value} ${from} to ${to}.`, params: { value, from, to },
+    if (from !== 'cm') steps.push(`${M(`1\\,${U(from)} = ${Q(LEN_CM[from], 'cm')}`)}, so ${M(`${Q(value, from)} \\times ${FR(Q(LEN_CM[from], 'cm'), Q(1, from))} = ${Q(fmtVal(cm, 6), 'cm')}`)}.`);
+    if (to !== 'cm') steps.push(`${M(`1\\,${U(to)} = ${Q(LEN_CM[to], 'cm')}`)}, so ${M(`${Q(fmtVal(cm, 6), 'cm')} \\times ${FR(Q(1, to), Q(LEN_CM[to], 'cm'))}`)}.`);
+    steps.push(ANS(answer, to));
+    return { type: 'unit-length', prompt: `Convert ${MQ(value, from)} to ${MU(to)}.`, params: { value, from, to },
       answer, unit: to, tol: opts.tol ?? B.extruder.tol, grade: 'rel', steps, display: `${value} ${from}` };
   },
 };

@@ -1,6 +1,6 @@
 import { B } from '../balance.js';
 import { roundSig } from '../rng.js';
-import { OS, fa } from './common.js';
+import { OS, fa, M, U, Q, MQ, MU, FR, ANS } from './common.js';
 import { fmtVal } from '../format.js';
 
 export const SUBSTANCES = [
@@ -38,12 +38,12 @@ export default {
       const vSI = mSI / rhoSI;
       answer = vSI / VOL_M3[volUnit]; unit = volUnit;
       params = { mode, mass, massUnit, rho: rhoVal, rhoUnit, volUnit, substance: sub.name };
-      prompt = `${mass} ${massUnit} of ${sub.name} (ρ = ${rhoVal} ${rhoUnit}). What volume is that, in ${volUnit}?`;
+      prompt = `${MQ(mass, massUnit)} of ${sub.name} (${M(`\\rho = ${Q(rhoVal, rhoUnit)}`)}). What volume is that, in ${MU(volUnit)}?`;
       steps = [
-        `Volume = mass ÷ density: V = m / ρ.`,
-        `In SI: m = ${fmtVal(mSI, 6)} kg, ρ = ${fmtVal(rhoSI, 6)} kg/m³, so V = ${fmtVal(vSI, 6)} m³.`,
-        `1 ${volUnit} = ${VOL_M3[volUnit]} m³, so V = ${fmtVal(vSI, 6)} ÷ ${VOL_M3[volUnit]}.`,
-        `Answer: ${fa(answer)} ${volUnit}.`,
+        `Volume = mass ÷ density: ${M(`V = ${FR('m', '\\rho')}`)}.`,
+        `In SI units: ${M(`m = ${Q(fmtVal(mSI, 6), 'kg')}`)} and ${M(`\\rho = ${Q(fmtVal(rhoSI, 6), 'kg/m³')}`)}, so ${M(`V = ${FR(Q(fmtVal(mSI, 6), 'kg'), Q(fmtVal(rhoSI, 6), 'kg/m³'))} = ${Q(fmtVal(vSI, 6), 'm³')}`)}.`,
+        `${M(`1\\,${U(volUnit)} = ${Q(VOL_M3[volUnit], 'm³')}`)}, so ${M(`V = ${FR(Q(fmtVal(vSI, 6), 'm³'), Q(VOL_M3[volUnit], `m³/${volUnit}`))}`)}.`,
+        ANS(answer, volUnit),
       ];
     } else {
       const vol = opts.volume ?? roundSig(Math.exp(rng.float(Math.log(10), Math.log(1500))), 2);
@@ -52,12 +52,12 @@ export default {
       const mSI = rhoSI * vSI;
       answer = mSI / MASS_KG[massUnit]; unit = massUnit;
       params = { mode, volume: vol, volUnit, rho: rhoVal, rhoUnit, massUnit, substance: sub.name };
-      prompt = opts.prompt ?? `Fill a ${vol} ${volUnit} mold with ${sub.name} (ρ = ${rhoVal} ${rhoUnit}). What mass is that, in ${massUnit}?`;
+      prompt = opts.prompt ?? `Fill a ${MQ(vol, volUnit)} mold with ${sub.name} (${M(`\\rho = ${Q(rhoVal, rhoUnit)}`)}). What mass is that, in ${MU(massUnit)}?`;
       steps = [
-        `Mass = density × volume: m = ρV.`,
-        `In SI: V = ${fmtVal(vSI, 6)} m³, ρ = ${fmtVal(rhoSI, 6)} kg/m³, so m = ${fmtVal(mSI, 6)} kg.`,
-        `1 ${massUnit} = ${MASS_KG[massUnit]} kg, so m = ${fmtVal(mSI, 6)} ÷ ${MASS_KG[massUnit]}.`,
-        `Answer: ${fa(answer)} ${massUnit}.`,
+        `Mass = density × volume: ${M('m = \\rho V')}.`,
+        `In SI units: ${M(`V = ${Q(fmtVal(vSI, 6), 'm³')}`)} and ${M(`\\rho = ${Q(fmtVal(rhoSI, 6), 'kg/m³')}`)}, so ${M(`m = ${Q(fmtVal(rhoSI, 6), 'kg/m³')} \\times ${Q(fmtVal(vSI, 6), 'm³')} = ${Q(fmtVal(mSI, 6), 'kg')}`)}.`,
+        `${M(`1\\,${U(massUnit)} = ${Q(MASS_KG[massUnit], 'kg')}`)}, so ${M(`m = ${FR(Q(fmtVal(mSI, 6), 'kg'), Q(MASS_KG[massUnit], `kg/${massUnit}`))}`)}.`,
+        ANS(answer, massUnit),
       ];
     }
     return { type: 'density', prompt, params, answer, unit, tol: opts.tol ?? B.bar.tol, grade: 'rel', steps };

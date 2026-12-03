@@ -1,7 +1,8 @@
 // Asteroid Turret (SPEC §5.1): canvas grid, type a firing angle; Offset and Shield modes.
 import { h, mount, btn } from '../ui/dom.js';
-import { G, now, markDirty, save, setProblem, difficulty } from '../game.js';
+import { G, now, markDirty, save, setProblem, difficulty, pending, clearPending } from '../game.js';
 import { viewTitle } from '../ui/layout.js';
+import { keypad } from '../ui/problem.js';
 import { B } from '../balance.js';
 import { itemDef } from '../content/items.js';
 import { generate } from '../problems/registry.js';
@@ -175,11 +176,12 @@ export const turretView = {
     angIn.addEventListener('keydown', onKey); rngIn.addEventListener('keydown', onKey);
 
     // ---- shield calibration ----
-    function newShield() { shieldP = generate('dot-product', G.rng, 2, { mode: 'proj' }); shieldAt = now(); setProblem(shieldP); }
+    function newShield() { ({ p: shieldP, at: shieldAt } = pending('shield', () => ({ p: generate('dot-product', G.rng, 2, { mode: 'proj' }), at: now() }))); setProblem(shieldP); }
     function shieldSubmit(v) {
       const s = G.state;
       const g = gradeMinigame(shieldP, v);
       if (!g.valid) { toast('Enter a number.', 'bad'); return; }
+      clearPending('shield');
       recordSolve(s, 'dot-product', g.accuracy, (now() - shieldAt) / 1000, now());
       const mm = manualMult(s, 'dot-product');
       let line;
@@ -232,7 +234,8 @@ export const turretView = {
           h('div.small.dim', mode() === 'offset' ? 'Coordinates are relative to the station centre (blue). Your turret (red) is offset: aim along target − turret.' : 'Turret at the origin. Angles are degrees counter-clockwise from +x.'),
           h('div.small.dim', 'Click a rock to target it (yellow). Hit window = atan(r / distance). Range within 5% doubles the ore. Hits within 6 s of spawning give +1 ore.'),
           h('label', 'Angle (°)'), angIn, h('label', 'Range (m, optional)'), rngIn,
-          btn('FIRE (Enter)', () => { fire(angIn.value, rngIn.value); angIn.focus(); }, 'danger'), msgEl))),
+          btn('FIRE (Enter)', () => { fire(angIn.value, rngIn.value); angIn.focus(); }, 'danger'),
+          keypad(() => document.activeElement === rngIn ? rngIn : angIn, () => { fire(angIn.value, rngIn.value); angIn.focus(); }), msgEl))),
         masteryPanel(types, 'turret'));
       if (extra) mount(msgEl, extra);
       cancelAnimationFrame(raf); raf = requestAnimationFrame(draw);

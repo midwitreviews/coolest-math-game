@@ -1,7 +1,6 @@
 // Automation modules (SPEC §2.6): slots, rates, jams, overclock, offline simulation.
 import { B } from '../balance.js';
 import { itemDef } from '../content/items.js';
-import { DRINKS } from '../content/drinks.js';
 import { CROPS } from '../content/crops.js';
 import { add, remove, has, hasAll, addMoney, count } from './inventory.js';
 import { addXp, jobLevel } from './jobs.js';
@@ -11,7 +10,8 @@ import { overclockMult, overclockStacks } from './modifiers.js';
 import { roll } from './loot.js';
 import { grantDrops } from './boss.js';
 import { emit } from '../events.js';
-import { drinkUnlocked, drinkIngredients } from './bar.js';
+import { pickTier } from './bar.js';
+import { snackAvailable } from './snacks.js';
 import { ensureTrays, plant, cropUnlocked } from './hydro.js';
 import { generate } from '../problems/registry.js';
 
@@ -60,27 +60,16 @@ export function nextJamAt(state, id) {
 }
 
 // --- module actions: return true if it produced something ---
-function cheapestDrink(state) {
-  const opts = DRINKS.filter(d => drinkUnlocked(state, d) && d.id !== 'station_water' && d.id !== 'study_coffee' && hasAll(state, drinkIngredients(d)))
-    .sort((a, b) => B.drinkPrice[a.id] - B.drinkPrice[b.id]);
-  return opts[0] ?? DRINKS[0];
-}
 const ACTIONS = {
-  mod_auto_dispenser(state) {
-    const d = cheapestDrink(state);
-    const req = drinkIngredients(d);
-    if (!hasAll(state, req)) return false;
-    for (const [i, n] of Object.entries(req)) remove(state, i, n);
-    addMoney(state, B.drinkPrice[d.id] * B.automation.autoQuality);
-    addXp(state, 'bar', B.bar.xpPerDrink * B.automation.autoQuality * B.jobs.automatedXpMult);
+  mod_auto_dispenser(state, rng) {
+    const t = B.bar.tiers[pickTier(state, rng)];
+    addMoney(state, t.price * B.automation.autoQuality);
+    addXp(state, 'bar', t.xp * B.automation.autoQuality * B.jobs.automatedXpMult);
     return true;
   },
-  mod_auto_extruder(state) {
-    if (!has(state, 'wheat')) return false;
-    const meat = has(state, 'synthmeat');
-    const snack = meat ? 'hotdog' : 'pretzel';
-    remove(state, 'wheat', 1); if (meat) remove(state, 'synthmeat', 1);
-    add(state, `food_${snack}@${B.automation.autoQuality}`, 1, { silent: true });
+  mod_auto_extruder(state, rng) {
+    const sn = rng.pick(Object.keys(B.snacks).filter(x => snackAvailable(state, x)));
+    addMoney(state, B.snacks[sn].price * B.automation.autoQuality);
     addXp(state, 'kitchen', B.extruder.xpPerSnack * B.automation.autoQuality * B.jobs.automatedXpMult);
     return true;
   },
@@ -114,8 +103,8 @@ const ACTIONS = {
 // One normal round's payout, for jam clears (×8).
 function roundPayout(state, id, rng) {
   switch (id) {
-    case 'mod_auto_dispenser': return { '§': B.drinkPrice[cheapestDrink(state).id] };
-    case 'mod_auto_extruder': return { 'food_sandwich@1': 1 };
+    case 'mod_auto_dispenser': return { '§': B.bar.tiers[pickTier(state, rng)].price };
+    case 'mod_auto_extruder': return { '§': B.snacks.sandwich.price };
     case 'mod_hydro_timer': return { lime: 3 };
     case 'mod_targeting': return { [rng.weighted(Object.entries((B.fields[state.turret.field] ?? B.fields.near).ore))[0]]: 1 };
     case 'mod_autopilot': return { '§': B.pod.payB * B.pod.engineTierPay[B.engines[state.pod.engine].tier - 1] };
@@ -152,11 +141,7 @@ export function simulate(state, from, to, rng) {
   }
   return produced;
 }
-function ACTIONS_CAN_RUN(state, id) {
-  if (id === 'mod_auto_dispenser') return hasAll(state, drinkIngredients(cheapestDrink(state)));
-  if (id === 'mod_auto_extruder') return has(state, 'wheat');
-  return true;
-}
+function ACTIONS_CAN_RUN() { return true; } // no module currently needs inputs
 export function jamProblem(state, id, rng) { return generate(B.modules[id].type, rng, 2); }
 export function clearJam(state, id, rng, now = Date.now()) {
   const m = modState(state, id);
@@ -168,7 +153,7 @@ export function clearJam(state, id, rng, now = Date.now()) {
   const lines = [];
   for (const [k, v] of Object.entries(pay)) {
     const n = v * B.automation.jamPayoutMult;
-    if (k === '§') { addMoney(state, n); lines.push(`${Math.round(n)} §`); } else { add(state, k, n, { silent: true }); lines.push(`${itemDef(k).name} ×${n}`); }
+    if (k === '§') { addMoney(state, n); lines.push(`$${Math.round(n)}`); } else { add(state, k, n, { silent: true }); lines.push(`${itemDef(k).name} ×${n}`); }
   }
   const drops = roll('rare_roll', rng, { extraRolls: B.automation.jamRareRolls - 1 });
   lines.push(...grantDrops(state, drops));

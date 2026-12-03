@@ -42,7 +42,7 @@ export function fmtVal(x, sig = 4) {
   return String(parseFloat(x.toPrecision(sig)));
 }
 
-export function fmtMoney(x) { return `§${fmtNum(Math.floor(x), 6)}`; }
+export function fmtMoney(x) { return `$${fmtNum(Math.floor(x), 6)}`; }
 
 export function fmtTime(ms) {
   ms = Math.max(0, ms);

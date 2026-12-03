@@ -38,7 +38,7 @@ export function unlockEverything() {
   for (const j of Object.keys(JOB_NAMES)) setLevel(j, 20);
   addMoney(G.state, 5000);
   for (const id of ['iron_ingot', 'copper_wire', 'glass', 'coolant', 'plating', 'circuit', 'fuel_cell', 'gold_leaf']) add(G.state, id, 20, { silent: true });
-  for (const id of ['gin', 'rum', 'soda', 'syrup', 'lime', 'berries', 'coffee_beans', 'starfruit', 'wheat', 'synthmeat', 'seed_lime', 'seed_wheat', 'seed_berries', 'seed_coffee', 'seed_starfruit', 'iron_ore', 'silicate', 'copper_ore', 'ice', 'gold_ore'])
+  for (const id of ['lime', 'berries', 'coffee_beans', 'starfruit', 'wheat', 'seed_lime', 'seed_wheat', 'seed_berries', 'seed_coffee', 'seed_starfruit', 'iron_ore', 'silicate', 'copper_ore', 'ice', 'gold_ore'])
     add(G.state, id, 20, { silent: true });
   add(G.state, 'exotic_matter', 2, { silent: true });
   for (const id of Object.keys(B.modules)) add(G.state, id, 1, { silent: true });
@@ -78,7 +78,7 @@ export function renderDebug() {
     h('div.row', h('b', 'DEBUG'), h('span.dim.small', '(` to close)'), h('span', { style: { marginLeft: 'auto' } }, btn('×', () => { G.debug = false; renderDebug(); }, 'small'))),
     h('h3', 'Current answer'), ansEl,
     h('h3', 'Grant'),
-    h('div.row', money, btn('§', () => { addMoney(s, +money.value); done(); }, 'small')),
+    h('div.row', money, btn('$', () => { addMoney(s, +money.value); done(); }, 'small')),
     h('div.row', itemSel, itemN, btn('Give', () => { add(s, itemSel.value, +itemN.value); done(); }, 'small')),
     h('h3', 'Mastery / levels'),
     h('div.row', typeSel, rankN, btn('Set rank', () => { setRank(typeSel.value, Math.max(0, Math.min(5, +rankN.value))); done(); }, 'small')),

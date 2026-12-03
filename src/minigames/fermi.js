@@ -1,6 +1,6 @@
 // Quartermaster's Guess (SPEC §4.3): Fermi estimates graded on a log scale.
 import { h, mount, btn } from '../ui/dom.js';
-import { G, now, markDirty, save, setProblem } from '../game.js';
+import { G, now, markDirty, save, setProblem, pending, clearPending } from '../game.js';
 import { viewTitle } from '../ui/layout.js';
 import { B } from '../balance.js';
 import { generate } from '../problems/registry.js';
@@ -28,13 +28,14 @@ export const fermiView = {
     let problem = null, shownAt = 0, result = null;
     const body = h('div');
     root.append(viewTitle('quartermaster', "📋 Quartermaster's Guess", h('span.small.dim', 'Supply · fermi')), body);
-    const next = () => { problem = generate('fermi', G.rng, 1); shownAt = now(); setProblem(problem); draw(); };
+    const next = () => { ({ problem, shownAt } = pending('fermi', () => ({ problem: generate('fermi', G.rng, 1), shownAt: now() }))); setProblem(problem); draw(); };
     function submit(v) {
       const s = G.state, t = now();
       if (guessesLeft(s, t) <= 0) return;
       const g = parseNumber(v);
       if (!(g > 0)) { result = h('div.result.bad', 'Estimates must be positive.'); draw(); return; }
       s.fermi.guesses.push(t);
+      clearPending('fermi');
       const score = Math.abs(Math.log10(g / problem.answer));
       const band = fermiBand(score);
       const f = B.fermi;
@@ -47,7 +48,7 @@ export const fermiView = {
       if (crates) emit('drop', `Quartermaster: +${crates} 📦 salvage crate${crates > 1 ? 's' : ''}.`);
       result = h('div.result.' + (band === 'miss' ? 'bad' : 'good'), h('div.small.dim', `Last question: ${problem.prompt}`),
         h('b', band.toUpperCase()), ` — you said ${fmtNum(g, 3)}, reference ${fmtNum(problem.answer, 3)} ${problem.unit} (off by ×${fmtNum(Math.pow(10, score), 3)}). `,
-        `+${f.spacebucks[band]} §${crates ? `, +${crates} salvage crate${crates > 1 ? 's' : ''}` : ''}.`,
+        `+$${f.spacebucks[band]}${crates ? `, +${crates} salvage crate${crates > 1 ? 's' : ''}` : ''}.`,
         h('ol.steps', problem.steps.map(x => h('li', x))));
       markDirty('inv', 'stats', 'side'); save();
       next();
