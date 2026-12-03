@@ -27,11 +27,16 @@ export const B = {
 
   // ---- Stats (SPEC §2.1) ------------------------------------------------------
   stats: {
+    // Force = Mass × Accel; Mass = (base + food Mass) × (1 + Σ gear Mass %); Accel = base + Σ recipe bonuses
     baseMass: 60,              // kg
     baseAccel: 1.0,            // m/s²
-    accelPerMasteryRank: 0.01, // +1% Accel per mastery rank
-    foodMassCap: 20,           // kg, cap on legacy food Mass (snacks were edible before save v2)
-    exoticMassEach: 5,         // kg per absorbed exotic matter (separate from food cap)
+    exoticMassEach: 5,         // kg per absorbed exotic matter (shelved chapter 2 Refinery; not in the formula)
+  },
+
+  // ---- Gear (SPEC §4.5) -------------------------------------------------------
+  gear: {
+    maxStars: 5,               // duplicates raise an owned item's stars up to this
+    starStep: 0.125,           // each star above ★1 adds this fraction of the base effect
   },
 
   // ---- Grading (SPEC §2.2) ----------------------------------------------------
@@ -47,15 +52,13 @@ export const B = {
     angleTolDeg: 1.0,          // absolute tolerance for angle answers
     absTol: 0.01,              // absolute tolerance for exponent-type answers
     fermiFactor: 2,            // fermi boss: within ×2 of reference
-    maxSolves: 6,              // HP_max / maxSolves is the damage floor
+    minHits: 3,                // damage per hit is capped at HP_max / minHits; there is no floor
     difficulty: 2,             // generator difficulty for regular bosses
     certDifficulty: 3,         // generator difficulty for certification bosses
     precision: [               // from 1.6 onward (best matching row applies)
       { within: 0.001, mult: 1.5 },
       { within: 0.005, mult: 1.2 },
     ],
-    overkillPerRoll: 0.5,      // 1 bonus roll per full HP_max × 0.5 of overkill
-    overkillMaxRolls: 3,
   },
 
   // ---- Mastery (SPEC §2.4) ----------------------------------------------------
@@ -252,10 +255,31 @@ B.modules = {
 
 // Boss HP (N). Certification bosses list HP per phase.
 B.bossHP = {
-  'b1.3a': 150, 'b1.3b': 190, 'b1.3c': 230, 'b1.4': 270, 'b1.5': 310, 'b1.6': 350,
-  'cert1': 320,
+  'b1.3a': 325, 'b1.3b': 400, 'b1.3c': 450, 'b1.4': 500, 'b1.5': 600, 'b1.6': 700,
+  'cert1': 650,                // per phase
   'b2.2a': 400, 'b2.2b': 460, 'b2.3': 520, 'b2.4': 580, 'cert2': 650,
   'b3.1': 750, 'b3.2': 850, 'b3.4': 950, 'b3.5': 1050, 'b3.6': 1150, 'cert3': 1250,
+};
+
+// Bosses that wait for practice (SPEC §2.3, §4.6): the boss appears once the job level is reached.
+B.bossRequires = {
+  'b1.3b': { job: 'bar', level: 4 },
+  'b1.3c': { job: 'hydro', level: 3 },
+  'b1.5': { job: 'shipping', level: 2 },
+};
+
+// Drink recipes (SPEC §4.1.6). accel: full Accel bonus (m/s²) once the recipe is filled; price: $ per serve.
+// lock: unlock flag also needed; rare: unlocked by receiving `rareItem` from a contract.
+B.recipes = {
+  wheat_beer: { level: 1, accel: 0.02, price: 4, ingredients: ['wheat', 'water'] },
+  margarita: { level: 2, accel: 0.03, price: 7, ingredients: ['lime', 'ice', 'water'] },
+  berry_smash: { level: 4, accel: 0.04, price: 10, ingredients: ['berries', 'lime', 'ice'] },
+  sugar_rush: { level: 6, lock: 'greenhouse', accel: 0.04, price: 13, ingredients: ['sugarcane', 'lime', 'water'] },
+  irish_coffee: { level: 8, accel: 0.05, price: 18, ingredients: ['coffee_beans', 'sugarcane', 'whiskey_essence'] },
+  starfruit_sling: { level: 10, accel: 0.06, price: 25, ingredients: ['starfruit', 'vacuum_vanilla', 'ice'] },
+  comet_cooler: { rare: 'comet_ice', accel: 0.06, price: 30, ingredients: ['comet_ice', 'lime', 'ice'] },
+  nebula_nectar: { rare: 'nebula_syrup', accel: 0.07, price: 35, ingredients: ['nebula_syrup', 'berries', 'water'] },
+  void_float: { rare: 'vacuum_vanilla', rareCount: 2, lock: 'tourists', accel: 0.07, price: 35, ingredients: ['vacuum_vanilla', 'vacuum_vanilla', 'ice'] },
 };
 
 // Item prices: buy (shop) and base sell value.

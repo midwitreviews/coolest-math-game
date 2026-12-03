@@ -5,7 +5,7 @@ export const SAVE_KEY = 'forceStation.save';
 export const VERSION = 3;
 // Saves older than this are wiped on load (the chapter 1 rework, SPEC §1), with a one-time notice.
 export const WIPE_BELOW = 3;
-export const JOBS = ['bar', 'kitchen', 'quartermaster', 'hydro', 'refinery', 'turret', 'courier'];
+export const JOBS = ['bar', 'kitchen', 'quartermaster', 'hydro', 'shipping', 'refinery', 'turret', 'courier'];
 
 export function defaultState(now = Date.now()) {
   const jobs = {}; for (const j of JOBS) jobs[j] = { xp: 0 };
@@ -17,6 +17,7 @@ export function defaultState(now = Date.now()) {
     inv: { ...B.start.inv },
     equip: { head: null, suit: null, gloves: null, boots: null, back: null, tool: null, id: null, trinket1: null, trinket2: null, ...B.start.equip },
     permMass: { food: 0, exotic: 0 },
+    gearStars: {},
     buffs: { drink: null, concept: {} },
     jobs,
     mastery: {},
@@ -24,7 +25,7 @@ export function defaultState(now = Date.now()) {
     unlocks: {},
     blueprints: {},
     market: {},
-    bar: { served: [] },
+    bar: { served: [], recipePoints: {} },
     hydro: { trays: [] },
     fermi: { guesses: [] },
     refinery: { queue: [] },

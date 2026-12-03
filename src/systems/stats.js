@@ -1,7 +1,10 @@
-// Force = Mass × Accel × multipliers (SPEC §2.1).
+// Stats (SPEC §2.1):
+//   Force = Mass × Accel
+//   Mass  = (base + food Mass) × (1 + Σ equipped gear Mass %)     gear % add, never multiply
+//   Accel = base + Σ recipe Accel bonuses                           each recipe fills to its own cap
+// Mastery gives no Accel in chapter 1 (§2.4).
 import { B } from '../balance.js';
 import { itemDef } from '../content/items.js';
-import { totalRanks } from './mastery.js';
 
 export function gearBonus(state, key) {
   let s = 0;
@@ -11,21 +14,37 @@ export function gearBonus(state, key) {
 export function anyModuleRunning(state) {
   return (state.automation?.slots ?? []).some(id => id && !state.automation.modules[id]?.jammed && state.automation.modules[id]?.running !== false);
 }
+export function gearStars(state, id) { return Math.min(B.gear.maxStars, Math.max(1, state.gearStars?.[id] ?? 1)); }
+// Effect multiplier from stars: ★1 = ×1, each star above adds starStep (★5 = ×1.5).
+export function starMult(stars) { return 1 + B.gear.starStep * (Math.max(1, stars) - 1); }
+// Mass % of one gear item at its current stars.
+export function gearMassPct(state, id) { return (itemDef(id).massPct ?? 0) * starMult(gearStars(state, id)); }
+// Accel bonus a drink recipe currently gives.
+export function recipePoints(state, rid) { return state.bar?.recipePoints?.[rid] ?? 0; }
+export function recipeFill(state, rid) { return Math.min(1, recipePoints(state, rid) / B.bar.recipePoints); }
+export function recipeBonus(state, rid) { return (B.recipes[rid]?.accel ?? 0) * recipeFill(state, rid); }
+
 export function computeStats(state, now = Date.now(), equipOverride = null) {
   const equip = equipOverride ?? state.equip;
-  let gearMass = 0, gearAccel = 0, mults = [];
+  let gearPct = 0;
+  const gearParts = [];
   for (const id of Object.values(equip)) {
     if (!id) continue;
-    const d = itemDef(id);
-    gearMass += d.mass ?? 0; gearAccel += d.accel ?? 0;
-    if (d.bonus?.forceMult) mults.push(1 + d.bonus.forceMult);
-    if (d.bonus?.forceMultAuto && anyModuleRunning(state)) mults.push(1 + d.bonus.forceMultAuto);
+    const p = gearMassPct(state, id);
+    if (p) { gearPct += p; gearParts.push([id, p]); }
   }
-  const mass = B.stats.baseMass + gearMass + Math.min(state.permMass.food, B.stats.foodMassCap) + state.permMass.exotic;
-  const ranks = totalRanks(state);
-  const accel = (B.stats.baseAccel + gearAccel) * (1 + B.stats.accelPerMasteryRank * ranks);
-  const mult = mults.reduce((p, m) => p * m, 1);
-  return { mass, accel, mult, force: mass * accel * mult, gearMass, gearAccel, ranks };
+  const food = state.permMass?.food ?? 0;
+  const mass = (B.stats.baseMass + food) * (1 + gearPct);
+  const recipeParts = [];
+  let recipeAccel = 0;
+  for (const rid of Object.keys(B.recipes)) {
+    const b = recipeBonus(state, rid);
+    if (b > 0) { recipeAccel += b; recipeParts.push([rid, b]); }
+  }
+  const accel = B.stats.baseAccel + recipeAccel;
+  return { mass, accel, force: mass * accel, food, gearPct, gearParts, recipeAccel, recipeParts,
+    // legacy fields read by shelved views
+    mult: 1, gearMass: mass - (B.stats.baseMass + food), gearAccel: 0, ranks: 0 };
 }
 // ΔForce if `itemId` were equipped (in its natural slot, or `slot`).
 export function deltaForce(state, itemId, slot, now = Date.now()) {

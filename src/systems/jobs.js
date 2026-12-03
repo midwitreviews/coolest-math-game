@@ -17,7 +17,7 @@ export function levelFromXp(xp) {
   return L;
 }
 export function jobLevel(state, job) { return levelFromXp(state.jobs[job]?.xp ?? 0); }
-export const JOB_NAMES = { bar: 'Bar', kitchen: 'Kitchen', quartermaster: 'Quartermaster', hydro: 'Hydroponics', refinery: 'Refinery', turret: 'Point Defense', courier: 'Courier' };
+export const JOB_NAMES = { bar: 'Bar', kitchen: 'Kitchen', quartermaster: 'Quartermaster', hydro: 'Hydroponics', shipping: 'Shipping Desk', refinery: 'Refinery', turret: 'Point Defense', courier: 'Courier' };
 
 export function addXp(state, job, amount) {
   if (!state.jobs[job]) state.jobs[job] = { xp: 0 };

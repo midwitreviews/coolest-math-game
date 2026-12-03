@@ -3,7 +3,10 @@ import { h, mount, bar, btn } from './dom.js';
 import { G, now, markDirty, save } from '../game.js';
 import { TABS, DEPTS, tabById } from './tabs.js';
 import { computeStats } from '../systems/stats.js';
-import { currentBoss, bossMaxHP, ensureBoss } from '../systems/boss.js';
+import { currentBoss, bossMaxHP, ensureBoss, bossWaitText, damageFor, hitsToKill } from '../systems/boss.js';
+import { B } from '../balance.js';
+import { itemDef } from '../content/items.js';
+import { recipeName } from '../content/recipes.js';
 import { jobLevel } from '../systems/jobs.js';
 import { fmtSI, fmtMoney, fmtNum, fmtTime } from '../format.js';
 import { modal } from './modal.js';
@@ -16,19 +19,36 @@ let sb = null;
 function buildStatbar() {
   const el = document.getElementById('statbar');
   const val = () => h('b');
-  sb = { force: val(), mass: val(), accel: val(), mult: val(), money: val(), bossSig: null };
-  sb.multWrap = h('span.stat', { title: 'Force multiplier from trinkets' }, h('span.k', '×'), sb.mult);
-  sb.boss = h('div.statbar-boss');
+  sb = { force: val(), mass: val(), accel: val(), money: val(), bossSig: null, prev: null, prevHits: null };
+  sb.massWrap = h('span.stat', h('span.k', 'Mass'), sb.mass);
+  sb.accelWrap = h('span.stat', h('span.k', 'Accel'), sb.accel);
+  sb.strip = h('div.bossstrip', { title: 'Open the boss tab', on: { click: () => showTab('boss') } });
   mount(el,
     h('span.stat.title', h('b', 'FORCE STATION')),
     h('span.stat.force', { title: 'Force (N, newtons) = Mass × Accel. Each correct boss answer deals your Force as damage.' }, h('span.k', 'Force'), sb.force),
-    h('span.stat', { title: 'Mass in kg (kilograms): base 60 kg plus gear.' }, h('span.k', 'Mass'), sb.mass),
-    h('span.stat', { title: 'Accel in m/s² (metres per second, per second). Mastery ranks raise it.' }, h('span.k', 'Accel'), sb.accel),
-    sb.multWrap,
-    h('span.stat', { title: 'Spacebucks: station currency.' }, h('span.k', 'Spacebucks'), sb.money),
-    sb.boss);
+    sb.massWrap, sb.accelWrap,
+    h('span.stat.money', { title: 'Money: earned by serving customers at the Bar.' }, sb.money),
+    sb.strip);
 }
 const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+const setTitle = (el, t) => { if (el.title !== t) el.title = t; };
+// Hover breakdowns (SPEC §2.1).
+export function massBreakdown(s, st) {
+  const gear = st.gearParts.map(([id, p]) => `${itemDef(id).name} +${fmtNum(p * 100, 3)}%`).join(', ');
+  return `Mass ${fmtSI(st.mass, 'kg')} = (${B.stats.baseMass} base + ${fmtNum(st.food, 4)} food) × ${fmtNum(1 + st.gearPct, 4)} gear` +
+    (gear ? `\nGear: ${gear}` : '\nNo Mass gear equipped yet (Cargo).') + '\nSnacks served add permanent food Mass.';
+}
+export function accelBreakdown(s, st) {
+  const parts = st.recipeParts.map(([rid, b]) => `${recipeName(rid)} ${fmtNum(b, 3)}${b >= B.recipes[rid].accel - 1e-12 ? ' (full)' : ''}`).join(', ');
+  return `Accel ${fmtNum(st.accel, 4)} m/s² = ${B.stats.baseAccel} base + recipes` + (parts ? `\nRecipes: ${parts}` : '\nServe drinks to fill each recipe\'s Accel bonus.');
+}
+function pop(anchor, text) {
+  const r = anchor.getBoundingClientRect();
+  const p = h('div.statpop', text);
+  p.style.left = (r.left + r.width / 2) + 'px'; p.style.top = (r.bottom - 6) + 'px';
+  document.body.appendChild(p);
+  setTimeout(() => p.remove(), 1600);
+}
 export function renderStatbar() {
   if (!sb) buildStatbar();
   const s = G.state, t = now();
@@ -36,25 +56,42 @@ export function renderStatbar() {
   setText(sb.force, fmtSI(st.force, 'N'));
   setText(sb.mass, fmtSI(st.mass, 'kg'));
   setText(sb.accel, fmtNum(st.accel, 4) + ' m/s²');
-  setText(sb.mult, fmtNum(st.mult, 3));
-  sb.multWrap.style.display = st.mult > 1 ? '' : 'none';
   setText(sb.money, fmtMoney(s.money));
+  setTitle(sb.massWrap, massBreakdown(s, st));
+  setTitle(sb.accelWrap, accelBreakdown(s, st));
+  // live pops when Mass or Accel grow (snacks and drinks served)
+  if (sb.prev) {
+    const dm = st.mass - sb.prev.mass, da = st.accel - sb.prev.accel;
+    if (dm > 1e-6) pop(sb.massWrap, `+${fmtNum(dm, 2)} kg`);
+    if (da > 1e-9) pop(sb.accelWrap, `+${fmtNum(da, 2)} m/s²`);
+  }
+  sb.prev = { mass: st.mass, accel: st.accel };
+  renderBossStrip(s, st.force);
+}
+// Boss strip on every tab (SPEC §2.3.1): HP bar, yellow Force bar at the same scale, hits to kill.
+function renderBossStrip(s, force) {
   const boss = ensureBoss(s);
-  const sig = boss ? `${boss.id}:${s.boss.phase}` : 'done';
+  const wait = boss ? bossWaitText(s, boss) : '';
+  const sig = boss ? `${boss.id}:${s.boss.phase}:${wait ? 'w' : ''}` : 'done';
   if (sig !== sb.bossSig) {
-    sb.bossSig = sig;
-    if (boss) {
-      const phase = boss.cert ? ` (phase ${s.boss.phase + 1}/${boss.phases.length})` : '';
-      sb.hp = bar(1, '', 'hp');
-      mount(sb.boss, h('span.k.dim', 'Boss:'), h('a', { href: '#', on: { click: e => { e.preventDefault(); showTab('boss'); } } }, boss.name + phase), sb.hp);
-    } else { sb.hp = null; mount(sb.boss, h('span.good', 'Chapter 1 complete. Chapter 2 coming soon.')); }
+    sb.bossSig = sig; sb.prevHits = null;
+    if (!boss) { sb.hp = null; mount(sb.strip, h('span.good', 'Chapter 1 complete. Chapter 2 coming soon.')); return; }
+    const phase = boss.cert ? ` (phase ${s.boss.phase + 1}/${boss.phases.length})` : '';
+    sb.hp = bar(1, '', 'hp'); sb.dmg = bar(0, '', 'force'); sb.hits = h('b.hits');
+    mount(sb.strip, h('span.bs-name', h('span.k', 'Boss: '), boss.name + phase),
+      wait ? h('span.bs-wait', wait) : h('div.bs-bars', sb.hp, sb.dmg),
+      wait ? null : h('span.bs-hits', 'hits to kill: ', sb.hits));
   }
-  if (boss && sb.hp) {
-    const max = bossMaxHP(boss), f = Math.max(0, Math.min(1, s.boss.hp / max));
-    const w = (f * 100).toFixed(1) + '%';
-    if (sb.hp.firstChild.style.width !== w) sb.hp.firstChild.style.width = w;
-    setText(sb.hp.lastChild, `${fmtSI(Math.max(0, s.boss.hp), 'N')} / ${fmtSI(max, 'N')}`);
-  }
+  if (!boss || wait) return;
+  const max = bossMaxHP(boss), hp = Math.max(0, s.boss.hp);
+  const dmg = damageFor(force, max);
+  const setW = (b, f) => { const w = (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%'; if (b.firstChild.style.width !== w) b.firstChild.style.width = w; };
+  setW(sb.hp, hp / max); setText(sb.hp.lastChild, `${fmtSI(hp, 'N')} / ${fmtSI(max, 'N')}`);
+  setW(sb.dmg, dmg / max); setText(sb.dmg.lastChild, `one hit: ${fmtSI(dmg, 'N')}${dmg >= max / B.boss.minHits - 1e-9 ? ' (cap)' : ''}`);
+  const hits = hitsToKill(hp, force, max);
+  setText(sb.hits, String(hits));
+  if (sb.prevHits !== null && hits < sb.prevHits) { sb.hits.classList.remove('flash'); void sb.hits.offsetWidth; sb.hits.classList.add('flash'); }
+  sb.prevHits = hits;
 }
 
 let sideSig = '';

@@ -15,9 +15,9 @@ committed and pushed (see `CLAUDE.md`).
 - [x] "Chapter 2: coming soon" screen after The Gala
 
 ### R3: Stats and bosses
-- [ ] New Mass/Accel/Force formulas (SPEC §2.1); mastery hidden, no Accel from mastery
-- [ ] Boss damage: no floor, `minHits` cap, new HPs, "appears when" requirements, rewards are unlocks
-- [ ] Boss strip on every tab: HP bar, yellow Force bar, hits to kill, live pops
+- [x] New Mass/Accel/Force formulas (SPEC §2.1); mastery hidden, no Accel from mastery
+- [x] Boss damage: no floor, `minHits` cap, new HPs, "appears when" requirements, rewards are unlocks
+- [x] Boss strip on every tab: HP bar, yellow Force bar, hits to kill, live pops
 
 ### R4: Bar rework
 - [ ] Bar + Kitchen merged into one Bar tab and job
@@ -100,6 +100,13 @@ Live build: https://midwitreviews.github.io/coolest-math-game/ (GitHub Pages, re
 
 ## How to test the latest milestone
 
+**R3 (stats and bosses):** new game: Force 60 N = 60 kg × 1 m/s². Hover Mass/Accel in the stat bar for the breakdown.
+The strip under the stat bar (every tab) shows the boss HP, a yellow "one hit" bar at the same scale and "hits to kill: 6";
+clicking it opens the boss tab. Answer one (debug "Current answer"): hits drop to 5. Buy Work Boots at Cargo: Mass +5% with
+a green "+3 kg" pop, hits to kill updates. Debug "Skip to" 1.3b: the strip and boss tab say "arrives when you reach Bar Lv 4";
+debug "Set level" Bar 4 brings it in. Beating a boss shows a big UNLOCKED banner naming the system (1.3a also gives 5 dough
+and 5 salt). The Crew File tab and mastery panels are gone (mastery is still recorded, hidden).
+
 **R2 (chapter 1 only):** open the game with an old save (or any save): "Station refurbished" notice, then the new start:
 $20, 5 wheat, 3 wheat seeds, a wheat tray already growing with CASSIE's pre-filled answer (Hydroponics). The sidebar only
 shows unlocked chapter 1 tabs (locked tabs are hidden). Debug: "Unlock everything" adds no chapter 2–3 tabs; the item,
@@ -158,6 +165,13 @@ Current Boss → answer 3 problems to beat 1.3a. `node --test tests/` and `node 
 ## Decisions
 
 _(One line per implementation decision, newest first.)_
+
+- R3: boss rewards set both the new flag and the old one the current views read (`snacks`+`kitchen`, `shipping`+`quartermaster`,
+  `greenhouse`+`hydroTier2`, `tourists`+`barTier2`, `cargoTier2`+`shopTier2`) until R4–R7 replace those views. Overkill loot removed.
+- R3: drink recipe numbers (`B.recipes`) and the new supplies/imports items exist now so stats and boss gifts can use them; the
+  Bar starts using them in R4. Gear stars live in `state.gearStars`; Hard Hat is +4% Mass (its Refinery bonus is shelved).
+- R3: ice is a chapter 1 supply item now (it was a chapter 2 ore). Comet Ice uses ☄️ (🧊 is newer than Windows 10).
+- R3: "hits to kill" = ceil(HP / one-hit damage); the precision bonus is not counted in it. Stat pops show 2 significant figures.
 
 - R2: shelved items carry `ch: 2|3` in `content/items.js`; `systems/content.js` (`chapterOn`, `itemOn`) is the one gate used by
   tabs, bosses, loot, boss rewards, the shop, debug and the tick. Shelved tests run with the gate opened (`withChapters(3)`).
@@ -249,6 +263,9 @@ _(One line per implementation decision, newest first.)_
 ## Known issues
 
 _(Newest first.)_
+
+- Until R6, the 1.5 boss waits for Shipping Desk Lv 2, which doesn't exist yet (use debug "Set level" shipping 2).
+- Until R4, snacks don't give Mass and drinks don't fill recipe bonuses, so Force stays at 60 N plus gear.
 
 - Point Defense asteroid waves are still rerolled by a reload (the shield problem is not); the angles are read off the canvas,
   so a reroll gives no easier maths.

@@ -5,7 +5,7 @@ import { RNG } from '../src/rng.js';
 import { defaultState, serialize, deserialize, exportSave, importSave, migrate, VERSION } from '../src/state.js';
 import { computeStats, deltaForce } from '../src/systems/stats.js';
 import { rankOf, recordSolve, totalRanks } from '../src/systems/mastery.js';
-import { damageFor, overkillRolls, attemptBoss, currentBoss, ensureBoss, bossProblem } from '../src/systems/boss.js';
+import { damageFor, hitsToKill, attemptBoss, currentBoss, ensureBoss, bossProblem, bossWaitText, bossMaxHP } from '../src/systems/boss.js';
 import { roll } from '../src/systems/loot.js';
 import { xpForLevel, levelFromXp } from '../src/systems/jobs.js';
 import { parseNumber, countSigFigs, gradeBoss, gradeMinigame, angleDiff } from '../src/systems/grading.js';
@@ -23,21 +23,32 @@ initHooks();
 // Shelved systems (SPEC §1.1) keep their tests: run them with the chapter gate opened.
 function withChapters(n, fn) { const old = B.content.maxChapter; B.content.maxChapter = n; try { return fn(); } finally { B.content.maxChapter = old; } }
 
-test('base stats: 62 kg × 1 m/s² = 62 N', () => {
+test('base stats: 60 kg × 1 m/s² = 60 N', () => {
   const s = defaultState(0);
   const st = computeStats(s, 0);
-  assert.equal(st.mass, 62); assert.equal(st.accel, 1); assert.equal(st.force, 62);
+  assert.equal(st.mass, 60); assert.equal(st.accel, 1); assert.equal(st.force, 60);
 });
-test('stats: mastery ranks, legacy food cap, force multipliers', () => {
+test('stats: (60 + food) × (1 + Σ gear %), additive gear %, stars, recipe bonuses, no mastery Accel', () => {
   const s = defaultState(0);
-  s.mastery.a = { window: [], peak: 3 }; s.mastery.b = { window: [], peak: 2 };
-  s.permMass.food = 50; s.permMass.exotic = 10;
-  s.equip.trinket1 = 'health_plaque'; s.equip.boots = 'work_boots';
-  const st = computeStats(s, 0);
-  assert.equal(st.mass, 60 + 2 + 2 + 20 + 10);
-  assert.ok(Math.abs(st.accel - 1.2 * 1.05) < 1e-12);
-  assert.ok(Math.abs(st.force - st.mass * st.accel * 1.1) < 1e-9);
-  assert.ok(deltaForce(s, 'oxygen_tank', null, 0) > 0);
+  s.mastery.a = { window: [], peak: 5 };                       // mastery gives no Accel
+  s.permMass.food = 8.3; s.permMass.exotic = 10;               // exotic (shelved) is not in the formula
+  s.equip.boots = 'work_boots'; s.equip.back = 'oxygen_tank';  // 5% + 8% add: ×1.13
+  s.equip.trinket1 = 'health_plaque';                          // shelved Force multiplier: ignored
+  let st = computeStats(s, 0);
+  assert.ok(Math.abs(st.mass - 68.3 * 1.13) < 1e-9, `mass ${st.mass}`);
+  assert.equal(st.accel, 1);
+  // stars: each star above ★1 adds 12.5% of the base effect (Hard Hat 4% → ★3 5%)
+  s.equip.head = 'hard_hat'; s.gearStars.hard_hat = 3;
+  st = computeStats(s, 0);
+  assert.ok(Math.abs(st.gearPct - (0.05 + 0.08 + 0.05)) < 1e-12);
+  s.gearStars.hard_hat = 9; // capped at ★5
+  assert.ok(Math.abs(computeStats(s, 0).gearPct - (0.13 + 0.04 * 1.5)) < 1e-12);
+  // recipe bonuses fill over recipePoints and stop when full
+  s.bar.recipePoints = { wheat_beer: 25, margarita: B.bar.recipePoints / 2 };
+  st = computeStats(s, 0);
+  assert.ok(Math.abs(st.accel - (1 + B.recipes.wheat_beer.accel + B.recipes.margarita.accel / 2)) < 1e-12);
+  assert.ok(Math.abs(st.force - st.mass * st.accel) < 1e-9);
+  assert.ok(deltaForce(s, 'oxygen_tank', null, 0) === 0 && deltaForce(defaultState(0), 'oxygen_tank', null, 0) > 0);
 });
 test('mastery rank rules', () => {
   const w = (n, acc, sec) => Array.from({ length: n }, () => ({ acc, sec }));
@@ -59,34 +70,49 @@ test('mastery keeps the peak rank and rank 3 unlocks the blueprint', () => {
   assert.equal(s.mastery['unit-volume'].peak, 3);
   assert.equal(totalRanks(s), 3);
 });
-test('boss damage floor: never more than maxSolves solves, never zero solves', () => {
-  assert.equal(damageFor(1, 600), 100);
-  assert.equal(damageFor(1000, 600), 1000);
+test('boss damage: no floor, capped at HP / minHits, precision bonus under the cap', () => {
+  assert.equal(damageFor(1, 600), 1);
+  assert.equal(damageFor(1000, 600), 600 / B.boss.minHits);
   assert.equal(damageFor(100, 600, 1.5), 150);
-  assert.equal(overkillRolls(299, 600), 0);
-  assert.equal(overkillRolls(300, 600), 1);
-  assert.equal(overkillRolls(99999, 600), 3);
+  assert.equal(damageFor(150, 600, 1.5), 200);
+  assert.equal(hitsToKill(600, 60, 600), 10);
+  assert.equal(hitsToKill(600, 1e9, 600), B.boss.minHits);
+  assert.equal(hitsToKill(1, 60, 600), 1);
 });
-test('boss: wrong answers do nothing; expert at base Force wins in ≤ maxSolves', () => {
+test('boss: wrong answers do nothing; base Force needs ceil(HP / 60) hits; rewards are unlocks', () => {
   const s = defaultState(0); const rng = new RNG(3);
   ensureBoss(s);
   let p = bossProblem(s, rng);
   const r0 = attemptBoss(s, p, String(p.answer * 2 + 1), rng, 0);
-  assert.equal(r0.correct, false); assert.equal(s.boss.hp, 150);
+  assert.equal(r0.correct, false); assert.equal(s.boss.hp, B.bossHP['b1.3a']);
   let solves = 0;
   while (s.boss.idx === 0) { p = bossProblem(s, rng); attemptBoss(s, p, String(p.answer), rng, 0); solves++; }
-  assert.ok(solves >= 1 && solves <= B.boss.maxSolves, `${solves}`);
-  assert.ok(s.unlocks.kitchen); assert.equal(s.money, B.start.spacebucks + 50);
+  assert.equal(solves, Math.ceil(B.bossHP['b1.3a'] / 60));
+  assert.ok(s.unlocks.snacks); assert.equal(s.money, B.start.spacebucks);
+  assert.equal(s.inv.dough, 5); assert.equal(s.inv.salt, 5);
 });
-test('boss: huge Force still needs one correct solve; certs have phases', () => {
+test('bosses wait for practice: 1.3b appears at Bar Lv 4', () => {
   const s = defaultState(0); const rng = new RNG(4);
-  s.boss.idx = BOSSES.findIndex(b => b.id === 'cert1'); s.permMass.exotic = 1e6;
+  s.boss.idx = BOSSES.findIndex(b => b.id === 'b1.3b'); ensureBoss(s);
+  assert.match(bossWaitText(s), /Bar Lv 4/);
+  const p = bossProblem(s, rng);
+  assert.equal(attemptBoss(s, p, String(p.answer), rng, 0).valid, false);
+  s.jobs.bar.xp = xpForLevel(4);
+  assert.equal(bossWaitText(s), '');
+  assert.ok(attemptBoss(s, p, String(p.answer), rng, 0).correct);
+  for (const [id, req] of Object.entries(B.bossRequires)) assert.ok(BOSSES.some(b => b.id === id) && req.level >= 2 && req.level <= 10, id);
+});
+test('boss: huge Force still needs minHits correct answers per phase; certs have phases', () => {
+  const s = defaultState(0); const rng = new RNG(4);
+  s.boss.idx = BOSSES.findIndex(b => b.id === 'cert1'); s.permMass.food = 1e6;
   for (let ph = 0; ph < 4; ph++) {
-    const p = bossProblem(s, rng);
-    assert.equal(p.type, BOSSES[s.boss.idx].phases[ph]);
-    const input = p.grade === 'sigfig' ? p.answerStr : String(p.answer);
-    const r = attemptBoss(s, p, input, rng, 0);
-    assert.ok(r.correct);
+    for (let k = 0; k < B.boss.minHits; k++) {
+      const p = bossProblem(s, rng);
+      assert.equal(p.type, BOSSES[s.boss.idx].phases[ph]);
+      const r = attemptBoss(s, p, p.grade === 'sigfig' ? p.answerStr : String(p.answer), rng, 0);
+      assert.ok(r.correct);
+      assert.equal(r.phaseCleared || r.defeated, k === B.boss.minHits - 1);
+    }
   }
   assert.equal(currentBoss(s), null, 'chapter 2 is shelved: no boss after The Gala');
   assert.ok(s.unlocks.chapterEnd);
@@ -206,22 +232,24 @@ test('equipment: equip swaps the previous item back to inventory', () => {
   assert.equal(s.equip.boots, 'mag_boots'); assert.equal(s.inv.work_boots, 1);
   assert.equal(equip(s, 'lime'), false);
 });
-test('every boss in order falls to correct answers at base Force within maxSolves per phase', () => withChapters(3, () => {
+test('every boss in order falls to correct answers at base Force in ceil(HP / Force) hits per phase', () => withChapters(3, () => {
   const s = defaultState(0); const rng = new RNG(77);
+  for (const j of Object.keys(s.jobs)) s.jobs[j].xp = xpForLevel(20);
   let guard = 0;
   for (const b of BOSSES) {
     const phases = b.cert ? b.phases.length : 1;
     let solves = 0;
-    while (currentBoss(s)?.id === b.id && guard++ < 1000) {
+    while (currentBoss(s)?.id === b.id && guard++ < 5000) {
       const p = bossProblem(s, rng);
       const r = attemptBoss(s, p, p.grade === 'sigfig' ? p.answerStr : String(p.answer), rng, 0);
       assert.ok(r.correct, `${b.id}: exact answer judged wrong (${p.type})`);
       solves++;
     }
-    assert.ok(solves <= B.boss.maxSolves * phases, `${b.id}: ${solves} solves`);
+    const most = phases * Math.ceil(bossMaxHP(b) / 60), fewest = phases * Math.ceil(bossMaxHP(b) / (60 * B.boss.precision[0].mult));
+    assert.ok(solves <= most && solves >= fewest, `${b.id}: ${solves} solves`); // exact answers earn the precision bonus after 1.6
   }
   assert.equal(currentBoss(s), null);
-  for (const f of ['kitchen', 'quartermaster', 'chapterEnd', 'refinery', 'fabricator', 'courier', 'dropPods', 'advancedCrops', 'demoEnd']) assert.ok(s.unlocks[f], f);
+  for (const f of ['snacks', 'tourists', 'greenhouse', 'shipping', 'cargoTier2', 'customsOffice', 'precision', 'chapterEnd', 'refinery', 'fabricator', 'courier', 'dropPods', 'advancedCrops', 'demoEnd']) assert.ok(s.unlocks[f], f);
 }));
 test('rounded answers just inside the boss tolerance still count', () => withChapters(3, () => {
   const rng = new RNG(8);
@@ -259,8 +287,8 @@ test('incidents: spawn only after the Ch2 cert, expire, and drop loot when beate
   assert.equal(s.incidents.active.max, 2 * B.bossHP['b1.3a']);
   const before = s.money + Object.values(s.inv).reduce((a, b) => a + b, 0);
   let r; let n = 0;
-  do { const p = incidentProblem(s, rng); r = attemptIncident(s, p, p.grade === 'sigfig' ? p.answerStr : String(p.answer), rng, 0); n++; } while (!r.defeated && n < 20);
-  assert.ok(r.defeated && n <= B.boss.maxSolves);
+  do { const p = incidentProblem(s, rng); r = attemptIncident(s, p, p.grade === 'sigfig' ? p.answerStr : String(p.answer), rng, 0); n++; } while (!r.defeated && n < 40);
+  assert.ok(r.defeated && n <= Math.ceil(s.incidents.lastMax ?? 2 * B.bossHP['b1.3a'] / 60) + 1, `${n}`);
   assert.ok(s.money + Object.values(s.inv).reduce((a, b) => a + b, 0) > before);
   spawnIncident(s, rng, 0);
   tickIncidents(s, rng, B.incidents.visibleMs + 1);
