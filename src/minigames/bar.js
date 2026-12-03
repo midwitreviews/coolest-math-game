@@ -153,7 +153,7 @@ export const barView = {
     }
     function pourScreen() {
       const it = order[cur];
-      readout = h('div', { style: { fontSize: '18px' } });
+      readout = h('div.readout');
       pourBtn = holdBtn(`POUR ${B.bar.pourRate} mL/s`, 'pour'); trickleBtn = holdBtn(`TRICKLE ${B.bar.trickleRate} mL/s`, 'trickle');
       const card = h('div.order-card', h('b', `Order: ${drink.name}`),
         order.map((o, i) => h('div.ing' + (i === cur ? '.cur' : i < cur ? '.done' : ''), `${i === cur ? '▶ ' : i < cur ? '✓ ' : '· '}${o.p.display}`,

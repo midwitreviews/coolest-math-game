@@ -54,7 +54,12 @@ ends playable, tested, committed and pushed (see `CLAUDE.md`).
 - [x] Full smoke test across all content; balance pass using the debug panel (pacing target in SPEC §11)
 - [x] README: how to play locally and how to enable GitHub Pages
 
+Live build: https://midwitreviews.github.io/coolest-math-game/ (GitHub Pages, redeploys on each push to `main`).
+
 ## How to test the latest milestone
+
+**Restyle:** open any tab; text should be large and readable, buttons glossy and bouncy. Point Defense canvas labels are
+readable and flip left near the right edge. `node --test tests/` includes the Windows 10 emoji check.
 
 **M5 (retention + finish):** debug "Force incident" then open the 🚨 Incident tab (it mixes two chapters;
 Lucky Dice drop only here). Install a module, play 5 accurate manual rounds of its type → Overclock stack
@@ -84,6 +89,10 @@ Current Boss → answer 3 problems to beat 1.3a. `node --test tests/` and `node 
 ## Decisions
 
 _(One line per implementation decision, newest first.)_
+
+- Restyle (owner design feedback): Flash-game look per SPEC §9; canvas colours/fonts updated to match (turret labels 19 px
+  and flip left near the right edge; pod track labels every 20%). Emoji newer than Win10 swapped: ID cards 💳, Oxygen Tank 🛢️,
+  Chef's Apron 🥄, Soda 🥤, Berries 🍓, Plasma Punch 🍷, Iron Ore 🌑, Copper Ore 🔶, Gold Ore 🌕, Ice ❄️, Glass 🔷.
 
 - Balance pass (first guess, by reasoning, needs testers): base 62 N beats 1.3a in 3 solves; cheap Cargo gear + food + mastery
   bring The Gala to ~2–3 solves/phase; copper ore (5% in Near Belt) is the deliberate Ch2 bottleneck for circuits.
@@ -131,8 +140,6 @@ _(One line per implementation decision, newest first.)_
 
 _(Newest first.)_
 
-- GitHub Pages must be switched on by the owner (Settings → Pages → main / root); the Pages API is not reachable from the
-  build environment, and the repository is private (Pages on private repos needs a paid plan). See README.
 - Golden Jigger's "+25% tolerance in all ch1 minigames" applies to the Bar, Snack Extruder and Hydroponics accuracy, not to
   Quartermaster's log-scale bands.
 - Balance numbers are first guesses: no real playtest yet.
@@ -141,3 +148,6 @@ _(Newest first.)_
 ## Owner feedback log
 
 _(Paste batched feedback here or in chat, labelled **bug** or **design**. Newest first.)_
+
+- 2026-12-03 **design**: UI text too small; make it bigger, more colourful, fun, "janky early-2010s Flash game". No emoji
+  Windows 10 can't show. Drop the Pages setup steps from the README. **Done** (SPEC §9 updated).

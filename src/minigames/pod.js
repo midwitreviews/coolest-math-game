@@ -92,26 +92,26 @@ export const podView = {
     }
     function drawTrack() {
       const k = canvas.getContext('2d'), W = 640, H = 170;
-      k.fillStyle = '#0b0e12'; k.fillRect(0, 0, W, H);
-      k.font = '10px monospace';
-      if (!anim) { k.fillStyle = '#5d6672'; k.fillText('Submit an answer to launch.', 20, 80); return; }
+      k.fillStyle = '#050318'; k.fillRect(0, 0, W, H);
+      k.font = 'bold 14px Verdana, sans-serif';
+      if (!anim) { k.fillStyle = '#a0a6e0'; k.fillText('Submit an answer to launch.', 20, 80); return; }
       const f = Math.min(1, (performance.now() - anim.t0) / B.pod.animMs);
       if (anim.kind === 'drop') {
         // vertical-ish: target moves along the ground, pod drops after delay
         const tNow = f * (anim.delay + anim.tf);
         const gx = x => 40 + (x / anim.T) * 540;
-        k.strokeStyle = '#4b5665'; k.beginPath(); k.moveTo(20, 150); k.lineTo(620, 150); k.stroke();
-        k.fillStyle = '#6fcf57'; k.fillRect(gx(Math.min(tNow, anim.T * 1.2)) - 6, 144, 12, 6); k.fillText('target', gx(Math.min(tNow, anim.T * 1.2)) - 14, 140);
-        k.fillStyle = '#5d6672'; k.fillText(`orbit · release at t = ${fmtNum(anim.delay, 4)} s · fall ${fmtNum(anim.tf, 4)} s · target overhead at T = ${anim.T} s`, 20, 14);
+        k.strokeStyle = '#6a7cff'; k.beginPath(); k.moveTo(20, 150); k.lineTo(620, 150); k.stroke();
+        k.fillStyle = '#6dff4a'; k.fillRect(gx(Math.min(tNow, anim.T * 1.2)) - 6, 144, 12, 6); k.fillText('target', gx(Math.min(tNow, anim.T * 1.2)) - 14, 140);
+        k.fillStyle = '#a0a6e0'; k.fillText(`orbit · release at t = ${fmtNum(anim.delay, 4)} s · fall ${fmtNum(anim.tf, 4)} s · target overhead at T = ${anim.T} s`, 20, 14);
         const released = tNow > anim.delay, fallF = released ? Math.min(1, (tNow - anim.delay) / anim.tf) : 0;
         const podX = gx(anim.T);
-        k.fillStyle = '#e2a93b'; k.beginPath(); k.arc(podX, 30 + fallF * fallF * 115, 6, 0, 7); k.fill();
+        k.fillStyle = '#ffb21f'; k.beginPath(); k.arc(podX, 30 + fallF * fallF * 115, 6, 0, 7); k.fill();
         return;
       }
       const d = anim.d, xs = x => 30 + (x / d) * 500;
-      k.strokeStyle = '#4b5665'; k.beginPath(); k.moveTo(20, 110); k.lineTo(620, 110); k.stroke();
-      for (let i = 0; i <= 10; i++) { const x = d * i / 10 * 1.15; if (xs(x) > 630) break; k.fillStyle = '#5d6672'; k.fillRect(xs(x), 110, 1, 6); k.fillText(fmtSI(x, 'm', 3), xs(x) - 12, 128); }
-      k.fillStyle = '#6fcf57'; k.fillRect(xs(d) - 2, 80, 4, 30); k.fillText('DOCK', xs(d) - 12, 76);
+      k.strokeStyle = '#6a7cff'; k.beginPath(); k.moveTo(20, 110); k.lineTo(620, 110); k.stroke();
+      for (let i = 0; i <= 10; i += 2) { const x = d * i / 10 * 1.15; if (xs(x) > 630) break; k.fillStyle = '#a0a6e0'; k.fillRect(xs(x), 110, 1, 6); k.fillText(fmtSI(x, 'm', 3), xs(x) - 12, 128); }
+      k.fillStyle = '#6dff4a'; k.fillRect(xs(d) - 2, 80, 4, 30); k.fillText('DOCK', xs(d) - 12, 76);
       let x;
       if (anim.kind === 'A') x = anim.x * f;
       else if (anim.kind === 'flip') { const T = 2 * anim.tf * f, tf = anim.tf, a = anim.a; x = T <= tf ? 0.5 * a * T * T : 0.5 * a * tf * tf + a * tf * (T - tf) - 0.5 * a * (T - tf) ** 2; }
@@ -119,24 +119,24 @@ export const podView = {
         const tot = anim.startAt / anim.v0 + anim.v0 / anim.a, T = tot * f;
         const tb = anim.startAt / anim.v0;
         x = T <= tb ? anim.v0 * T : anim.startAt + anim.v0 * (T - tb) - 0.5 * anim.a * (T - tb) ** 2;
-        k.fillStyle = '#e35d5d'; k.fillRect(xs(Math.max(0, anim.startAt)), 100, 2, 10); k.fillText('brake', xs(Math.max(0, anim.startAt)) - 12, 96);
+        k.fillStyle = '#ff4d6d'; k.fillRect(xs(Math.max(0, anim.startAt)), 100, 2, 10); k.fillText('brake', xs(Math.max(0, anim.startAt)) - 12, 96);
       }
-      k.fillStyle = '#e2a93b'; k.beginPath(); k.moveTo(xs(x) + 8, 104); k.lineTo(xs(x) - 8, 98); k.lineTo(xs(x) - 8, 110); k.fill();
-      k.fillStyle = '#d6dbe1'; k.fillText(`x = ${fmtSI(x, 'm', 4)}`, 20, 14);
+      k.fillStyle = '#ffb21f'; k.beginPath(); k.moveTo(xs(x) + 8, 104); k.lineTo(xs(x) - 8, 98); k.lineTo(xs(x) - 8, 110); k.fill();
+      k.fillStyle = '#ffffff'; k.fillText(`x = ${fmtSI(x, 'm', 4)}`, 20, 14);
       if (f >= 1 && anim.kind === 'flip') drawVT();
     }
     function drawVT() {
       const k = vt.getContext('2d'), W = 320, H = 150;
-      k.fillStyle = '#0b0e12'; k.fillRect(0, 0, W, H);
+      k.fillStyle = '#050318'; k.fillRect(0, 0, W, H);
       const a = anim.a, tf = anim.tf, ideal = Math.sqrt(anim.d / a);
       const Tm = 2 * Math.max(tf, ideal) * 1.1, Vm = a * Math.max(tf, ideal) * 1.15;
       const X = t => 30 + t / Tm * 280, Y = v => 130 - v / Vm * 115;
-      k.strokeStyle = '#4b5665'; k.beginPath(); k.moveTo(30, 10); k.lineTo(30, 130); k.lineTo(310, 130); k.stroke();
-      k.fillStyle = '#8b95a1'; k.font = '10px monospace'; k.fillText('v', 18, 16); k.fillText('t', 300, 144);
-      k.setLineDash([4, 3]); k.strokeStyle = '#6fcf57'; k.beginPath(); k.moveTo(X(0), Y(0)); k.lineTo(X(ideal), Y(a * ideal)); k.lineTo(X(2 * ideal), Y(0)); k.stroke();
-      k.setLineDash([]); k.strokeStyle = '#e2a93b'; k.beginPath(); k.moveTo(X(0), Y(0)); k.lineTo(X(tf), Y(a * tf)); k.lineTo(X(2 * tf), Y(0)); k.stroke();
-      k.fillStyle = '#e2a93b'; k.fillText('yours', 230, 20); k.fillStyle = '#6fcf57'; k.fillText('ideal', 230, 34);
-      k.fillStyle = '#8b95a1'; k.fillText('area under v–t = distance', 40, 146);
+      k.strokeStyle = '#6a7cff'; k.beginPath(); k.moveTo(30, 10); k.lineTo(30, 130); k.lineTo(310, 130); k.stroke();
+      k.fillStyle = '#c3caff'; k.font = 'bold 14px Verdana, sans-serif'; k.fillText('v', 18, 16); k.fillText('t', 300, 144);
+      k.setLineDash([4, 3]); k.strokeStyle = '#6dff4a'; k.beginPath(); k.moveTo(X(0), Y(0)); k.lineTo(X(ideal), Y(a * ideal)); k.lineTo(X(2 * ideal), Y(0)); k.stroke();
+      k.setLineDash([]); k.strokeStyle = '#ffb21f'; k.beginPath(); k.moveTo(X(0), Y(0)); k.lineTo(X(tf), Y(a * tf)); k.lineTo(X(2 * tf), Y(0)); k.stroke();
+      k.fillStyle = '#ffb21f'; k.fillText('yours', 230, 20); k.fillStyle = '#6dff4a'; k.fillText('ideal', 230, 34);
+      k.fillStyle = '#c3caff'; k.fillText('area under v–t = distance', 40, 146);
     }
     function draw() {
       const s = G.state, e = engine(s);

@@ -103,7 +103,7 @@ export const extruderView = {
         mount(body, h('div.panel', h('h3', 'Orders'), h('p.small.dim', `Wheat (from Hydroponics) is turned into dough automatically. Synthmeat: Cargo Shop. Food Mass: ${s.permMass.food.toFixed(2)} / ${B.stats.foodMassCap} kg.`),
           h('table.t', rows)), masteryPanel(['unit-length'], 'kitchen'));
       } else if (mode === 'extrude') {
-        readEl = h('div', { style: { fontSize: '18px' } });
+        readEl = h('div.readout');
         hb = h('button.btn.hold', 'EXTRUDE (hold)');
         hb.addEventListener('pointerdown', e => { e.preventDefault(); hb.setPointerCapture?.(e.pointerId); startHold(); });
         for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) hb.addEventListener(ev, stopHold);

@@ -20,7 +20,7 @@ export const TABS = [
     badge: s => jammedCount(s) > 0, badgeRed: true },
   { id: 'boss', name: 'Current Boss', icon: '💀', dept: 'Command', unlocked: () => true, badge: (s, now, force) => { const b = currentBoss(s); return !!b && s.boss.hp !== null && force >= s.boss.hp && !b.cert; } },
   { id: 'incident', name: 'Incident', icon: '🚨', dept: 'Command', unlocked: s => !!s.incidents.active, lock: 'Incidents appear after the Ch2 Cert', badge: s => !!s.incidents.active, badgeRed: true },
-  { id: 'crew', name: 'Crew File', icon: '🪪', dept: 'Command', unlocked: () => true },
+  { id: 'crew', name: 'Crew File', icon: '💳', dept: 'Command', unlocked: () => true },
   { id: 'settings', name: 'Settings', icon: '⚙', dept: 'Command', unlocked: () => true },
 ];
 export function tabById(id) { return TABS.find(t => t.id === id); }

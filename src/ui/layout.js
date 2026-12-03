@@ -25,7 +25,7 @@ export function renderStatbar() {
       bar(s.boss.hp / max, `${fmtSI(Math.max(0, s.boss.hp), 'N')} / ${fmtSI(max, 'N')}`, 'hp'));
   } else bossEl = h('div.statbar-boss', h('span.good', 'All evaluations passed. Chapter 4 coming soon.'));
   mount(document.getElementById('statbar'),
-    h('span.stat', h('b', 'FORCE STATION')),
+    h('span.stat.title', h('b', 'FORCE STATION')),
     h('span.stat.force', h('span.k', 'Force'), h('b', fmtSI(st.force, 'N'))),
     h('span.stat', h('span.k', 'Mass'), h('b', fmtSI(st.mass, 'kg'))),
     h('span.stat', h('span.k', 'Accel'), h('b', fmtNum(st.accel, 4) + ' m/s²')),

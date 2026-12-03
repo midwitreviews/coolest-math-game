@@ -547,9 +547,14 @@ prices: each unit sold drops that item's price by 2% (floor 50%), recovering 1% 
 - **Departments and accent colours:** Service (green), Supply (amber), Engineering
   (yellow), Security (red), Science (purple), Command (blue). Tabs are grouped under these
   headers.
-- Monospace UI font (system `ui-monospace` stack). Squared 1–2 px borders, subtle inset
-  panels, no gradients or animation beyond what gameplay needs.
-- Icons: emoji or Unicode glyphs, or tiny inline SVG/CSS shapes. **Do not use SS13 or
+- **Style (owner request, 2026-12): a chunky, colourful early-2010s browser/Flash-game look.**
+  Starfield background, glossy gradient buttons with thick dark outlines, rounded panels with drop
+  shadows, bright department colours, big outlined headings, candy-striped progress bars, light
+  cartoon motion (button bounce, pop-in modals/toasts, pulsing badges; off under
+  `prefers-reduced-motion`). Large readable text: 17 px base, nothing below ~13 px. System fonts
+  only (Trebuchet MS / Verdana / Arial Black stack), no web fonts.
+- Icons: emoji or Unicode glyphs, or tiny inline SVG/CSS shapes. Emoji must render on Windows 10
+  (Emoji 11.0 or older, no newer ZWJ sequences); `tests/emoji.test.mjs` checks this. **Do not use SS13 or
   Space Station Idle sprites** (their licences add attribution and share-alike obligations).
 - Layout:
   - fixed top stat bar

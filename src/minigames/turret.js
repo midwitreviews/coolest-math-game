@@ -127,33 +127,36 @@ export const turretView = {
       const t = now();
       for (const r of rocks) if (r.drift && !r.dead) { const dt = (t - r.drift.t) / 1000; r.x += r.drift.vx * dt; r.y += r.drift.vy * dt; r.drift.t = t; }
       if (target?.drift && target.p) { const np = problemFor(target); if (np.prompt !== target.p.prompt) { target.p = np; setProblem(np); } }
-      ctx.fillStyle = '#0b0e12'; ctx.fillRect(0, 0, W, W);
-      ctx.strokeStyle = '#1d252e'; ctx.lineWidth = 1; ctx.font = '10px monospace'; ctx.fillStyle = '#5d6672';
+      ctx.fillStyle = '#050318'; ctx.fillRect(0, 0, W, W);
+      ctx.strokeStyle = '#1c1650'; ctx.lineWidth = 1; ctx.font = 'bold 19px Verdana, sans-serif'; ctx.fillStyle = '#a0a6e0';
       for (let g = -R; g <= R; g += 100) {
         ctx.beginPath(); ctx.moveTo(X(g), 0); ctx.lineTo(X(g), W); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(0, Y(g)); ctx.lineTo(W, Y(g)); ctx.stroke();
-        if (g !== 0 && g !== R && g !== -R) { ctx.fillText(String(g), X(g) + 2, Y(0) + 11); ctx.fillText(String(g), X(0) + 3, Y(g) - 2); }
+        if (g !== 0 && g !== R && g !== -R) { ctx.fillText(String(g), X(g) + 3, Y(0) + 21); ctx.fillText(String(g), X(0) + 3, Y(g) - 2); }
       }
-      ctx.strokeStyle = '#4b5665'; ctx.beginPath(); ctx.moveTo(0, Y(0)); ctx.lineTo(W, Y(0)); ctx.moveTo(X(0), 0); ctx.lineTo(X(0), W); ctx.stroke();
-      ctx.fillStyle = '#8b95a1'; ctx.fillText('+x (m)', W - 44, Y(0) - 4); ctx.fillText('+y (m)', X(0) + 4, 12);
+      ctx.strokeStyle = '#6a7cff'; ctx.beginPath(); ctx.moveTo(0, Y(0)); ctx.lineTo(W, Y(0)); ctx.moveTo(X(0), 0); ctx.lineTo(X(0), W); ctx.stroke();
+      ctx.fillStyle = '#c3caff'; ctx.fillText('+x (m)', W - 82, Y(0) - 8); ctx.fillText('+y (m)', X(0) + 6, 20);
       // station centre & turret
-      ctx.fillStyle = '#5d9be3'; ctx.fillRect(X(0) - 4, Y(0) - 4, 8, 8);
-      ctx.fillStyle = '#e35d5d'; ctx.beginPath(); ctx.arc(X(turret.x), Y(turret.y), 6, 0, 2 * Math.PI); ctx.fill();
-      if (mode() === 'offset') { ctx.fillStyle = '#e35d5d'; ctx.fillText(`turret (${turret.x}, ${turret.y})`, X(turret.x) + 8, Y(turret.y) + 14); }
+      ctx.fillStyle = '#3fd0ff'; ctx.fillRect(X(0) - 4, Y(0) - 4, 8, 8);
+      ctx.fillStyle = '#ff4d6d'; ctx.beginPath(); ctx.arc(X(turret.x), Y(turret.y), 6, 0, 2 * Math.PI); ctx.fill();
+      if (mode() === 'offset') { ctx.fillStyle = '#ff4d6d'; ctx.fillText(`turret (${turret.x}, ${turret.y})`, X(turret.x) + 8, Y(turret.y) + 22); }
       for (const r of rocks) {
         if (r.dead || r.spawn > t) continue;
         const age = t - r.spawn, left = B.turret.lifetimeMs - age;
         if (left <= 0) continue;
         ctx.globalAlpha = left < 3000 ? left / 3000 : 1;
-        ctx.fillStyle = r === target ? '#f0c24a' : '#9a8a72';
+        ctx.fillStyle = r === target ? '#ffe83d' : '#d9a066';
         ctx.beginPath(); ctx.arc(X(r.x), Y(r.y), Math.max(3, r.r * sc), 0, 2 * Math.PI); ctx.fill();
-        ctx.fillStyle = r === target ? '#f0c24a' : '#d6dbe1';
-        ctx.fillText(`(${Math.round(r.x)}, ${Math.round(r.y)}) m`, X(r.x) + r.r * sc + 4, Y(r.y) - 4);
-        ctx.fillStyle = '#5d6672'; ctx.fillText(`r=${r.r} · ${Math.ceil(left / 1000)}s`, X(r.x) + r.r * sc + 4, Y(r.y) + 8);
+        ctx.fillStyle = r === target ? '#ffe83d' : '#ffffff';
+        const l1 = `(${Math.round(r.x)}, ${Math.round(r.y)}) m`, l2 = `r=${r.r} · ${Math.ceil(left / 1000)}s`;
+        const lw = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width), off = r.r * sc + 4;
+        const lx = X(r.x) + off + lw > W ? X(r.x) - off - lw : X(r.x) + off; // flip labels left near the right edge
+        ctx.fillText(l1, lx, Y(r.y) - 6);
+        ctx.fillStyle = '#a0a6e0'; ctx.fillText(l2, lx, Y(r.y) + 18);
         ctx.globalAlpha = 1;
       }
       if (laser && performance.now() < laser.until) {
-        ctx.strokeStyle = laser.hit ? '#6fcf57' : '#e35d5d'; ctx.lineWidth = 2;
+        ctx.strokeStyle = laser.hit ? '#6dff4a' : '#ff4d6d'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(X(turret.x), Y(turret.y));
         ctx.lineTo(X(turret.x + Math.cos(laser.a * DEG) * 2000), Y(turret.y + Math.sin(laser.a * DEG) * 2000)); ctx.stroke();
       }
@@ -193,13 +196,13 @@ export const turretView = {
     }
     function drawShield(c) {
       const k = c.getContext('2d'), S = 320, m = S / 2;
-      k.fillStyle = '#0b0e12'; k.fillRect(0, 0, S, S);
-      k.strokeStyle = '#1d252e'; for (let g = 0; g <= S; g += 40) { k.beginPath(); k.moveTo(g, 0); k.lineTo(g, S); k.moveTo(0, g); k.lineTo(S, g); k.stroke(); }
+      k.fillStyle = '#050318'; k.fillRect(0, 0, S, S);
+      k.strokeStyle = '#1c1650'; for (let g = 0; g <= S; g += 40) { k.beginPath(); k.moveTo(g, 0); k.lineTo(g, S); k.moveTo(0, g); k.lineTo(S, g); k.stroke(); }
       const { vx, vy, th } = shieldP.params, sc2 = 1.6;
       const nx = Math.cos(th * DEG), ny = Math.sin(th * DEG);
-      k.strokeStyle = '#5d9be3'; k.lineWidth = 6; k.beginPath(); k.moveTo(m - ny * 100, m + nx * 100); k.lineTo(m + ny * 100, m - nx * 100); k.stroke();
-      k.lineWidth = 2; k.strokeStyle = '#b07ce8'; k.beginPath(); k.moveTo(m, m); k.lineTo(m + nx * 60, m - ny * 60); k.stroke(); k.fillStyle = '#b07ce8'; k.fillText('n̂', m + nx * 66, m - ny * 66);
-      k.strokeStyle = '#e2a93b'; k.beginPath(); k.moveTo(m, m); k.lineTo(m + vx * sc2, m - vy * sc2); k.stroke(); k.fillStyle = '#e2a93b'; k.fillText('v', m + vx * sc2 + 4, m - vy * sc2);
+      k.strokeStyle = '#3fd0ff'; k.lineWidth = 6; k.beginPath(); k.moveTo(m - ny * 100, m + nx * 100); k.lineTo(m + ny * 100, m - nx * 100); k.stroke();
+      k.lineWidth = 2; k.strokeStyle = '#d27bff'; k.beginPath(); k.moveTo(m, m); k.lineTo(m + nx * 60, m - ny * 60); k.stroke(); k.fillStyle = '#d27bff'; k.fillText('n̂', m + nx * 66, m - ny * 66);
+      k.strokeStyle = '#ffb21f'; k.beginPath(); k.moveTo(m, m); k.lineTo(m + vx * sc2, m - vy * sc2); k.stroke(); k.fillStyle = '#ffb21f'; k.fillText('v', m + vx * sc2 + 4, m - vy * sc2);
     }
     function layout(extra) {
       const s = G.state;

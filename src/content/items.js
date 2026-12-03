@@ -6,20 +6,20 @@ function def(id, o) { I[id] = { id, ...o, sell: o.sell ?? B.prices[id]?.sell ?? 
 
 // Gear: slot, mass (kg), accel (m/s²), bonus { key: value }
 def('grey_jumpsuit', { name: 'Grey Jumpsuit', icon: '🥼', type: 'gear', slot: 'suit', mass: 2, sell: 1 });
-def('id_assistant', { name: 'Assistant ID', icon: '🪪', type: 'gear', slot: 'id', bonus: { autoSlots: 1 }, sell: 0 });
-def('id_technician', { name: 'Technician ID', icon: '🪪', type: 'gear', slot: 'id', bonus: { autoSlots: 2 }, sell: 0 });
-def('id_engineer', { name: 'Engineer ID', icon: '🪪', type: 'gear', slot: 'id', bonus: { autoSlots: 3 }, sell: 0 });
-def('id_quartermaster', { name: 'Quartermaster ID', icon: '🪪', type: 'gear', slot: 'id', bonus: { autoSlots: 4 }, sell: 0 });
+def('id_assistant', { name: 'Assistant ID', icon: '💳', type: 'gear', slot: 'id', bonus: { autoSlots: 1 }, sell: 0 });
+def('id_technician', { name: 'Technician ID', icon: '💳', type: 'gear', slot: 'id', bonus: { autoSlots: 2 }, sell: 0 });
+def('id_engineer', { name: 'Engineer ID', icon: '💳', type: 'gear', slot: 'id', bonus: { autoSlots: 3 }, sell: 0 });
+def('id_quartermaster', { name: 'Quartermaster ID', icon: '💳', type: 'gear', slot: 'id', bonus: { autoSlots: 4 }, sell: 0 });
 def('rubber_gloves', { name: 'Rubber Gloves', icon: '🧤', type: 'gear', slot: 'gloves', mass: 0.5, bonus: { barTol: B.bar.rubberGlovesTolMult - 1 }, desc: 'Bar tolerance +5%' });
 def('hard_hat', { name: 'Hard Hat', icon: '⛑️', type: 'gear', slot: 'head', mass: 1.5, bonus: { refinerySpeed: B.refinery.hardHatSpeed }, desc: 'Refinery speed +10%' });
 def('work_boots', { name: 'Work Boots', icon: '🥾', type: 'gear', slot: 'boots', mass: 2, accel: 0.2 });
-def('oxygen_tank', { name: 'Oxygen Tank', icon: '🫙', type: 'gear', slot: 'back', mass: 6, accel: 0.1 });
+def('oxygen_tank', { name: 'Oxygen Tank', icon: '🛢️', type: 'gear', slot: 'back', mass: 6, accel: 0.1 });
 def('mag_boots', { name: 'Mag-Boots', icon: '🧲', type: 'gear', slot: 'boots', mass: 4, accel: 0.5, bonus: { courierPay: 0.10 }, desc: 'Courier pay +10%', sell: 60 });
 def('mining_laser', { name: 'Mining Laser', icon: '🔫', type: 'gear', slot: 'tool', mass: 3, bonus: { turretOre: B.turret.miningLaserOre }, desc: 'Turret ore +15%', sell: 60 });
 def('welding_visor', { name: 'Welding Visor', icon: '🥽', type: 'gear', slot: 'head', mass: 2, bonus: { turretWindow: B.turret.visorWindowMult - 1 }, desc: 'Turret hit window +10%', sell: 40 });
 def('eva_suit', { name: 'EVA Suit', icon: '👨‍🚀', type: 'gear', slot: 'suit', mass: 15, bonus: { oreYield: 0.10 }, desc: 'Ore yield +10%', sell: 80 });
 def('jetpack', { name: 'Jetpack', icon: '🚀', type: 'gear', slot: 'back', mass: 10, accel: 1.0, bonus: { podPay: 0.10 }, desc: 'Pod pay +10%', sell: 120 });
-def('chefs_apron', { name: "Chef's Apron", icon: '🧑‍🍳', type: 'gear', slot: 'suit', mass: 1, bonus: { foodMass: 0.20 }, desc: 'Food Mass +20%', sell: 30 });
+def('chefs_apron', { name: "Chef's Apron", icon: '🥄', type: 'gear', slot: 'suit', mass: 1, bonus: { foodMass: 0.20 }, desc: 'Food Mass +20%', sell: 30 });
 def('golden_jigger', { name: 'Golden Jigger', icon: '🏆', type: 'gear', slot: 'trinket', rare: true, bonus: { ch1Tol: B.bar.goldenJiggerTolMult - 1, pourIngot: 1 }, desc: '+25% tolerance in all ch1 minigames; perfect Refinery pours +1 ingot', sell: 500 });
 def('comet_heart', { name: 'Comet Heart', icon: '☄️', type: 'gear', slot: 'trinket', mass: 40, rare: true, sell: 800 });
 def('health_plaque', { name: 'Health Code Plaque', icon: '📜', type: 'gear', slot: 'trinket', bonus: { forceMult: 0.10 }, desc: 'Force ×1.10', sell: 0 });
@@ -36,12 +36,12 @@ def('engine_mk3', { name: 'Pod Engine Mk III', icon: '🛠️', type: 'engine', 
 def('water', { name: 'Water', icon: '💧', type: 'ingredient', free: true });
 def('gin', { name: 'Gin', icon: '🍸', type: 'ingredient' });
 def('rum', { name: 'Rum', icon: '🥃', type: 'ingredient' });
-def('soda', { name: 'Soda', icon: '🫧', type: 'ingredient' });
+def('soda', { name: 'Soda', icon: '🥤', type: 'ingredient' });
 def('syrup', { name: 'Syrup', icon: '🍯', type: 'ingredient' });
 def('synthmeat', { name: 'Synthmeat', icon: '🥩', type: 'ingredient' });
 def('lime', { name: 'Lime', icon: '🍋', type: 'produce' });
 def('wheat', { name: 'Wheat', icon: '🌾', type: 'produce', desc: 'Auto-converted to dough by the Snack Extruder' });
-def('berries', { name: 'Berries', icon: '🫐', type: 'produce' });
+def('berries', { name: 'Berries', icon: '🍓', type: 'produce' });
 def('coffee_beans', { name: 'Coffee Beans', icon: '☕', type: 'produce' });
 def('starfruit', { name: 'Starfruit', icon: '⭐', type: 'produce' });
 def('mutant_starfruit', { name: 'Mutant Starfruit', icon: '🌟', type: 'produce', rare: true });
@@ -54,7 +54,7 @@ for (const [c, name] of [['lime', 'Lime'], ['wheat', 'Wheat'], ['berries', 'Berr
 // Drinks (buffs in balance)
 def('drink_station_water', { name: 'Station Water', icon: '🥛', type: 'drink' });
 def('drink_nebula_sour', { name: 'Nebula Sour', icon: '🍹', type: 'drink' });
-def('drink_plasma_punch', { name: 'Plasma Punch', icon: '🧃', type: 'drink' });
+def('drink_plasma_punch', { name: 'Plasma Punch', icon: '🍷', type: 'drink' });
 def('drink_engineers_grog', { name: "Engineer's Grog", icon: '🍺', type: 'drink' });
 def('drink_starfruit_fizz', { name: 'Starfruit Fizz', icon: '🥂', type: 'drink' });
 def('drink_mutant_fizz', { name: 'Mutant Starfruit Fizz', icon: '🍾', type: 'drink', rare: true });
@@ -69,10 +69,10 @@ def('food_gravmelon_tart', { name: 'Gravmelon Tart', icon: '🥧', type: 'food',
 
 // Crates, ores, refined, components
 def('salvage_crate', { name: 'Salvage Crate', icon: '📦', type: 'crate' });
-for (const [id, name, icon] of [['iron_ore', 'Iron Ore', '🪨'], ['copper_ore', 'Copper Ore', '🟠'], ['silicate', 'Silicate', '⬜'], ['ice', 'Ice', '🧊'], ['gold_ore', 'Gold Ore', '🟡']])
+for (const [id, name, icon] of [['iron_ore', 'Iron Ore', '🌑'], ['copper_ore', 'Copper Ore', '🔶'], ['silicate', 'Silicate', '⬜'], ['ice', 'Ice', '❄️'], ['gold_ore', 'Gold Ore', '🌕']])
   def(id, { name, icon, type: 'ore' });
 def('exotic_matter', { name: 'Exotic Matter', icon: '🔮', type: 'ore', rare: true, desc: `Absorb at the Refinery for +${B.stats.exoticMassEach} kg permanent Mass` });
-for (const [id, name, icon] of [['iron_ingot', 'Iron Ingot', '🧱'], ['copper_wire', 'Copper Wire', '🧵'], ['glass', 'Glass', '🪟'], ['coolant', 'Coolant', '🧪'], ['gold_leaf', 'Gold Leaf', '🥇'],
+for (const [id, name, icon] of [['iron_ingot', 'Iron Ingot', '🧱'], ['copper_wire', 'Copper Wire', '🧵'], ['glass', 'Glass', '🔷'], ['coolant', 'Coolant', '🧪'], ['gold_leaf', 'Gold Leaf', '🥇'],
   ['plating', 'Plating', '🛡️'], ['circuit', 'Circuit', '💾'], ['fuel_cell', 'Fuel Cell', '🔋']])
   def(id, { name, icon, type: 'material' });
 

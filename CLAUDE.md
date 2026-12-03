@@ -49,5 +49,6 @@ This is **Force Station**: a browser-based incremental RPG that teaches universi
 3. Commit with a clear message and push to `main`. The owner has approved pushing
    milestones directly to `main`.
 4. Tell the owner, in 3–5 lines: what's playable now, how to play it locally
-   (`python3 -m http.server` → http://localhost:8000) or on GitHub Pages, and anything you
+   (`python3 -m http.server` → http://localhost:8000) or on GitHub Pages
+   (https://midwitreviews.github.io/coolest-math-game/, redeploys on each push to `main`), and anything you
    need from them.

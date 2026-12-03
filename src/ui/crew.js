@@ -22,7 +22,7 @@ export const crewView = {
       return h('tr', h('td', `${PROBLEMS[t].section} ${PROBLEMS[t].title}`), h('td', `★${i.peak}`),
         h('td.small.dim', i.n ? `${i.n} solves · mean ${pct(i.mean)} · median ${fmtNum(i.med, 3)} s (par ${i.par} s)` : 'no practice yet'));
     });
-    root.append(viewTitle('crew', '🪪 Crew File'),
+    root.append(viewTitle('crew', '💳 Crew File'),
       h('div.grid2',
         h('div.panel', h('h3', 'Force'), h('table.t',
           h('tr', h('td', 'Mass'), h('td', `${B.stats.baseMass} base + ${fmtNum(st.gearMass, 4)} gear + ${Math.min(s.permMass.food, B.stats.foodMassCap).toFixed(2)} food + ${s.permMass.exotic} exotic = ${fmtSI(st.mass, 'kg')}`)),
