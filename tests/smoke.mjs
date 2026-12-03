@@ -69,6 +69,7 @@ check(hp1 < hp0, `boss: correct answer deals damage (${hp0} → ${hp1})`);
 
 // Unlock everything and visit every tab again
 await page.evaluate(() => { window.FS.debug.unlockEverything(); window.FS.debug.refresh(); });
+await page.waitForTimeout(300);
 await closeModals();
 const tabs = await clickAllTabs('unlocked');
 

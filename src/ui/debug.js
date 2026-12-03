@@ -41,6 +41,7 @@ export function unlockEverything() {
   for (const id of ['gin', 'rum', 'soda', 'syrup', 'lime', 'berries', 'coffee_beans', 'starfruit', 'wheat', 'synthmeat', 'seed_lime', 'seed_wheat', 'seed_berries', 'seed_coffee', 'seed_starfruit', 'iron_ore', 'silicate', 'copper_ore', 'ice', 'gold_ore'])
     add(G.state, id, 20, { silent: true });
   add(G.state, 'exotic_matter', 2, { silent: true });
+  for (const id of Object.keys(B.modules)) add(G.state, id, 1, { silent: true });
   G.state.demoEndSeen = true;
 }
 

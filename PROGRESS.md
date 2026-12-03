@@ -30,12 +30,12 @@ ends playable, tested, committed and pushed (see `CLAUDE.md`).
 - [x] Manuals for all ch1 types; CASSIE lines expanded to at least 60
 
 ### M3: Chapter 2 + automation framework
-- [ ] Generators + tests: `vec-angle`, `vec-components`, `vec-add`, `dot-product`
-- [ ] Asteroid Turret (canvas): basic, range focus, Offset Turret, Shield Calibration; Near Belt field
-- [ ] Refinery (queue + Precision Pour, exotic matter absorb) and Fabricator (blueprints, recipes, queues)
-- [ ] Ch2 gear items, ID-card automation slots
-- [ ] Automation modules: framework + Auto-Dispenser, Auto-Extruder, Hydro-Timer, Targeting Computer
-- [ ] Bosses 2.2a, 2.2b, 2.3, 2.4 and the Ch2 Cert; ch2 concept checks; manuals
+- [x] Generators + tests: `vec-angle`, `vec-components`, `vec-add`, `dot-product`
+- [x] Asteroid Turret (canvas): basic, range focus, Offset Turret, Shield Calibration; Near Belt field
+- [x] Refinery (queue + Precision Pour, exotic matter absorb) and Fabricator (blueprints, recipes, queues)
+- [x] Ch2 gear items, ID-card automation slots
+- [x] Automation modules: framework + Auto-Dispenser, Auto-Extruder, Hydro-Timer, Targeting Computer
+- [x] Bosses 2.2a, 2.2b, 2.3, 2.4 and the Ch2 Cert; ch2 concept checks; manuals
 
 ### M4: Chapter 3 + demo ending
 - [ ] Generators + tests: `const-velocity`, `avg-velocity`, `inst-velocity`, `kinematics`, `free-fall`, `integrate-accel`
@@ -56,6 +56,11 @@ ends playable, tested, committed and pushed (see `CLAUDE.md`).
 
 ## How to test the latest milestone
 
+**M3 (Ch2 + automation):** debug "Skip to" 2.2b (Lost Shuttle) opens Point Defense with Offset mode, the
+Refinery and the Fabricator; skip to 2.4 for Shield Calibration. Turret: click a rock, type the angle, Enter
+(debug "Current answer" shows it). Refinery: give iron ore, use Precision Pour. Automation: give a module
+(e.g. Targeting Computer) via debug, install it, fast-forward, then "Force jam" and clear it.
+
 **M2 (rest of Ch1):** Hydroponics: pick a seed, enter minutes, plant; debug "Fast-forward 30 min" harvests
 and shows the "While you were away" summary. Debug "Skip to" 1.3b unlocks the Snack Extruder (hold Space,
 Enter to serve, eat the snack from the inventory for permanent Mass). Skip to 1.5 for Quartermaster's
@@ -69,6 +74,15 @@ Current Boss → answer 3 problems to beat 1.3a. `node --test tests/` and `node 
 ## Decisions
 
 _(One line per implementation decision, newest first.)_
+
+- Certification ID cards auto-equip when they have more automation slots than the current card.
+- Turret: the laser hits whichever live rock's window contains the shot; mastery accuracy = clamp(1 − error / 8°) vs the targeted rock. Rocks spawn 1.5 s apart and last 20 s; a new wave starts when all are gone.
+- Turret range focus records a `vec-components` solve (tol 15% for mastery, 5% for the ore bonus). Offset mode records `vec-add`.
+- Deep Field: the targeted rock drifts at 6 m/s and its label/problem updates live; Comet Heart rolls only on hits on drifting rocks.
+- Hydro-Timer replants empty trays with the tray's last crop (if a seed is owned) and harvests at exactly 90% accuracy (×1.0 yield).
+- Auto-Dispenser skips Station Water and Study Coffee unless nothing else can be made; Auto-Extruder makes hotdogs (or pretzels without synthmeat).
+- Jam clears use the boss tolerance; the next jam interval counts from the later of the last manual solve and the last clear.
+- One module of each kind can run at a time.
 
 - Hydroponics badge = an empty tray (trays auto-harvest, so "crop ready" means "a tray is free to plant").
 - Hydroponics mastery is recorded at harvest (accuracy vs 25% tolerance); seconds = time from seeing the rate to planting.

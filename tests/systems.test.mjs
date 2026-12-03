@@ -88,7 +88,7 @@ test('boss: huge Force still needs one correct solve; certs have phases', () => 
     assert.ok(r.correct);
   }
   assert.equal(currentBoss(s).id, 'b2.2a');
-  assert.equal(s.inv.id_technician, 1);
+  assert.equal(s.equip.id, 'id_technician'); assert.equal(s.inv.id_assistant, 1);
 });
 test('loot table weights are respected', () => {
   const rng = new RNG(9); const counts = {}; const N = 40000;
@@ -197,7 +197,7 @@ test('every boss in order falls to correct answers at base Force within maxSolve
   }
   assert.equal(currentBoss(s), null);
   for (const f of ['kitchen', 'quartermaster', 'turret', 'refinery', 'fabricator', 'courier', 'dropPods', 'advancedCrops', 'demoEnd']) assert.ok(s.unlocks[f], f);
-  assert.equal(s.inv.id_quartermaster, 1);
+  assert.equal(s.equip.id, 'id_quartermaster');
 });
 test('rounded answers just inside the boss tolerance still count', () => {
   const rng = new RNG(8);

@@ -2,4 +2,9 @@
 import { extruderView } from '../minigames/extruder.js';
 import { hydroView } from '../minigames/hydroponics.js';
 import { fermiView } from '../minigames/fermi.js';
-export const extraViews = { kitchen: extruderView, hydro: hydroView, quartermaster: fermiView };
+import { turretView } from '../minigames/turret.js';
+import { refineryView } from '../minigames/refinery.js';
+import { fabricatorView } from '../minigames/fabricator.js';
+import { automationView } from './automation.js';
+export const extraViews = { kitchen: extruderView, hydro: hydroView, quartermaster: fermiView, turret: turretView,
+  refinery: refineryView, fabricator: fabricatorView, automation: automationView };
