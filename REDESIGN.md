@@ -82,8 +82,10 @@ sig figs → every receipt, the Gala.
 Tabs: **Boss**, **Bar**, **Hydroponics**, **Shipping** (after boss 1), **Locker**,
 **Manuals**, **Settings**. Right column: Calc and Scratch. Top: stat bar and boss strip.
 
-- **Upgrades live on the screen they affect.** Each job tab has an **Upgrades** panel. There is
+- **Upgrades live on the screen they affect.** Each job tab has a **Fixtures** panel. There is
   no separate shop.
+- **Bar layout, top to bottom (owner):** title and XP bar, then **Pouring** (the active drink),
+  then **Seats**, then **Fixtures** with the renovation strip.
 - **Removed:** Cargo (basics are bought inline, gear comes from crates), the Station Log
   footer (already done), shelf caps, cargo hold, compost, arrival timers.
 - **Locker:** paper doll, gear cards with rarity and stars, and a breakdown of how Force is
