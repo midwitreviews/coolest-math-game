@@ -13,7 +13,7 @@ import { renderStatbar, renderSidebar, showTab } from './ui/layout.js';
 import { renderInventory } from './ui/inventory.js';
 import { initTools } from './ui/tools.js';
 import { onProblemUnits, introduceUnits } from './ui/units.js';
-import { initLog, cassie } from './ui/log.js';
+import { initLog } from './ui/log.js';
 import { initDebug, renderDebug, unlockEverything, skipToBoss, setRank, setLevel } from './ui/debug.js';
 import { modal, hideTip } from './ui/modal.js';
 import { h } from './ui/dom.js';
@@ -83,7 +83,6 @@ function boot() {
     tick(G.state, G.rng, t);
     G.state.lastTab = G.tab;
     markDirty('stats', 'side');
-    if (G.rng.chance(B.loop.cassieIdleChance)) cassie('misc');
     try { G.view?.tick?.(t); } catch (e) { console.error(e); }
   }, B.loop.logicTickMs);
   setInterval(save, B.loop.autosaveMs);
@@ -101,7 +100,7 @@ function boot() {
   requestAnimationFrame(frame);
 
   // Test/debug handle (used by tests/smoke.mjs).
-  window.FS = { G, showTab, save, autoplay: (...a) => G.view?.autoplay?.(...a), renderDebug, cassie,
+  window.FS = { G, showTab, save, autoplay: (...a) => G.view?.autoplay?.(...a), renderDebug,
     debug: { unlockEverything, skipToBoss, setRank, setLevel, fastForward: min => fastForward(min * B.time.MIN), refresh: () => { markDirty('stats', 'side', 'inv'); showTab(G.tab); } } };
 }
 boot();

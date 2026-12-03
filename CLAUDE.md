@@ -10,6 +10,8 @@ This is **Force Station**: a browser-based incremental RPG that teaches universi
   Read it first every session. Update it before you finish.
 - `DESIGN.md`: the full-game vision (chapters 4–17 etc.). Context only. Don't build
   anything from it unless `SPEC.md` says so.
+- `REDESIGN.md`: the Chapter 1 redesign. The owner gave Claude broad latitude to redesign for
+  fun (keep the theme and the objective). Once the owner approves it, it replaces `SPEC.md`.
 
 ## How to work
 
@@ -35,8 +37,11 @@ This is **Force Station**: a browser-based incremental RPG that teaches universi
 - If Playwright is available (it is in the cloud environment: `require('playwright')`,
   `chromium.launch()`), run `node tests/smoke.mjs` before finishing a milestone. Also play
   the new content yourself through the debug panel and screenshot it to check it works.
-- No audio. No network calls at runtime. No SS13 or Space Station Idle sprites or code.
-- Functional over pretty: no beautification passes beyond the look described in SPEC §9.
+- Audio: only short sounds synthesized at runtime (WebAudio, no audio files), with a mute
+  toggle in Settings. No network calls at runtime. No SS13 or Space Station Idle sprites or code.
+- Juice is welcome where it is feedback (number pops, hit shakes, crate opening, level-up
+  flashes). No purely decorative beautification passes.
+- Chapters 2–3 code is to be deleted from `main` (it stays in git history). Don't build on it.
 
 ## Finishing a milestone
 

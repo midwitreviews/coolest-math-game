@@ -205,6 +205,7 @@ Current Boss → answer 3 problems to beat 1.3a. `node --test tests/` and `node 
 
 _(One line per implementation decision, newest first.)_
 
+- Owner 2026-12-03: Station Log footer removed (events still recorded, rare ones toast; no idle CASSIE quips). CLAUDE.md: synthesized sounds and feedback juice allowed, Ch2–3 code to be deleted. `REDESIGN.md` v2 awaits approval.
 - R8 (balance, from `tests/balance-sim.mjs`): XP tables bar [0,25,60,110,180,270,390,540,720,950], hydro
   [0,35,85,160,260,390,550,750,1000,1300], shipping [0,50,120,210,320,450,600,780,1000,1250]; recipes fill in 5 points
   (was 10) and give more Accel (Wheat Beer 0.04 … Starfruit Sling 0.12; rares 0.10–0.11); snacks give 0.9–3.6 kg (Lunar
