@@ -80,9 +80,9 @@ export const B = {
     // Chapter 1 jobs (SPEC §2.5): levels 1–10, xpTables[job][L − 1] = total XP needed for level L.
     // Tuned so early levels take ~3–5 min and Lv 10 takes ~1.5–2 h of play overall.
     xpTables: {
-      bar: [0, 60, 150, 280, 450, 680, 980, 1360, 1830, 2400],
-      hydro: [0, 40, 100, 190, 310, 470, 680, 950, 1280, 1700],
-      shipping: [0, 50, 130, 240, 380, 560, 780, 1050, 1370, 1750],
+      bar: [0, 25, 60, 110, 180, 270, 390, 540, 720, 950],
+      hydro: [0, 35, 85, 160, 260, 390, 550, 750, 1000, 1300],
+      shipping: [0, 50, 120, 210, 320, 450, 600, 780, 1000, 1250],
     },
     // shelved chapter 2–3 jobs keep the old curve
     maxLevel: 50,
@@ -106,7 +106,7 @@ export const B = {
 
   // ---- Bar (SPEC §4.1): drinks and snacks, one job -----------------------------
   bar: {
-    recipePoints: 10,          // points to fill a recipe's Accel bonus (SPEC §4.1.5); a serve adds its quality
+    recipePoints: 5,           // points to fill a recipe's Accel bonus (SPEC §4.1.5); a serve adds its quality
     // seats and customers
     seatsAtLevel: { 1: 1, 3: 2, 7: 3 }, // Bar level → seats (highest reached applies)
     substitutes: { starfruit: ['mutant_starfruit'] }, // used when the real ingredient runs out
@@ -283,7 +283,7 @@ B.modules = {
 // Boss HP (N). Certification bosses list HP per phase.
 B.bossHP = {
   'b1.3a': 325, 'b1.3b': 400, 'b1.3c': 450, 'b1.4': 500, 'b1.5': 600, 'b1.6': 700,
-  'cert1': 650,                // per phase
+  'cert1': 550,                // per phase (R8: 650 → 550, learners reach the Gala at ~110 N)
   'b2.2a': 400, 'b2.2b': 460, 'b2.3': 520, 'b2.4': 580, 'cert2': 650,
   'b3.1': 750, 'b3.2': 850, 'b3.4': 950, 'b3.5': 1050, 'b3.6': 1150, 'cert3': 1250,
 };
@@ -302,31 +302,31 @@ B.bossRequires = {
 // lock: extra unlock flag. rare: rare ingredient that unlocks it and must be held for it to be ordered.
 const VOL1 = ['mL', 'cL', 'L'];
 B.recipes = {
-  wheat_beer: { level: 1, accel: 0.02, price: 4, xp: 1, ingredients: ['wheat', 'water'], units: VOL1,
+  wheat_beer: { level: 1, accel: 0.04, price: 4, xp: 1, ingredients: ['wheat', 'water'], units: VOL1,
     lines: [{ ing: 'wheat', name: 'wheat mash', by: 'vol', ml: [60, 140] }, { ing: 'water', name: 'station water', by: 'vol', ml: [40, 100] }] },
-  margarita: { level: 2, accel: 0.03, price: 7, xp: 1.3, ingredients: ['lime', 'ice', 'water'], units: VOL1,
+  margarita: { level: 2, accel: 0.06, price: 7, xp: 1.3, ingredients: ['lime', 'ice', 'water'], units: VOL1,
     lines: [{ ing: 'lime', name: 'lime juice', by: 'vol', ml: [30, 90] }, { ing: 'water', name: 'station water', by: 'vol', ml: [40, 100] },
       { ing: 'ice', name: 'crushed ice', by: 'vol', ml: [20, 60], opt: true }] },
-  berry_smash: { level: 4, accel: 0.04, price: 10, xp: 1.6, ingredients: ['berries', 'lime', 'ice'], units: VOL1,
+  berry_smash: { level: 4, accel: 0.08, price: 10, xp: 1.6, ingredients: ['berries', 'lime', 'ice'], units: VOL1,
     lines: [{ ing: 'berries', name: 'berry purée', by: 'mass', rho: 1.05, ml: [40, 100] }, { ing: 'lime', name: 'lime juice', by: 'vol', ml: [20, 60] },
       { ing: 'ice', name: 'crushed ice', by: 'vol', ml: [20, 60] }] },
-  sugar_rush: { level: 6, lock: 'greenhouse', accel: 0.04, price: 13, xp: 1.9, ingredients: ['sugarcane', 'lime', 'water'], units: VOL1, rhoUnits: ['kg/m³'],
+  sugar_rush: { level: 6, lock: 'greenhouse', accel: 0.09, price: 13, xp: 1.9, ingredients: ['sugarcane', 'lime', 'water'], units: VOL1, rhoUnits: ['kg/m³'],
     lines: [{ ing: 'sugarcane', name: 'cane syrup', by: 'mass', rho: 1.33, ml: [30, 80] }, { ing: 'lime', name: 'lime juice', by: 'vol', ml: [20, 60] },
       { ing: 'water', name: 'station water', by: 'vol', ml: [40, 100] }] },
-  irish_coffee: { level: 8, accel: 0.05, price: 18, xp: 2.2, ingredients: ['coffee_beans', 'sugarcane', 'whiskey_essence'], units: VOL1, massLines: [1, 2],
+  irish_coffee: { level: 8, accel: 0.10, price: 18, xp: 2.2, ingredients: ['coffee_beans', 'sugarcane', 'whiskey_essence'], units: VOL1, massLines: [1, 2],
     lines: [{ ing: 'coffee_beans', name: 'cold brew', by: 'vol', canMass: { name: 'ground coffee', rho: 0.40 }, ml: [60, 120] },
       { ing: 'sugarcane', name: 'cane syrup', by: 'mass', rho: 1.33, ml: [15, 40] },
       { ing: 'whiskey_essence', name: 'whiskey essence', by: 'vol', ml: [20, 50] }] },
-  starfruit_sling: { level: 10, accel: 0.06, price: 25, xp: 2.6, ingredients: ['starfruit', 'vacuum_vanilla', 'ice'], units: VOL1,
+  starfruit_sling: { level: 10, accel: 0.12, price: 25, xp: 2.6, ingredients: ['starfruit', 'vacuum_vanilla', 'ice'], units: VOL1,
     lines: [{ ing: 'starfruit', name: 'starfruit pulp', by: 'mass', rho: 1.08, ml: [40, 90] }, { ing: 'vacuum_vanilla', name: 'vanilla cream', by: 'mass', rho: 1.02, ml: [15, 40] },
       { ing: 'ice', name: 'crushed ice', by: 'vol', ml: [20, 50] }, { ing: 'water', name: 'station water', by: 'vol', ml: [20, 60], opt: true }] },
-  comet_cooler: { rare: 'comet_ice', accel: 0.06, price: 30, xp: 2.8, ingredients: ['comet_ice', 'lime', 'ice'], units: VOL1,
+  comet_cooler: { rare: 'comet_ice', accel: 0.10, price: 30, xp: 2.8, ingredients: ['comet_ice', 'lime', 'ice'], units: VOL1,
     lines: [{ ing: 'comet_ice', name: 'comet meltwater', by: 'vol', ml: [50, 110] }, { ing: 'lime', name: 'lime juice', by: 'vol', ml: [20, 60] },
       { ing: 'ice', name: 'crushed ice', by: 'vol', ml: [20, 60] }] },
-  nebula_nectar: { rare: 'nebula_syrup', accel: 0.07, price: 35, xp: 3, ingredients: ['nebula_syrup', 'berries', 'water'], units: VOL1,
+  nebula_nectar: { rare: 'nebula_syrup', accel: 0.11, price: 35, xp: 3, ingredients: ['nebula_syrup', 'berries', 'water'], units: VOL1,
     lines: [{ ing: 'nebula_syrup', name: 'nebula syrup', by: 'mass', rho: 1.6, ml: [25, 70] }, { ing: 'berries', name: 'berry juice', by: 'vol', ml: [30, 80] },
       { ing: 'water', name: 'station water', by: 'vol', ml: [40, 90] }] },
-  void_float: { rare: 'vacuum_vanilla', rareCount: 2, lock: 'tourists', accel: 0.07, price: 35, xp: 3, ingredients: ['vacuum_vanilla', 'vacuum_vanilla', 'ice'], units: ['tbsp', 'tsp'],
+  void_float: { rare: 'vacuum_vanilla', rareCount: 2, lock: 'tourists', accel: 0.11, price: 35, xp: 3, ingredients: ['vacuum_vanilla', 'vacuum_vanilla', 'ice'], units: ['tbsp', 'tsp'],
     lines: [{ ing: 'vacuum_vanilla', name: 'vanilla extract', by: 'vol', ml: [10, 45] }, { ing: 'vacuum_vanilla', name: 'vacuum cream', by: 'vol', ml: [30, 90] },
       { ing: 'ice', name: 'crushed ice', by: 'vol', ml: [15, 45] }] },
 };
@@ -344,7 +344,7 @@ B.prices = {
   // Bar supplies (SPEC §4.4.2): snack prices roughly break even against these
   ice: { buy: 1, sell: 3 }, dough: { buy: 2 }, salt: { buy: 1 }, bun: { buy: 2 }, synthmeat: { buy: 3 }, cheese: { buy: 3 },
   salvage_crate: { sell: 15 },
-  iron_ore: { sell: 2 }, copper_ore: { sell: 3 }, silicate: { sell: 2 }, ice: { sell: 3 },
+  iron_ore: { sell: 2 }, copper_ore: { sell: 3 }, silicate: { sell: 2 },
   gold_ore: { sell: 8 }, exotic_matter: { sell: 50 },
   iron_ingot: { sell: 8 }, copper_wire: { sell: 6 }, glass: { sell: 8 }, coolant: { sell: 7 },
   gold_leaf: { sell: 30 },
@@ -453,11 +453,11 @@ B.roadmaps.shipping[1].push({ t: 'outpost', id: 'customs', lock: 'customsOffice'
 // quality-1 serve (× streak); price: $; xp: × B.bar.xpPerServe; diff: unit-length pool (1 mm/cm/m, 2 + in/ft, 3 + yd);
 // rare: held ingredient needed for it to be ordered.
 B.snacks = {
-  pretzel: { level: 1, ingredients: ['dough', 'salt'], cm: [20, 45], mass: 0.15, price: 4, xp: 1, diff: 1 },
-  hotdog: { level: 3, ingredients: ['synthmeat', 'bun'], cm: [15, 40], mass: 0.25, price: 6, xp: 1.2, diff: 2 },
-  sandwich: { level: 5, ingredients: ['wheat', 'cheese', 'synthmeat'], cm: [20, 80], mass: 0.4, price: 9, xp: 1.5, diff: 3 },
-  sub: { level: 8, ingredients: ['bun', 'synthmeat', 'cheese', 'lime'], cm: [40, 100], mass: 0.6, price: 13, xp: 1.8, diff: 3 },
-  lunar_pretzel: { rare: 'moon_salt', ingredients: ['dough', 'moon_salt'], cm: [20, 60], mass: 1.0, price: 20, xp: 2.5, diff: 3 },
+  pretzel: { level: 1, ingredients: ['dough', 'salt'], cm: [20, 45], mass: 0.9, price: 4, xp: 1, diff: 1 },
+  hotdog: { level: 3, ingredients: ['synthmeat', 'bun'], cm: [15, 40], mass: 1.5, price: 6, xp: 1.2, diff: 2 },
+  sandwich: { level: 5, ingredients: ['wheat', 'cheese', 'synthmeat'], cm: [20, 80], mass: 2.4, price: 9, xp: 1.5, diff: 3 },
+  sub: { level: 8, ingredients: ['bun', 'synthmeat', 'cheese', 'lime'], cm: [40, 100], mass: 3.6, price: 13, xp: 1.8, diff: 3 },
+  lunar_pretzel: { rare: 'moon_salt', ingredients: ['dough', 'moon_salt'], cm: [20, 60], mass: 6, price: 20, xp: 2.5, diff: 3 },
 };
 
 // Refinery recipes (SPEC §4.5).

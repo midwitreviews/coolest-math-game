@@ -111,3 +111,9 @@ test('mutant starfruit counts as starfruit at the Bar (real starfruit used first
   b.seats = [{ kind: 'drink', id: 'starfruit_sling', name: 'x' }];
   accept(s, 0, new RNG(1), 0); assert.equal(s.inv.mutant_starfruit, 1); assert.equal(s.inv.starfruit, undefined);
 });
+test('everything Cargo sells has a whole-dollar buy price', () => {
+  for (const id of [...B.shop.tier1, ...B.shop.snackSupplies, ...B.shop.gear, ...B.shop.gearTier2]) {
+    const p = itemDef(id).buy;
+    assert.ok(Number.isInteger(p) && p > 0, `${id}: ${p}`);
+  }
+});

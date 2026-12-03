@@ -40,7 +40,7 @@ committed and pushed (see `CLAUDE.md`).
 - [x] Inventory shown only where used (Bar shelf, Hydroponics seed packets); right column = Calc + Scratch only
 
 ### R8: Balance pass
-- [ ] Play chapter 1 end to end; tune `balance.js` against the Force targets in SPEC §11; update smoke test
+- [x] Play chapter 1 end to end; tune `balance.js` against the Force targets in SPEC §11; update smoke test
 
 ## First build (chapters 1–3, archived)
 
@@ -99,6 +99,13 @@ _Built and pushed before the rework. Chapters 2–3 stay in the code for referen
 Live build: https://midwitreviews.github.io/coolest-math-game/ (GitHub Pages, redeploys on each push to `main`).
 
 ## How to test the latest milestone
+
+**R8 (balance pass):** `node tests/balance-sim.mjs [seed] [expert]` plays chapter 1 headless with the real systems (a
+scripted learner: 25 s per pour line, 45 s per boss answer at 80% right, mostly good pours; or an expert) and prints
+Mass/Accel/Force, job levels and money every 5 min, plus each boss clear. Learner (8 seeds): chapter 1 in 98–124 min
+(target ~120). Typical learner run (seed 4): 1.3a 5 min · 1.3b 20 · 1.3c 36 · 1.4 44 · 1.5 67 · 1.6 88 · Gala 110,
+Force 60 → 101 N, ~6 hits per boss. Expert: 45–49 min (target ~30, see Known issues). In the browser: a new game should
+reach Bar Lv 4 in ~15–20 min and buy Work Boots before the first boss.
 
 **R7 (UI):** the right column has only 🧮 Calc and ✏️ Scratch. 📦 Cargo opens on 👕 Locker: paper doll (head, suit, gloves,
 boots, back, 2 trinkets), your gear as cards with stars and an Equip/Take off button (or drag onto the doll), a Stats
@@ -197,6 +204,15 @@ Current Boss → answer 3 problems to beat 1.3a. `node --test tests/` and `node 
 ## Decisions
 
 _(One line per implementation decision, newest first.)_
+
+- R8 (balance, from `tests/balance-sim.mjs`): XP tables bar [0,25,60,110,180,270,390,540,720,950], hydro
+  [0,35,85,160,260,390,550,750,1000,1300], shipping [0,50,120,210,320,450,600,780,1000,1250]; recipes fill in 5 points
+  (was 10) and give more Accel (Wheat Beer 0.04 … Starfruit Sling 0.12; rares 0.10–0.11); snacks give 0.9–3.6 kg (Lunar
+  Pretzel 6); Gala 550 N per phase (was 650). Other boss HPs unchanged: learners meet each at ~6 hits.
+- R8: measured learner Force is below the SPEC §11 first-guess table late on (≈100–118 N at the Gala vs 164): a learner
+  spends about half of the chapter on boss answers, so fewer recipes fill. Pacing (the stated target) was tuned instead.
+- R8 bug fix: `B.prices` listed `ice` twice; the second entry erased its buy price, so ice could not be bought (every
+  Margarita and Berry Smash was turned away). A test now checks every Cargo item has a price.
 
 - R7: buying gear equips it when its slot is empty (or only the jumpsuit is there); otherwise it waits in the Locker.
   The gear shop never sells an item you own (one copy each). The Grey Jumpsuit can't be taken off.
@@ -341,6 +357,10 @@ _(One line per implementation decision, newest first.)_
 
 _(Newest first.)_
 
+- Expert pacing is ~45–50 min in the simulation (SPEC target ~30): the job-level boss gates (Bar 4, Hydroponics 3,
+  Shipping 2) and minHits 3 set a floor. Lower `bossRequires` levels or early XP further if real experts find it slow.
+- The balance simulation is a model, not a playtest: real timings per answer should replace its guesses after the owner's
+  first playthrough.
 
 - Point Defense asteroid waves are still rerolled by a reload (the shield problem is not); the angles are read off the canvas,
   so a reroll gives no easier maths.
@@ -350,7 +370,7 @@ _(Newest first.)_
 
 - Golden Jigger's "+25% tolerance in all ch1 minigames" applies to the Bar, Snack Extruder and Hydroponics accuracy, not to
   Quartermaster's log-scale bands.
-- Balance numbers are first guesses: no real playtest yet.
+- Balance numbers were tuned with a headless simulation (R8), not a human playtest yet.
 - OpenStax URLs could not be verified from the build environment (openstax.org is outside its network allowlist). They use the standard slugs (e.g. `pages/1-3-unit-conversion`); check them once in a browser.
 
 ## Owner feedback log
