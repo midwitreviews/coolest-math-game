@@ -117,6 +117,11 @@ const QUIPS = {
     'The coffee machine is not sentient. Please stop apologising to it.',
     'Today\'s safety tip: units are not optional.',
     'Meridian Logistics: delivering tomorrow, measured in today\'s units.',
+    'Reminder: the airlocks are not a shortcut.',
+    'Hydroponics reports that someone has been talking to the limes again. Please stop. They are listening.',
+    'A crew member asked if the station has a gym. The station is the gym. Force is mandatory.',
+    'Your break is scheduled for the end of the quarter. Which quarter is unspecified.',
+    'Lost property: one left boot, one sense of urgency. Claim at Cargo.',
   ],
 };
 export const ALL_QUIPS = QUIPS;

@@ -72,6 +72,7 @@ function boot() {
     tick(G.state, G.rng, t);
     G.state.lastTab = G.tab;
     markDirty('stats', 'side');
+    if (G.rng.chance(B.loop.cassieIdleChance)) cassie('misc');
     try { G.view?.tick?.(t); } catch (e) { console.error(e); }
   }, B.loop.logicTickMs);
   setInterval(save, B.loop.autosaveMs);

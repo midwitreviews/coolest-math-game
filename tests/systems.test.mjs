@@ -210,3 +210,39 @@ test('rounded answers just inside the boss tolerance still count', () => {
     }
   }
 });
+import { manualMult, overclockStacks } from '../src/systems/modifiers.js';
+import { spawnIncident, attemptIncident, incidentProblem, tickIncidents } from '../src/systems/incidents.js';
+test('automation: manual rewards drop to 0.2× and 5 accurate solves add an overclock stack', () => {
+  const s = defaultState(0);
+  s.inv.mod_auto_dispenser = 1; install(s, 'mod_auto_dispenser', 0, 0);
+  assert.deepEqual(manualMult(s, 'unit-volume'), { reward: B.automation.manualRewardMult, xp: B.automation.manualXpMult });
+  assert.deepEqual(manualMult(s, 'density'), { reward: 1, xp: 1 });
+  for (let i = 0; i < 4; i++) recordSolve(s, 'unit-volume', 0.9, 5, 10);
+  assert.equal(overclockStacks(s, 'unit-volume', 10), 0);
+  recordSolve(s, 'unit-volume', 0.9, 5, 10);
+  assert.equal(overclockStacks(s, 'unit-volume', 10), 1);
+  for (let i = 0; i < 40; i++) recordSolve(s, 'unit-volume', 1, 5, 10);
+  assert.equal(overclockStacks(s, 'unit-volume', 10), B.automation.overclock.maxStacks);
+  assert.equal(overclockStacks(s, 'unit-volume', 10 + B.automation.overclock.durMs + 1), 0);
+});
+test('incidents: spawn only after the Ch2 cert, expire, and drop loot when beaten', () => {
+  const s = defaultState(0); const rng = new RNG(5);
+  s.incidents.lastCheck = 0;
+  tickIncidents(s, rng, 100 * B.time.HOUR);
+  assert.equal(s.incidents.active, null, 'no incidents before unlock');
+  s.unlocks.incidents = true; s.incidents.lastCheck = 0;
+  spawnIncident(s, rng, 0);
+  assert.equal(s.incidents.active.max, 2 * B.bossHP['b1.3a']);
+  const before = s.money + Object.values(s.inv).reduce((a, b) => a + b, 0);
+  let r; let n = 0;
+  do { const p = incidentProblem(s, rng); r = attemptIncident(s, p, p.grade === 'sigfig' ? p.answerStr : String(p.answer), rng, 0); n++; } while (!r.defeated && n < 20);
+  assert.ok(r.defeated && n <= B.boss.maxSolves);
+  assert.ok(s.money + Object.values(s.inv).reduce((a, b) => a + b, 0) > before);
+  spawnIncident(s, rng, 0);
+  tickIncidents(s, rng, B.incidents.visibleMs + 1);
+  assert.equal(s.incidents.active, null, 'incident expires');
+  // over many hours, roughly 15% of checks spawn one
+  let spawned = 0; const s2 = defaultState(0); s2.unlocks.incidents = true; s2.incidents.lastCheck = 0;
+  for (let hr = 1; hr <= 2000; hr++) { tickIncidents(s2, rng, hr * B.time.HOUR); if (s2.incidents.active) { spawned++; s2.incidents.active = null; } }
+  assert.ok(spawned > 200 && spawned < 400, `spawned ${spawned}`);
+});

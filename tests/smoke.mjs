@@ -83,6 +83,16 @@ for (const t of MINIGAMES) {
   await closeModals();
   check(r.ok, `${t}: one round played${r.err ? ' — ' + r.err : ''}`);
 }
+// Incident: force one, open its tab, land a hit
+await page.evaluate(async () => { const m = await import('/src/systems/incidents.js'); m.spawnIncident(window.FS.G.state, window.FS.G.rng, Date.now()); window.FS.debug.refresh(); });
+await page.waitForTimeout(200);
+await page.evaluate(() => window.FS.showTab('incident'));
+await closeModals();
+const ihp = await page.evaluate(() => window.FS.G.state.incidents.active?.hp);
+await page.evaluate(() => window.FS.autoplay());
+await closeModals();
+const ihp2 = await page.evaluate(() => window.FS.G.state.incidents.active?.hp ?? 0);
+check(ihp2 < ihp, `incident: correct answer deals damage (${ihp} → ${ihp2})`);
 // Every boss can be beaten programmatically from the start of its chapter (spot check: current boss view still renders)
 await page.evaluate(() => window.FS.showTab('boss'));
 await closeModals();

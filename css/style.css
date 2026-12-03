@@ -21,11 +21,13 @@ a { color: var(--accent); }
 @media (max-width: 900px) {
   #app { display: block; height: auto; }
   #sidebar { border-right: 0; border-bottom: 2px solid var(--line); display: flex; flex-wrap: wrap; max-height: none; }
-  #sidebar .dept { width: 100%; }
-  #sidebar .tab { display: inline-flex; width: auto; }
+  #sidebar .dept { display: none; }
+  #sidebar .tab { display: inline-flex; width: auto; padding: 3px 7px; font-size: 12px; border-left: 0; border-bottom: 2px solid transparent; }
+  #sidebar .tab.active { border-bottom-color: var(--accent); }
+  #sidebar .tab .lvl { margin-left: 2px; }
   #center, #right { overflow: visible; }
   #right { border-left: 0; border-top: 2px solid var(--line); }
-  #log { height: 140px; position: sticky; bottom: 0; }
+  #log { height: 90px; position: sticky; bottom: 0; }
   #statbar { position: sticky; top: 0; z-index: 5; }
 }
 .stat { white-space: nowrap; }

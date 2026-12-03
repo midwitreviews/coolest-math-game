@@ -17,6 +17,7 @@ export const B = {
     offlineSummaryMinMs: 1 * MIN, // only show "while you were away" after this long
     logMaxLines: 200,
     toastMs: 4 * SEC,
+    cassieIdleChance: 1 / 600, // per logic tick: CASSIE posts an idle remark (~every 10 min)
   },
 
   // ---- Stats (SPEC §2.1) ------------------------------------------------------

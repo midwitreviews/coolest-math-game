@@ -1,6 +1,6 @@
 # Progress
 
-Status of the 3-chapter demo described in `SPEC.md`. Build milestones in order. Each one
+Status of the 3-chapter demo described in `SPEC.md`. **All milestones M1–M5 are built; next step is owner playtesting.** Build milestones in order. Each one
 ends playable, tested, committed and pushed (see `CLAUDE.md`).
 
 ## Milestones
@@ -47,14 +47,20 @@ ends playable, tested, committed and pushed (see `CLAUDE.md`).
 - [x] Demo ending screen
 
 ### M5: Retention systems and finish
-- [ ] Jams (spaced review schedule), Overclock stacks, manual-reward reduction after automation
-- [ ] Full offline progress + "While you were away" summary
-- [ ] Incidents (optional bosses) + Lucky Dice
-- [ ] Tab badges
-- [ ] Full smoke test across all content; balance pass using the debug panel (pacing target in SPEC §11)
-- [ ] README: how to play locally and how to enable GitHub Pages
+- [x] Jams (spaced review schedule), Overclock stacks, manual-reward reduction after automation
+- [x] Full offline progress + "While you were away" summary
+- [x] Incidents (optional bosses) + Lucky Dice
+- [x] Tab badges
+- [x] Full smoke test across all content; balance pass using the debug panel (pacing target in SPEC §11)
+- [x] README: how to play locally and how to enable GitHub Pages
 
 ## How to test the latest milestone
+
+**M5 (retention + finish):** debug "Force incident" then open the 🚨 Incident tab (it mixes two chapters;
+Lucky Dice drop only here). Install a module, play 5 accurate manual rounds of its type → Overclock stack
+shown on the Automation tab; manual rounds of an automated type pay ×0.2 (noted in the mastery panel).
+Close the tab, wait a minute (or use Fast-forward) and reopen for the "While you were away" summary.
+Sidebar dots: free hydro tray, jammed module (red), boss killable in one hit, incident (red).
 
 **M4 (Ch3 + ending):** debug "Skip to" 3.1 opens the Pod Courier (Mode A). Skip further to open modes B/C/D,
 Drop Pods (3.5) and advanced crops (3.6: plant the Gravmelon seeds it gives you). Give `engine_mk2` via
@@ -78,6 +84,13 @@ Current Boss → answer 3 problems to beat 1.3a. `node --test tests/` and `node 
 ## Decisions
 
 _(One line per implementation decision, newest first.)_
+
+- Balance pass (first guess, by reasoning, needs testers): base 62 N beats 1.3a in 3 solves; cheap Cargo gear + food + mastery
+  bring The Gala to ~2–3 solves/phase; copper ore (5% in Near Belt) is the deliberate Ch2 bottleneck for circuits.
+- CASSIE posts an idle remark to the Station Log about every 10 minutes (1/600 per logic tick).
+- Incident HP = 2 × the current boss's HP; spawn checks run once per elapsed real hour (also offline, max 24 per catch-up).
+- "Unlock everything" in the debug panel also grants one of each automation module, levels 20, materials and 5000 §.
+- On narrow screens the sidebar becomes a compact wrapped tab strip (department headers hidden).
 
 - Pod Mode B: 70% flip-time runs (d = a·t_f²), 30% braking-distance runs (arrive at v₀, enter the distance). Mode A uses km distances at Courier difficulty 3.
 - Pod runs are graded and paid on submit; the canvas animation (3 s) is cosmetic. The v–t graph overlays your run and the ideal.
@@ -118,6 +131,11 @@ _(One line per implementation decision, newest first.)_
 
 _(Newest first.)_
 
+- GitHub Pages must be switched on by the owner (Settings → Pages → main / root); the Pages API is not reachable from the
+  build environment, and the repository is private (Pages on private repos needs a paid plan). See README.
+- Golden Jigger's "+25% tolerance in all ch1 minigames" applies to the Bar, Snack Extruder and Hydroponics accuracy, not to
+  Quartermaster's log-scale bands.
+- Balance numbers are first guesses: no real playtest yet.
 - OpenStax URLs could not be verified from the build environment (openstax.org is outside its network allowlist). They use the standard slugs (e.g. `pages/1-3-unit-conversion`); check them once in a browser.
 
 ## Owner feedback log
