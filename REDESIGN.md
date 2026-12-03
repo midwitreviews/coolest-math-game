@@ -351,28 +351,49 @@ Upgrades raise storage a little (more trays, a bigger till), never without limit
    as spaced review.
 3. **Later bosses re-use old concepts** inside their word problems (principle 4), so old skills keep
    paying off.
-### 9.2 Infinite sinks (the long grind)
+### 9.2 Grades α → ω (the long grind)
 
 Each job has a stockpile that grows faster than its normal uses. A **sink** turns that surplus
-into permanent progress, with no cap, so there's always a reason to grow, serve or ship one
-more. Every sink follows the same rule (Pecorella: exponential cost against slower-growing
-benefit):
+into permanent progress. Every sink uses the same 24 **grades**, the lowercase Greek alphabet:
 
-- **cost** of level n = `base × 1.4ⁿ` (of the thing you burn)
-- **benefit** at level n = `A × ln(1 + n)`: always rising, ever slower. With A = 30%: level 1
-  +21%, level 5 +54%, level 10 +72%, level 20 +91%.
-- Each card shows the next level's cost and before → after, as every upgrade does.
+> α β γ δ ε ζ η θ ι κ λ μ ν ξ ο π ρ σ τ υ φ χ ψ ω
 
-| Sink | You burn | You get | Why grind it |
+Shown next to the thing: "🍋 Lime **ε**", "Lead Apron **γ**", "Bar Seniority **β**".
+ω is the end, and it gets a gold badge.
+
+**One curve for all three.** Grade n (α = 1 … ω = 24):
+
+- **cost** of the next grade = `base × 1.3ⁿ`
+- **benefit** at grade n = `A × ln(1 + n) / ln(25)`, so ω gives exactly A, and each grade gives
+  less than the one before: α 22% of A, ε 56%, κ 74%, σ 92%, ω 100%.
+- All bonuses are **percentages**, so they stay relevant as Force grows by orders of magnitude
+  in later chapters.
+
+| Sink | You burn | Benefit at ω (A) | Why grind it |
 |---|---|---|---|
-| **Strains** (Greenhouse): *breed* a crop | that crop's produce (base 10) | **its grade**: drinks and snacks made with it pay more (A = 30%); shipping it raises the crate's rarity odds | produce now has three uses (serve, ship, breed), so you're never just stockpiling |
-| **Tempering** (Locker): *temper* a gear item | **Scrap**, from duplicate gear past ★5 and from dismantling gear you don't want | that item's Mass % (A = 15% of its base effect) | every crate is useful, even duplicates |
-| **Seniority** (every job): keep earning XP past Lv 10 | job XP | **Accel** per seniority rank (A = 0.02 m/s²) | maxed jobs still feed Force |
+| **Strains** (Greenhouse): **Breed** a crop | that crop's produce; base = 3 harvests' worth | drinks and snacks made with it pay **+100%**; shipping it gives **+1 crate rarity tier** chance (up to 50%) | produce has three uses (serve, ship, breed), so it's never just stockpiled |
+| **Tempering** (Locker): **Temper** a gear item | **Scrap**, from duplicates past ★5 and dismantled gear; base = 5 | that item's effect **+50%** | every crate is useful, even duplicates |
+| **Seniority** (every job) | XP past job Lv 10; base = one Lv 9 → 10's worth | **+10% Accel** per job | maxed jobs still feed Force |
 
-Money already has two endless sinks (Glassware and House Recipe, §4.3).
+**Pacing estimate across the whole game.** DESIGN.md plans 17 chapters at 1–2 h each; word-problem
+bosses push that to about 2–2.5 h, so **~40 h** for the main path. Assume the surplus going into
+one sink grows about ×1.25 per chapter (more trays, upgrades, soft-idle jobs piling up). A
+simple model (one crop, 60 surplus/h in Chapter 1) gives:
 
-Produce now competes between three uses: the Bar needs it to serve, Shipping wants it for crates,
-and breeding Strains burns it. That keeps ingredients tight without any caps.
+| Chapter | 1 | 2 | 3 | 5 | 8 | 12 | 16 |
+|---|---|---|---|---|---|---|---|
+| Grade reached, breeding one crop steadily | ζ | ι | λ | ν | π | υ | ω |
+
+- **Demo (Chapter 1):** a player who breeds reaches γ–ζ on their favourite crop. That's +35–60%
+  on its drinks, a big, visible win.
+- **ω** is a whole-game goal for players who commit to one crop. A main-path player who breeds
+  lightly ends around λ–ξ.
+- Growth 1.3 was picked from that model: 1.25 hits ω by Chapter 13 (too soon), 1.4 never gets
+  there. Every number is in `balance.js`, to re-tune when Chapter 2 exists.
+
+Money already has two endless sinks (Glassware and House Recipe, §4.3). Produce competes between
+three uses: the Bar needs it, Shipping wants it, and breeding burns it. That keeps ingredients
+tight without any caps.
 
 ## 10. Cut from the current build
 
