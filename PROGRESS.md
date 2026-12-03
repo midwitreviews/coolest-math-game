@@ -30,9 +30,9 @@ committed and pushed (see `CLAUDE.md`).
 - [x] Roadmap strip + unrolled roadmap, locked content hidden, level-up banner, NEW badges, starters
 
 ### R6: Shipping Desk
-- [ ] Contracts, outposts, customs-form Fermi with star rewards, imports, rare recipes, gear rolls
-- [ ] Fermi bank expanded to ≥ 20 templates, at least half about the station
-- [ ] Remove selling from Cargo
+- [x] Contracts, outposts, customs-form Fermi with star rewards, imports, rare recipes, gear rolls
+- [x] Fermi bank expanded to ≥ 20 templates, at least half about the station
+- [x] Remove selling from Cargo
 
 ### R7: UI
 - [ ] Cargo: Locker (paper doll, owned gear with stars, stat breakdown, full inventory) + gear shop with stat previews + Supplies with Shelving
@@ -99,6 +99,14 @@ _Built and pushed before the rework. Chapters 2–3 stay in the code for referen
 Live build: https://midwitreviews.github.io/coolest-math-game/ (GitHub Pages, redeploys on each push to `main`).
 
 ## How to test the latest milestone
+
+**R6 (Shipping Desk):** debug "Skip to" 1.5 (clears 1.4) → 🚚 Shipping Desk in Supply (Quartermaster is gone). One
+Kepler Mining contract is waiting: it wants produce you can grow (wheat at Hydroponics Lv 1) and shows its offers. Give
+wheat/lime via debug, press Ship, answer the customs form (debug "Current answer" shows the reference): ★★★ doubles the
+imports and rolls the outpost's gear table (result panel + log). The goods go either way. Next contract in 8 min (debug
+Fast-forward). Shipping Lv 2 adds a slot and brings The Supply Requisition (1.5). Set Shipping Lv 5 → Cantina Rigel; a
+Comet Ice/Nebula Syrup shipment shows a "RARE RECIPE!" banner and the drink appears (NEW) on the Bar menu while held.
+Lv 8: some contracts are ⏱️ Rush (10 min, imports ×2). Lv 10: pin a contract as a standing order. Cargo has no Sell panel.
 
 **R5 (Levels and roadmaps):** new game → Bar and Hydroponics each start with a roadmap strip (level, XP bar, next 3
 nodes); click it to unroll the full roadmap (✔ reached, 🔒 waiting for a boss, "→ used in" cross-links on crops).
@@ -181,6 +189,21 @@ Current Boss → answer 3 problems to beat 1.3a. `node --test tests/` and `node 
 ## Decisions
 
 _(One line per implementation decision, newest first.)_
+
+- R6: contract size: each wanted kind is `shipping.wantBase` (5) × (1 + 12%/level) × 0.75–1.25 (imports ÷4); offers are one
+  weighted roll of the outpost table per wanted kind (a rare import wanted by Rigel counts as 3 rolls); Customs ×2 both.
+- R6: outposts only want produce whose crop you've unlocked and imports you've received at least once.
+- R6: a newly opened slot (unlock, level-up) gets a contract at once; after that, empty slots refill every `refreshMin`.
+- R6: the customs-form problem is generated with the contract, so a reload never rerolls it. Shipment templates (10, `ship:
+  true`) take the outpost's name and crew; the other 18 stay for the Manuals' practice.
+- R6: imports ×stars round to whole units; upgrades (Customs) and gear rolls are not multiplied. Imports go to the shelf, then
+  the hold. Seeds and Cheat Sheets go to the inventory.
+- R6: duplicate gear adds a star (max ★5, nothing more after that). Stars scale fractional effects (Mass %, tips %, tolerance)
+  but not whole-unit ones (Watering Pack +1 produce, Lucky Dice +1 roll).
+- R6: Golden Jigger is now pour tolerance +25% at the Bar (SPEC §4.5), not "all ch1 minigames". Lucky Dice: ★★★ +1 gear roll.
+- R6: Cargo tier 2 sells only the Hard Hat until R7 adds the Padded Vest; coffee/starfruit seeds come from Verdant.
+  Customs Office is on the Shipping roadmap at Lv 1 with the 1.5 boss lock.
+- R6: new gear icons avoid post-Windows-10 emoji: Lead Apron 🛡️, Miner's Helmet 🔦, Chef's Hat 🎩, Bartender's Vest 👔.
 
 - R5: roadmap nodes (`B.roadmaps`) are the list the UI shows; the rules live in their own tables (`B.recipes[].level`,
   `B.crops[].level`, `bar.seatsAtLevel`, `hydro.traysAtLevel`) and `tests/roadmap.test.mjs` checks they agree.
@@ -304,9 +327,7 @@ _(One line per implementation decision, newest first.)_
 
 _(Newest first.)_
 
-- Until R6, the 1.5 boss waits for Shipping Desk Lv 2, which doesn't exist yet (use debug "Set level" shipping 2).
-- Until R7, Cargo tier 2 still sells coffee and starfruit seeds (SPEC: only from Verdant Botany Lab); Shipping Desk nodes show
-  on no tab until R6.
+- Until R7, gear from shipments is equipped from the old right-column inventory; there is no Locker or stat preview yet.
 
 - Point Defense asteroid waves are still rerolled by a reload (the shield problem is not); the angles are read off the canvas,
   so a reroll gives no easier maths.

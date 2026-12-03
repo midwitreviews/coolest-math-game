@@ -77,6 +77,10 @@ const CHECKS = {
       blinks: () => q.crew * q.hours * 900, words: () => 1.6e4 * q.crew * q.days, paper: () => q.h * 1e4,
       coins: () => q.L * 1000 / 24, air: () => 1.2 * q.L * q.W * q.H, drops: () => q.L * 2e4,
       pod_km: () => q.kmh * q.days * 24, pizza: () => q.crew * 52, books: () => q.shelves * 360,
+      rotation_drinks: () => 3 * q.crew * q.weeks, beer_litres: () => 0.3 * q.crew * q.days, lime_juice: () => q.L * 100 / 3,
+      crate_limes: () => q.a * q.b * q.h * 6e-3, crate_berries: () => q.L * 300, coffee_cups: () => 100 * q.kg,
+      wheat_grains: () => q.kg * 25000, ice_block: () => 920 * q.s * q.s * q.s, pretzels: () => 2 * q.crew * q.weeks,
+      pod_trip: () => q.Mm / (3.6 * q.kms),
     }[q.template];
     assert.ok(ind, 'no independent formula for ' + q.template);
     assert.ok(close(p.answer, ind(), 1e-9), `${q.template}: ${p.answer} vs ${ind()}`);
@@ -249,4 +253,18 @@ test('generator options used by minigames produce consistent answers', () => {
   }
 });
 
-test('fermi bank has at least 15 templates', () => { assert.ok(FERMI.length >= 15); });
+test('fermi bank: at least 20 templates, at least half about the station and its goods', () => {
+  assert.ok(FERMI.length >= 20);
+  const station = FERMI.filter(f => f.ship || /crew|station|module|galley|cargo/.test(f.q({ crew: 1, hours: 1, days: 1, vol: 1, L: 1, W: 1, H: 1, shelves: 1, kmh: 1, outpost: 'X', noun: 'n', weeks: 1 })));
+  assert.ok(station.length * 2 >= FERMI.length, `${station.length}/${FERMI.length}`);
+});
+test('customs forms use only shipment templates and the contract context', () => {
+  const rng = new RNG(9);
+  for (let i = 0; i < 200; i++) {
+    const p = PROBLEMS.fermi.generate(rng, 1, { ship: { outpost: 'Cantina Rigel', noun: 'regulars', crew: 150 } });
+    CHECKS.fermi(p);
+    assert.ok(FERMI.find(f => f.id === p.params.template).ship, p.params.template);
+    assert.ok(p.prompt.includes('Cantina Rigel'), p.prompt);
+    assert.ok(p.answer > 0 && Number.isFinite(p.answer));
+  }
+});

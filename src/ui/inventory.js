@@ -25,7 +25,6 @@ export function itemTip(id) {
     const df = deltaForce(s, id, null, now());
     if (df !== null) lines.push(h('div', { cls: df >= 0 ? 'good' : 'bad' }, `ΔForce if equipped: ${df >= 0 ? '+' : ''}${fmtSI(df, 'N')}`));
   }
-  if (d.sell > 0) lines.push(h('div.dim.small', `Sells for ${fmtMoney(sellPrice(s, id, now()))} each`));
   return lines;
 }
 
@@ -71,9 +70,7 @@ export function renderInventory() {
     actions = h('div.item-actions',
       h('span.small', `${d.icon} ${d.name} ×${s.inv[selected]}`),
       d.type === 'gear' ? btn('Equip', () => doAct(() => { equip(s, selected); selected = null; }), 'small primary') : null,
-      ua ? btn(ua, () => doAct(() => { const r = useItem(s, selected, G.rng, now()); toast(r.msg, r.ok ? '' : 'bad'); }), 'small good') : null,
-      d.sell > 0 && G.tab === 'shop' ? btn(`Sell 1 (${fmtMoney(sellPrice(s, selected, now()))})`, () => doAct(() => sellItem(selected, 1)), 'small') : null,
-      d.sell > 0 && G.tab !== 'shop' ? h('span.small.dim', 'Sell at Cargo') : null);
+      ua ? btn(ua, () => doAct(() => { const r = useItem(s, selected, G.rng, now()); toast(r.msg, r.ok ? '' : 'bad'); }), 'small good') : null);
   }
   mount(root,
     h('div.panel', h('h3', 'Equipment'), doll,

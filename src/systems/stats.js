@@ -8,7 +8,10 @@ import { itemDef } from '../content/items.js';
 
 export function gearBonus(state, key) {
   let s = 0;
-  for (const id of Object.values(state.equip)) if (id) s += itemDef(id).bonus?.[key] ?? 0;
+  for (const id of Object.values(state.equip)) if (id) {
+    const v = itemDef(id).bonus?.[key] ?? 0;
+    s += Number.isInteger(v) ? v : v * starMult(gearStars(state, id)); // stars scale % effects; whole-unit bonuses stay
+  }
   return s;
 }
 export function anyModuleRunning(state) {

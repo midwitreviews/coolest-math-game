@@ -3,6 +3,7 @@ import { B } from '../balance.js';
 import { tickHydro } from './hydro.js';
 import { tickBar } from './bar.js';
 import { syncRoadmaps } from './roadmap.js';
+import { tickShipping } from './shipping.js';
 import { tickRefinery, tickFab } from './factory.js';
 import { simulate } from './automation.js';
 import { tickIncidents } from './incidents.js';
@@ -14,6 +15,7 @@ export function tick(state, rng, now = Date.now()) {
   tickHydro(state, rng, now);
   syncRoadmaps(state);
   tickBar(state, rng, now);
+  tickShipping(state, rng, now);
   if (chapterOn(2)) { // shelved: refinery, fabricator, automation, incidents (SPEC §1.1)
     tickRefinery(state, now);
     tickFab(state, now);

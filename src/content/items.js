@@ -21,12 +21,19 @@ def('welding_visor', { ch: 2, name: 'Welding Visor', icon: '🥽', type: 'gear',
 def('eva_suit', { ch: 2, name: 'EVA Suit', icon: '👨‍🚀', type: 'gear', slot: 'suit', mass: 15, bonus: { oreYield: 0.10 }, desc: 'Ore yield +10%', sell: 80 });
 def('jetpack', { ch: 2, name: 'Jetpack', icon: '🚀', type: 'gear', slot: 'back', mass: 10, accel: 1.0, bonus: { podPay: 0.10 }, desc: 'Pod pay +10%', sell: 120 });
 def('chefs_apron', { ch: 2, name: "Chef's Apron", icon: '🥄', type: 'gear', slot: 'suit', mass: 1, bonus: { kitchenPay: 0.20 }, desc: 'Snack Extruder pay +20%', sell: 30 });
-def('golden_jigger', { name: 'Golden Jigger', icon: '🏆', type: 'gear', slot: 'trinket', rare: true, bonus: { ch1Tol: B.bar.goldenJiggerTolMult - 1, pourIngot: 1 }, desc: '+25% tolerance in all ch1 minigames; perfect Refinery pours +1 ingot', sell: 500 });
+def('golden_jigger', { name: 'Golden Jigger', icon: '🏆', type: 'gear', slot: 'trinket', rare: true, bonus: { barTol: B.bar.goldenJiggerTolMult - 1 }, desc: 'Pour tolerance +25%' });
+// Shipping Desk gear (SPEC §4.5): outpost gear tables
+def('lead_apron', { name: 'Lead Apron', icon: '🛡️', type: 'gear', slot: 'suit', massPct: 0.12 });
+def('miners_helmet', { name: "Miner's Helmet", icon: '🔦', type: 'gear', slot: 'head', massPct: 0.08 });
+def('chefs_hat', { name: "Chef's Hat", icon: '🎩', type: 'gear', slot: 'head', bonus: { snackMass: 0.20 }, desc: 'Snacks give +20% Mass' });
+def('green_thumb_gloves', { name: 'Green Thumb Gloves', icon: '🧤', type: 'gear', slot: 'gloves', bonus: { bonusSeed: 0.15 }, desc: 'Perfect-harvest bonus seed chance +15%' });
+def('watering_pack', { name: 'Watering Pack', icon: '🎒', type: 'gear', slot: 'back', massPct: 0.06, bonus: { perfectProduce: 1 }, desc: '+1 produce on perfect harvests' });
+def('bartenders_vest', { name: "Bartender's Vest", icon: '👔', type: 'gear', slot: 'suit', massPct: 0.06, bonus: { tips: 0.25 }, desc: 'Tips +25%' });
 def('comet_heart', { ch: 2, name: 'Comet Heart', icon: '☄️', type: 'gear', slot: 'trinket', mass: 40, rare: true, sell: 800 });
 def('health_plaque', { ch: 2, name: 'Health Code Plaque', icon: '📜', type: 'gear', slot: 'trinket', bonus: { forceMult: 0.10 }, desc: 'Force ×1.10', sell: 0 });
 def('drone_core', { ch: 2, name: 'Drone Core', icon: '🤖', type: 'gear', slot: 'trinket', bonus: { forceMultAuto: 0.10 }, desc: 'Force ×1.10 while ≥1 module runs', sell: 0 });
 def('couriers_medal', { ch: 2, name: "Courier's Medal", icon: '🎖️', type: 'gear', slot: 'trinket', bonus: { forceMult: 0.15 }, desc: 'Force ×1.15', sell: 0 });
-def('lucky_dice', { name: 'Lucky Dice', icon: '🎲', type: 'gear', slot: 'trinket', rare: true, bonus: { crateRolls: 1 }, desc: '+1 salvage crate roll', sell: 300 });
+def('lucky_dice', { name: 'Lucky Dice', icon: '🎲', type: 'gear', slot: 'trinket', rare: true, bonus: { gearRolls: 1 }, desc: '★★★ shipments: +1 gear roll' });
 
 // Pod engines (installed in the pod, not worn)
 def('engine_mk1', { ch: 3, name: 'Pod Engine Mk I', icon: '🔧', type: 'engine', sell: 0 });

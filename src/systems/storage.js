@@ -23,7 +23,7 @@ export function shelfStock(state, id) { return state.inv[id] ?? 0; }
 export function shelfRoom(state, id) { return Math.max(0, shelfCap(state, id) - shelfStock(state, id)); }
 export function holdTotal(state) { return Object.values(storage(state).hold).reduce((a, b) => a + b, 0); }
 export function holdCap(state) {
-  let cap = B.storage.holdBase;
+  let cap = B.storage.holdBase + B.shipping.holdUpgrade * (storage(state).holdUpg ?? 0);
   for (const r of B.storage.holdBonuses ?? []) if (jobLevel(state, r.job) >= r.level) cap = Math.round(cap * r.mult);
   return cap;
 }

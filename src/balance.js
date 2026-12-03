@@ -405,11 +405,49 @@ B.roadmaps = {
     10: [{ t: 'perk', text: 'Standing order: pin one contract to repeat when filled' }],
   },
 };
-// Shipping Desk outposts (SPEC §4.3.2); trade tables come with the Shipping Desk (R6).
+// Shipping Desk (SPEC §4.3).
+B.shipping = {
+  refreshMin: 8,               // an empty slot gets a new contract every this many minutes (also offline)
+  fasterLevel: 4, fasterMult: 0.75, // from this level, refreshes take × this
+  slotsAtLevel: { 1: 1, 2: 2, 6: 3 }, // Shipping level → contract slots (highest reached applies)
+  wantKinds: [1, 3],           // produce kinds wanted per contract (capped by what the outpost wants and you can grow)
+  wantBase: 5,                 // units per wanted kind at Lv 1 (× 0.75–1.25)
+  wantPerLevel: 0.12,          // +12% per Shipping level above 1
+  offerPerKind: 1,             // offer rolls per wanted kind
+  stars: [                     // customs form: |log10(guess / reference)| → stars, imports ×, gear-roll chance
+    { max: 0.15, stars: 3, mult: 2, gear: 1 },
+    { max: 0.5, stars: 2, mult: 1.5, gear: 0.25 },
+    { max: 1.0, stars: 1, mult: 1.25, gear: 0 },
+    { max: Infinity, stars: 0, mult: 1, gear: 0 },
+  ],
+  xp: [12, 25, 40, 60],        // Shipping XP by stars (0–3)
+  rushLevel: 8, rushChance: 0.25, rushMin: 10, rushMult: 2, // optional Rush contracts: timer, imports × this
+  doubleGearLevel: 9,          // ★★★ rolls the gear table twice
+  standingLevel: 10,           // pin one contract to repeat when filled
+  rareWantMult: 3,             // a rare import wanted by Cantina Rigel counts as this many offer rolls
+  customsMult: 2,              // Customs Office contracts: wants and offer rolls × this
+  holdUpgrade: 10,             // Customs Office hold upgrade: + this many hold slots
+};
+// Outposts (SPEC §4.3.2). level: Shipping level (lock: boss flag instead); wants: produce (and imports for Rigel);
+// offers: weighted rolls { id, n: [min, max] } or { bundle: {id: n} } or { upgrade }; gear: the gear-roll table.
 B.outposts = {
-  kepler: { name: 'Kepler Mining' }, verdant: { name: 'Verdant Botany Lab' }, rigel: { name: 'Cantina Rigel' }, customs: { name: 'Customs Office' },
+  kepler: { name: 'Kepler Mining', crew: [40, 120], noun: 'miners', level: 1, wants: ['wheat', 'lime'],
+    offers: [{ id: 'whiskey_essence', n: [2, 4], w: 5 }, { id: 'moon_salt', n: [1, 2], w: 2 }, { bundle: { salt: 4, dough: 4 }, w: 3 }],
+    gear: ['lead_apron', 'miners_helmet', 'chefs_hat'] },
+  verdant: { name: 'Verdant Botany Lab', crew: [10, 40], noun: 'botanists', level: 3, wants: ['berries', 'sugarcane', 'coffee_beans'],
+    offers: [{ id: 'vacuum_vanilla', n: [2, 4], w: 5 }, { id: 'seed_coffee', n: [2, 3], w: 2 }, { id: 'seed_starfruit', n: [1, 2], w: 1 }],
+    gear: ['green_thumb_gloves', 'watering_pack'] },
+  rigel: { name: 'Cantina Rigel', crew: [80, 300], noun: 'regulars', level: 5, wants: ['starfruit', 'coffee_beans', 'whiskey_essence', 'vacuum_vanilla', 'moon_salt', 'comet_ice', 'nebula_syrup'],
+    offers: [{ id: 'comet_ice', n: [1, 2], w: 3 }, { id: 'nebula_syrup', n: [1, 2], w: 3 }, { id: 'vacuum_vanilla', n: [2, 4], w: 2 }],
+    gear: ['golden_jigger', 'bartenders_vest'] },
+  customs: { name: 'Customs Office', crew: [200, 600], noun: 'inspectors', lock: 'customsOffice', wants: ['wheat', 'lime', 'berries', 'sugarcane', 'coffee_beans', 'starfruit'],
+    offers: [{ upgrade: 'shelving', w: 2 }, { upgrade: 'hold', w: 2 }, { id: 'cheat_sheet', n: [1, 2], w: 2 },
+      { id: 'whiskey_essence', n: [2, 4], w: 1 }, { id: 'vacuum_vanilla', n: [2, 4], w: 1 }, { id: 'moon_salt', n: [1, 2], w: 1 },
+      { id: 'comet_ice', n: [1, 2], w: 1 }, { id: 'nebula_syrup', n: [1, 2], w: 1 }],
+    gear: ['lucky_dice'] },
 };
 B.roadmapLocks = { snacks: 'b1.3a', greenhouse: 'b1.3c', tourists: 'b1.3b', shipping: 'b1.4', customsOffice: 'b1.5' };
+B.roadmaps.shipping[1].push({ t: 'outpost', id: 'customs', lock: 'customsOffice' });
 
 // Snacks (SPEC §4.1.6): all need the 1.3a boss. cm: ordered length range; mass: kg of permanent food Mass for a
 // quality-1 serve (× streak); price: $; xp: × B.bar.xpPerServe; diff: unit-length pool (1 mm/cm/m, 2 + in/ft, 3 + yd);
@@ -495,7 +533,7 @@ B.fabRecipes = {
 B.shop = {
   tier1: ['ice', 'seed_wheat', 'seed_lime', 'rubber_gloves', 'work_boots', 'oxygen_tank'],
   snackSupplies: ['dough', 'salt', 'bun', 'synthmeat', 'cheese'], // after the 1.3a boss
-  tier2: ['seed_coffee', 'seed_starfruit', 'salvage_crate_buy'],
+  tier2: ['hard_hat'],          // coffee and starfruit seeds come from Verdant Botany Lab (SPEC §4.4.2)
   crateBuyPrice: 120,
   gravmelonSeedAfter: 'b3.6',
 };

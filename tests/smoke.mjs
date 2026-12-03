@@ -74,7 +74,10 @@ await closeModals();
 const tabs = await clickAllTabs('unlocked');
 
 // One programmatic round of each minigame
-const MINIGAMES = ['bar', 'kitchen', 'hydro', 'quartermaster', 'refinery', 'fabricator', 'turret', 'courier', 'automation'];
+check(tabs.includes('shipping') && !tabs.includes('quartermaster'), 'Shipping Desk replaces Quartermaster');
+await page.evaluate(() => window.FS.showTab('shop'));
+check(await page.evaluate(() => ![...document.querySelectorAll('#center button')].some(b => /^Sell/.test(b.textContent))), 'Cargo: no selling');
+const MINIGAMES = ['bar', 'kitchen', 'hydro', 'shipping', 'refinery', 'fabricator', 'turret', 'courier', 'automation'];
 for (const t of MINIGAMES) {
   if (!tabs.includes(t)) continue;
   await page.evaluate(id => window.FS.showTab(id), t);

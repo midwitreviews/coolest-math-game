@@ -19,6 +19,7 @@ export function defaultState(now = Date.now()) {
     permMass: { food: 0, exotic: 0 },
     gearStars: {},
     storage: { shelving: 0, hold: {} },
+    shipping: { slots: [], nextAt: [], seen: {}, pinned: null, shipped: 0 },
     roadmapDone: {},
     newBadges: {},
     buffs: { drink: null, concept: {} },
