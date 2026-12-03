@@ -12,7 +12,9 @@ export const settingsView = {
     root.append(viewTitle('settings', '⚙ Settings'),
       h('div.panel', h('h3', 'Display'),
         h('label.row', h('input', { type: 'checkbox', checked: !!s.settings.scientific, on: { change: e => { s.settings.scientific = e.target.checked; setScientific(e.target.checked); save(); location.reload(); } } }),
-          'Scientific notation instead of SI prefixes')),
+          'Scientific notation instead of SI prefixes'),
+        h('label.row', h('input', { type: 'checkbox', checked: s.settings.keypad !== false, on: { change: e => { s.settings.keypad = e.target.checked; save(); } } }),
+          'Show the number pad under answer boxes')),
       h('div.panel', h('h3', 'Save'), h('p.small.dim', 'The game autosaves every 10 seconds and when you leave the page.'),
         h('div.row', btn('Save now', () => { save(); toast('Saved.'); }), btn('Export', () => { ta.value = exportSave(s); ta.select(); toast('Save string ready: copy it somewhere safe.'); }),
           btn('Import', () => {

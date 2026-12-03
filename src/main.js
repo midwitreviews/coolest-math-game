@@ -9,6 +9,7 @@ import { tick, catchUp } from './systems/tick.js';
 import { setChangeHook } from './systems/inventory.js';
 import { renderStatbar, renderSidebar, showTab } from './ui/layout.js';
 import { renderInventory } from './ui/inventory.js';
+import { initTools } from './ui/tools.js';
 import { initLog, cassie } from './ui/log.js';
 import { initDebug, renderDebug, unlockEverything, skipToBoss, setRank, setLevel } from './ui/debug.js';
 import { modal, hideTip } from './ui/modal.js';
@@ -59,6 +60,7 @@ function boot() {
   G.ui.onFastForward = ms => { const sum = catchUp(G.state, G.rng, now()); showSummary(sum); markDirty('stats', 'side', 'inv'); };
   G.ui.rerenderView = () => showTab(G.tab);
   initDebug();
+  initTools();
   renderStatbar(); renderSidebar(); renderInventory();
   showTab(s.lastTab && s.lastTab !== 'incident' ? s.lastTab : 'bar');
   if (!G.state.tabsUnlockedSeen) G.state.tabsUnlockedSeen = {};

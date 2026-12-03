@@ -241,6 +241,41 @@ canvas.game { background: #050318; border: 4px solid var(--line); border-radius:
 .kbd { display: inline-block; background: #fffbe0; color: #1a1046; border: 2px solid var(--line); border-radius: 6px; padding: 0 6px;
   font-size: 13px; font-weight: bold; box-shadow: 0 2px 0 var(--line); }
 
+/* right column tools: gear / calculator / scratchpad */
+.tool-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+.tool-tab { flex: 1; padding: 6px 4px; font-weight: bold; font-size: 15px; color: #fff; cursor: pointer; background: linear-gradient(#4a3cb0, #33288a);
+  border: 3px solid var(--line); border-radius: 10px; box-shadow: 0 3px 0 var(--line); white-space: nowrap; }
+.tool-tab:hover { filter: brightness(1.15); }
+.tool-tab.active { background: linear-gradient(#ffe36e, #ffb21f); color: #2a1400; }
+.calc-in { width: 100%; font: bold 20px var(--mono) !important; }
+.calc-out { font: 24px var(--chunky); color: #ffe83d; text-shadow: var(--outline); text-align: right; margin: 6px 2px; min-height: 32px; overflow-wrap: anywhere; }
+.calc-out.err { color: var(--bad); font: bold 15px var(--font); text-shadow: none; }
+.calc-keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 8px; }
+.calc-hist { margin-top: 8px; font: 14px var(--mono); }
+.calc-row { padding: 3px 6px; border-radius: 6px; cursor: pointer; overflow-wrap: anywhere; } .calc-row:hover { background: rgba(255,255,255,.1); }
+button.key { padding: 7px 2px; font-weight: bold; font-size: 16px; color: #fff; cursor: pointer; border: 2px solid var(--line); border-radius: 8px;
+  background: linear-gradient(#5a6ef0, #3a4bc0); box-shadow: 0 2px 0 var(--line); min-width: 0; touch-action: manipulation; }
+button.key:hover { filter: brightness(1.2); }
+button.key:active { transform: translateY(2px); box-shadow: none; }
+button.key.fn { background: linear-gradient(#8a5ad8, #5a2fa0); font-size: 14px; }
+button.key.op { background: linear-gradient(#ffb85a, #e07a10); color: #2a1400; }
+button.key.danger { background: linear-gradient(#ff7a90, #c8143a); }
+button.key.eq { background: linear-gradient(#b4ff8a, #239a06); color: #0b2a00; }
+button.key.send { background: linear-gradient(#ffe36e, #ff9a00); color: #2a1400; font-size: 15px; }
+button.key.wide { width: 100%; padding: 9px; margin-bottom: 6px; }
+.keypad { display: grid; grid-template-columns: repeat(4, 50px); gap: 4px; margin-top: 8px; }
+.keypad button.key { padding: 5px 2px; font-size: 15px; }
+.answer { margin: 6px 0; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: flex-start; }
+.answer > .row { flex: 0 1 auto; }
+.answer .keypad { margin-top: 0; }
+input.ans.flash { animation: flash .6s ease-out; }
+@keyframes flash { 0% { background: #ffe83d; } 100% { background: #fffbe0; } }
+canvas.scratch { width: 100%; height: 420px; max-height: 55vh; display: block; margin: 8px 0; touch-action: none; cursor: crosshair;
+  background: #0d0a2a; background-image: linear-gradient(rgba(106,124,255,.18) 1px, transparent 1px), linear-gradient(90deg, rgba(106,124,255,.18) 1px, transparent 1px);
+  background-size: 24px 24px; border: 3px solid var(--line); border-radius: 12px; }
+.swatch { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--line); cursor: pointer; padding: 0; }
+.swatch.on, button.btn.on { box-shadow: 0 0 0 3px #ffe83d inset, 0 0 0 2px #ffe83d; }
+
 /* scrollbars: thin and themed (no native grey bars) */
 * { scrollbar-width: thin; scrollbar-color: #6a7cff transparent; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }

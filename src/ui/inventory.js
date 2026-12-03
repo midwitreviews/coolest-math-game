@@ -32,7 +32,7 @@ export function itemTip(id) {
 function doAct(fn) { fn(); markDirty('inv', 'stats', 'side'); save(); }
 
 export function renderInventory() {
-  const s = G.state, root = document.getElementById('right');
+  const s = G.state, root = document.getElementById('gear-pane');
   if (selected && !(s.inv[selected] > 0)) selected = null;
   const st = computeStats(s, now());
   const doll = h('div.doll', SLOTS.map(slot => {
