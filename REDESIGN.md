@@ -42,10 +42,18 @@ Idle Games* I–III (Kongregate, 2016); the OpenStax UP1 Chapter 1 problem sets.
    └──────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Power:** `Force = Mass × Accel`. Mass is **what you own**: gear from crates, plus
-permanent Mass from snacks. Accel is **what you've mastered**: recipe and crop stars.
-Each correct boss answer deals `min(Force, HP / 2)` damage. Grinding shortens a fight, but you
-always have to solve at least 2 problems.
+**Power:** `Force = Mass × Accel`. Force is only used against bosses: each correct boss answer
+deals `min(Force, HP / 2)` damage. Grinding shortens a fight, but you always solve at least 2
+problems. Bosses give **no** stats (that would only make the next boss easier on a curve we'd
+then have to re-inflate). All power comes from the jobs:
+
+| Stat | Theme | Sources |
+|---|---|---|
+| **Mass** (kg) | food you eat, gear you wear | **Crop stars** (each Hydroponics crop's mastery gives permanent Mass) · **snacks** (permanent Mass per serve, Kitchen) · **gear** from crates (Mass %) · **gear sets** (3 items from one outpost: +10%) |
+| **Accel** (m/s²) | drinks and practice | **Recipe stars** (each drink's mastery) · **job levels** (+0.01 per level, every job) · **On a Roll**: a temporary Accel buff that builds with your Bar streak and fades over ~10 min, so fighting a boss straight after a hot Bar session hits harder |
+
+Food → Mass and drinks → Accel keeps the two stats tied to different jobs, so both jobs matter
+for every boss.
 
 ## 2. Chapter 1 at a glance
 
@@ -60,9 +68,6 @@ always have to solve at least 2 problems.
 | 5 | 1.5 Fermi | Shipping customs forms | **Supply Requisition** | volume and density facts from the Bar | **Receipts and the Precision Scale** (1.6) |
 | 6 | 1.6 sig figs + uncertainty | Bar receipts, Scale with ± | **Rounding Error** | rates | **The Gala** |
 | C | 1.7 multi-part problems | all | **The Gala**: chained parts | everything | Chapter 2 screen |
-
-Every boss also gives a **Commendation**: a permanent **×1.15 Force** with a big banner. This is
-the power spike that makes beating a boss feel good, on top of what it unlocks.
 
 Re-use check (principle 3): prefixes → every pour, the Gala · density → layered shooters,
 Supply Requisition, the Gala · length → Hydroponics in/h, Overgrown Lab · rates → Rounding
@@ -174,6 +179,8 @@ after.
 3. The crop grows in **real time** (also offline) and then **waits, ripe**. A tray holds one
    harvest, so the amount you can earn while away is capped by your number of trays.
 4. **Harvest** by click: produce pops into stock, and 1–2 seeds come back.
+5. **Crop stars:** each Good or Perfect timer fills that crop's star bar. Stars give permanent
+   **Mass** (bigger for slow crops), so planting a variety pays.
 
 **Crop choice is a timing choice:** short crops pay best per hour if you'll be back soon;
 long crops pay more per harvest and suit leaving overnight.
@@ -281,14 +288,14 @@ Example templates (one per boss; answers checked):
 - CASSIE speaks only in intros, boss intros/clears and level-up banners. No idle chatter.
 - **Sounds** (synthesized in the browser, mute in Settings): pour, coin, level up, crate shake
   and reveal, boss hit, wrong answer.
-- **Pops:** + $ at the stat bar, + Accel on stars, + Mass on snacks and gear, damage on bosses.
+- **Pops:** + $ at the stat bar, + Accel on recipe stars and levels, + Mass on crop stars, snacks and gear, damage on bosses.
 
 ## 9. Economy and pacing
 
 ```
  Hydroponics ──produce──▶ Bar ──$──▶ Upgrades (Bar, Greenhouse, Shipping), basics, seeds
       └──────surplus──────▶ Shipping orders ──estimate──▶ crates ──▶ gear (Mass)
- Bar / Hydro stars ──▶ Accel     snacks ──▶ Mass     bosses ──▶ ×1.15 Force + next concept
+ recipe stars, levels, streak ──▶ Accel     crop stars, snacks, gear ──▶ Mass     bosses ──▶ next concept
 ```
 
 Targets (checked by `tests/balance-sim.mjs`):
@@ -360,7 +367,7 @@ Upgrades raise storage a little (more trays, a bigger till), never without limit
 
 1. **Cleanup:** delete Chapter 2–3 code and the cut systems; new save version (wipe).
 2. **Bosses:** template framework, mistake diagnosis, the 7 bosses' templates with tests,
-   Commendations, hit juice.
+   hit juice.
 3. **Bar:** seats with customer types and Dismiss, mise en place, Upgrades panel, Signature
    milestones, new levels (Rounds, layered shooters, tourists, shaken).
 4. **Hydroponics:** instant grading with real-time growth, new crops and levels, trays as the
@@ -374,5 +381,4 @@ Upgrades raise storage a little (more trays, a bigger till), never without limit
 
 ## 12. Questions for the owner
 
-1. Is a ×1.15 Force Commendation per boss the right size of power spike?
-2. Anything in §10 you want to keep?
+1. Anything in §10 you want to keep?
