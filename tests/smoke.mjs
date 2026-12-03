@@ -83,16 +83,18 @@ for (const t of MINIGAMES) {
   await closeModals();
   check(r.ok, `${t}: one round played${r.err ? ' — ' + r.err : ''}`);
 }
-// Incident: force one, open its tab, land a hit
-await page.evaluate(async () => { const m = await import('/src/systems/incidents.js'); m.spawnIncident(window.FS.G.state, window.FS.G.rng, Date.now()); window.FS.debug.refresh(); });
-await page.waitForTimeout(200);
-await page.evaluate(() => window.FS.showTab('incident'));
+// Chapter gate (SPEC §1.1): shelved tabs never appear, and the boss tab shows "coming soon"
+for (const t of ['turret', 'refinery', 'fabricator', 'courier', 'automation', 'incident'])
+  check(!tabs.includes(t), `shelved tab ${t} hidden after unlock-everything`);
+await page.evaluate(() => window.FS.showTab('boss'));
 await closeModals();
-const ihp = await page.evaluate(() => window.FS.G.state.incidents.active?.hp);
-await page.evaluate(() => window.FS.autoplay());
+check(await page.evaluate(() => document.getElementById('center').textContent.includes('Chapter 2: coming soon')), 'boss tab: "Chapter 2: coming soon" after The Gala');
+// An old (v2) save is wiped with a one-time notice
+await page.evaluate(() => { window.FS.G.resetting = true; localStorage.setItem('forceStation.save', JSON.stringify({ version: 2, money: 999, inv: {} })); });
+await page.reload(); await page.waitForTimeout(500);
+check(await page.evaluate(() => [...document.querySelectorAll('.modal h2')].some(e => e.textContent.includes('refurbished'))), 'old save: "Station refurbished" notice');
+check(await page.evaluate(() => window.FS.G.state.money === 20 && !!window.FS.G.state.hydro.trays[0]?.tutorial), 'old save: fresh start state');
 await closeModals();
-const ihp2 = await page.evaluate(() => window.FS.G.state.incidents.active?.hp ?? 0);
-check(ihp2 < ihp, `incident: correct answer deals damage (${ihp} → ${ihp2})`);
 // Every boss can be beaten programmatically from the start of its chapter (spot check: current boss view still renders)
 await page.evaluate(() => window.FS.showTab('boss'));
 await closeModals();

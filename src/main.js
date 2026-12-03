@@ -1,7 +1,9 @@
 // Boot, game loop (requestAnimationFrame render + 1 s logic tick), autosave.
 import { B } from './balance.js';
 import { G, now, markDirty, save, fastForward } from './game.js';
-import { defaultState, loadLocal } from './state.js';
+import { loadLocal } from './state.js';
+import { newGame } from './systems/newgame.js';
+import { tabById } from './ui/tabs.js';
 import { setScientific, fmtTime, fmtMoney } from './format.js';
 import { setMaxLines, emit } from './events.js';
 import { initHooks } from './systems/hooks.js';
@@ -45,8 +47,8 @@ function boot() {
   setMaxLines(B.loop.logMaxLines);
   initHooks();
   let s = loadLocal();
-  const fresh = !s;
-  if (!s) s = defaultState(now());
+  const fresh = !s || s.refurbished;
+  if (!s || s.refurbished) { const wiped = !!s?.refurbished; s = newGame(now(), G.rng); if (wiped) G.ui.refurbished = true; }
   G.state = s;
   setScientific(s.settings.scientific);
   setChangeHook(() => markDirty('inv', 'stats'));
@@ -65,7 +67,9 @@ function boot() {
   initTools();
   renderStatbar(); renderSidebar(); renderInventory();
   introduceUnits(['N', 'kg', 'm/s²']); // the stat bar's units, explained on first launch
-  showTab(s.lastTab && s.lastTab !== 'incident' ? s.lastTab : 'bar');
+  const start = tabById(s.lastTab)?.unlocked(s) ? s.lastTab : 'bar';
+  showTab(start);
+  if (G.ui.refurbished) { delete G.ui.refurbished; modal('Station refurbished', h('p.cassie', 'CASSIE: The station has been refurbished. Your save was reset. Please do not ask where your belongings went.'), [{ label: 'OK' }]); save(); }
   if (!G.state.tabsUnlockedSeen) G.state.tabsUnlockedSeen = {};
 
   let lastLogic = performance.now();

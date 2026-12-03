@@ -57,6 +57,7 @@ export const hydroView = {
         const txt = h('span'), barWrap = h('div');
         timers.push({ t, txt, barWrap });
         return h('div.tray', title, h('div.small.dim', t.prompt),
+          t.tutorial ? h('p.cassie.small', `CASSIE: I planted this one and did the maths for you: ${+t.enteredMin.toFixed(3)} min. Height ÷ rate, same units. Next time it's your job.`) : null,
           h('div.small', `You entered ${+t.enteredMin.toFixed(3)} min. Ripe in `, txt, '.'), barWrap, h('div.row', discardBtn));
       }
       const pd = pending[i];

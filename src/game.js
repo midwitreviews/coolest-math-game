@@ -14,7 +14,7 @@ export const G = {
 };
 export const now = clockNow;
 export function markDirty(...keys) { for (const k of keys) G.dirty.add(k); }
-export function save() { if (G.state) { G.state.lastSeen = now(); saveLocal(G.state); } }
+export function save() { if (G.state && !G.resetting) { G.state.lastSeen = now(); saveLocal(G.state); } }
 export function setProblem(p) { G.currentProblem = p; G.ui.debugRefresh?.(); if (p) G.ui.onProblem?.(p); }
 export function fastForward(ms) { advance(ms); G.ui.onFastForward?.(ms); }
 

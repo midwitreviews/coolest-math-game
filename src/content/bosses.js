@@ -21,7 +21,7 @@ export const BOSSES = [
     reward: { items: { hard_hat: 1 }, unlock: ['precision'] }, unlockText: 'Precision damage bonus; Hard Hat' },
   { id: 'cert1', ch: 1, section: 'Ch1', name: 'The Gala', cert: true, phases: ['unit-volume', 'density', 'unit-length', 'sigfigs'],
     blurb: 'The Station Gala: Meridian executives are aboard. Serve, weigh, cut and report flawlessly, in four rounds.',
-    reward: { items: { id_technician: 1, health_plaque: 1 }, unlock: ['ch2', 'turret'] }, unlockText: 'Technician ID (2 slots), Health Code Plaque (Force ×1.10), Chapter 2' },
+    reward: { unlock: ['chapterEnd'] }, unlockText: 'Chapter 2 (coming soon)' },
 
   { id: 'b2.2a', ch: 2, section: '2.2', name: 'The Misaligned Satellite', types: ['vec-angle'],
     blurb: 'A relay satellite is pointing at nothing. Give it the correct heading.',

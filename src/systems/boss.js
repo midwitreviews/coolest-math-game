@@ -8,8 +8,10 @@ import { roll, merge } from './loot.js';
 import { add, addMoney } from './inventory.js';
 import { emit } from '../events.js';
 import { itemDef } from '../content/items.js';
+import { chapterOn, itemOn } from './content.js';
 
-export function currentBoss(state) { return BOSSES[state.boss.idx] ?? null; }
+export function currentBoss(state) { const b = BOSSES[state.boss.idx]; return b && chapterOn(b.ch) ? b : null; }
+export function activeBosses() { return BOSSES.filter(b => chapterOn(b.ch)); }
 export function bossMaxHP(boss) { return B.bossHP[boss.id]; }
 export function ensureBoss(state) {
   const b = currentBoss(state);
@@ -39,6 +41,7 @@ export function grantReward(state, reward) {
   const lines = [];
   if (reward['§']) { addMoney(state, reward['§']); lines.push(`$${reward['§']}`); }
   for (const [id, n] of Object.entries(reward.items ?? {})) {
+    if (!itemOn(id)) continue;
     add(state, id, n, { silent: true }); lines.push(`${itemDef(id).icon} ${itemDef(id).name}${n > 1 ? ' ×' + n : ''}`);
     // a better ID card is equipped straight away (it sets automation slots)
     const d = itemDef(id);

@@ -5,14 +5,17 @@ import { tickRefinery, tickFab } from './factory.js';
 import { simulate } from './automation.js';
 import { tickIncidents } from './incidents.js';
 import { jobLevel } from './jobs.js';
+import { chapterOn } from './content.js';
 
 export function tick(state, rng, now = Date.now()) {
   const last = state.lastTick ?? now;
   tickHydro(state, rng, now);
-  tickRefinery(state, now);
-  tickFab(state, now);
-  if (now > last) simulate(state, last, now, rng);
-  tickIncidents(state, rng, now);
+  if (chapterOn(2)) { // shelved: refinery, fabricator, automation, incidents (SPEC §1.1)
+    tickRefinery(state, now);
+    tickFab(state, now);
+    if (now > last) simulate(state, last, now, rng);
+    tickIncidents(state, rng, now);
+  }
   state.lastTick = now;
   state.lastSeen = now;
 }

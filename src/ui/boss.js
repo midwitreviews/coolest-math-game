@@ -48,7 +48,7 @@ function bossScreen(root, mode) {
       modal(`Defeated: ${b.name}`, h('div', h('p', `Unlocked: ${b.unlockText}.`),
         r.rewardLines?.length ? h('p', `Rewards: ${r.rewardLines.join(', ')}`) : null,
         r.bonusLines?.length ? h('p', `Overkill loot: ${r.bonusLines.join(', ')}`) : null,
-        h('p.cassie', `CASSIE: ${quip('bossClear', G.rng)}`)), [{ label: 'Continue', onClick: () => { if (s.unlocks.demoEnd && !s.demoEndSeen) { s.demoEndSeen = true; save(); showEnding(); } } }]);
+        h('p.cassie', `CASSIE: ${quip('bossClear', G.rng)}`)), [{ label: 'Continue', onClick: () => { if (!currentBoss(s) && !s.demoEndSeen) { s.demoEndSeen = true; save(); showEnding(); } } }]);
     }
     next();
   }
@@ -62,7 +62,7 @@ function bossScreen(root, mode) {
       phaseTxt = ` · resolves itself in ${fmtTime(a.expiresAt - now())}`;
     } else {
       const b = ensureBoss(s);
-      if (!b) { mount(body, h('p.good', 'Every evaluation in the demo is passed. Chapter 4 coming soon.'), btn('Show demo summary', showEnding)); return; }
+      if (!b) { mount(body, h('div.panel', h('h2', 'Chapter 2: coming soon'), h('p.good', 'Every chapter 1 evaluation is passed.'), btn('Show run stats', showEnding, 'primary'))); return; }
       title = `${b.section} · ${b.name}`; blurb = b.blurb; hp = s.boss.hp; max = bossMaxHP(b); type = bossType(b, s);
       if (b.cert) phaseTxt = ` · phase ${s.boss.phase + 1} of ${b.phases.length}`;
     }

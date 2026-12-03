@@ -9,12 +9,13 @@ import { sellPrice, priceMult } from '../systems/economy.js';
 import { sellItem, itemTip } from './inventory.js';
 import { fmtMoney } from '../format.js';
 import { toast, tooltip } from './modal.js';
+import { itemOn } from '../systems/content.js';
 
 function stock(s) {
   const ids = [...B.shop.tier1];
   if (s.unlocks.shopTier2) ids.push(...B.shop.tier2);
   if (s.unlocks.advancedCrops) ids.push('seed_gravmelon');
-  return ids;
+  return ids.filter(id => id === 'salvage_crate_buy' || itemOn(id));
 }
 export const shopView = {
   render(root) {

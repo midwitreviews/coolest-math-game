@@ -9,6 +9,11 @@ const DAY = 24 * HOUR;
 export const B = {
   time: { SEC, MIN, HOUR, DAY },
 
+  // ---- Content (SPEC §1.1) ---------------------------------------------------
+  content: {
+    maxChapter: 1,             // chapters above this are shelved: no tabs, bosses, items, loot, debug, offline sim
+  },
+
   // ---- Core loop -------------------------------------------------------------
   loop: {
     logicTickMs: 1 * SEC,      // 1 s logic tick
@@ -84,6 +89,7 @@ export const B = {
 
   // ---- Bar (SPEC §4.1) --------------------------------------------------------
   bar: {
+    recipePoints: 10,          // points to fill a recipe's Accel bonus (SPEC §4.1.5); a serve adds its quality
     pourRate: 25,              // mL/s
     trickleRate: 4,            // mL/s
     gaugeMaxML: 300,
@@ -269,15 +275,6 @@ B.prices = {
   plating: { sell: 18 }, circuit: { sell: 25 }, fuel_cell: { sell: 25 },
 };
 
-// Save v1 → v2: items that no longer exist (bar ingredients, drinks, food) are refunded at
-// these values ($ each, × quality for food).
-B.legacySell = {
-  water: 0, gin: 1, rum: 1, soda: 0.5, syrup: 1, synthmeat: 1,
-  drink_station_water: 2, drink_nebula_sour: 18, drink_plasma_punch: 26, drink_engineers_grog: 36,
-  drink_starfruit_fizz: 48, drink_mutant_fizz: 150,
-  food_hotdog: 6, food_pretzel: 4, food_sandwich: 9, food_sub: 14, food_gravmelon_tart: 40,
-};
-
 // Crops (SPEC §4.4). growMin: real minutes; yield: produce per harvest at ×1.0.
 B.crops = {
   lime: { level: 1, growMin: 3, yield: 3, xp: 15 },
@@ -378,7 +375,9 @@ B.shop = {
 
 // Starting state.
 B.start = {
-  spacebucks: 40,
-  inv: { seed_lime: 3, seed_wheat: 2 },
-  equip: { suit: 'grey_jumpsuit', id: 'id_assistant' },
+  spacebucks: 20,
+  inv: { wheat: 5, seed_wheat: 3 },
+  equip: { suit: 'grey_jumpsuit' },
+  firstCrop: 'wheat',
+  firstGrowMin: 1,             // the pre-planted tray's grow time (its answer is filled in by CASSIE)
 };

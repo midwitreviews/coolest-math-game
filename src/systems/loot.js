@@ -1,9 +1,10 @@
 // All drops go through roll(tableId, rng, modifiers).
 import { B } from '../balance.js';
+import { itemOn } from './content.js';
 
 export function roll(tableId, rng, modifiers = {}) {
-  const table = B.loot[tableId];
-  if (!table) throw new Error('No loot table ' + tableId);
+  if (!B.loot[tableId]) throw new Error('No loot table ' + tableId);
+  const table = B.loot[tableId].filter(e => itemOn(e[0])); // shelved chapters never drop (SPEC §1.1)
   const rolls = 1 + (modifiers.extraRolls ?? 0);
   const out = [];
   for (let i = 0; i < rolls; i++) {

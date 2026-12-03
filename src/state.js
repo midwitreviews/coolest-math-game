@@ -2,7 +2,9 @@
 import { B } from './balance.js';
 
 export const SAVE_KEY = 'forceStation.save';
-export const VERSION = 2;
+export const VERSION = 3;
+// Saves older than this are wiped on load (the chapter 1 rework, SPEC §1), with a one-time notice.
+export const WIPE_BELOW = 3;
 export const JOBS = ['bar', 'kitchen', 'quartermaster', 'hydro', 'refinery', 'turret', 'courier'];
 
 export function defaultState(now = Date.now()) {
@@ -41,27 +43,14 @@ export function defaultState(now = Date.now()) {
   };
 }
 
-// Migration functions: MIGRATIONS[n] upgrades a version-n save to n+1.
-export const MIGRATIONS = {
-  // v2 (owner feedback 2026-12): Bar/Kitchen serve customers directly. Bar ingredients, drinks and
-  // food no longer exist: refund them in $, drop the timed drink buff, reset in-progress orders.
-  1: s => {
-    for (const id of Object.keys(s.inv ?? {})) {
-      const [base, q] = id.split('@');
-      if (B.legacySell[base] === undefined) continue;
-      s.money = (s.money ?? 0) + B.legacySell[base] * (q === undefined ? 1 : Number(q)) * s.inv[id];
-      delete s.inv[id];
-    }
-    if (s.buffs) s.buffs.drink = null;
-    s.bar = { served: [] };
-    s.version = 2; return s;
-  },
-};
+// Migration functions: MIGRATIONS[n] upgrades a version-n save to n+1. Versions below WIPE_BELOW
+// are not migrated: the rework changed every system, so the save is reset instead.
+export const MIGRATIONS = {};
 
 export function migrate(s) {
   if (!s || typeof s !== 'object') throw new Error('Bad save');
   if (s.version === undefined) s.version = 0;
-  if (s.version === 0) s.version = 1; // pre-release saves: same shape
+  if (s.version < WIPE_BELOW) return { ...defaultState(Date.now()), refurbished: true };
   while (s.version < VERSION) {
     const fn = MIGRATIONS[s.version];
     if (!fn) throw new Error('No migration from v' + s.version);

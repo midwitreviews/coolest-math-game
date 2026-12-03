@@ -1,0 +1,19 @@
+// A fresh game (SPEC §4.0): the default state plus a first tray of wheat already planted,
+// with its answer filled in by CASSIE as the tutorial step.
+import { B } from '../balance.js';
+import { defaultState } from '../state.js';
+import { generate } from '../problems/registry.js';
+import { CROPS } from '../content/crops.js';
+import { add } from './inventory.js';
+import { plant, ensureTrays } from './hydro.js';
+
+export function newGame(now, rng) {
+  const s = defaultState(now);
+  const crop = B.start.firstCrop;
+  ensureTrays(s);
+  const p = generate('unit-rate', rng, 1, { targetMin: B.start.firstGrowMin, crop: `The ${CROPS[crop].name.toLowerCase()}` });
+  add(s, CROPS[crop].seed, 1, { silent: true });  // the planted seed is extra to the starting packet
+  plant(s, 0, crop, p, p.answer, 0, now);
+  s.hydro.trays[0].tutorial = true;
+  return s;
+}

@@ -10,9 +10,9 @@ committed and pushed (see `CLAUDE.md`).
 - [x] Calculator: "Put result in the answer box" disabled when no answer box exists (no blank red popup); submitting an answer clears the calculator
 
 ### R2: Chapter 1 only
-- [ ] `balance.content.maxChapter = 1` hides chapter 2–3 tabs, bosses, items, loot, debug shortcuts and offline simulation
-- [ ] Save version bump with wipe + notice; new starting state (SPEC §4.0)
-- [ ] "Chapter 2: coming soon" screen after The Gala
+- [x] `balance.content.maxChapter = 1` hides chapter 2–3 tabs, bosses, items, loot, debug shortcuts and offline simulation
+- [x] Save version bump with wipe + notice; new starting state (SPEC §4.0)
+- [x] "Chapter 2: coming soon" screen after The Gala
 
 ### R3: Stats and bosses
 - [ ] New Mass/Accel/Force formulas (SPEC §2.1); mastery hidden, no Accel from mastery
@@ -100,6 +100,13 @@ Live build: https://midwitreviews.github.io/coolest-math-game/ (GitHub Pages, re
 
 ## How to test the latest milestone
 
+**R2 (chapter 1 only):** open the game with an old save (or any save): "Station refurbished" notice, then the new start:
+$20, 5 wheat, 3 wheat seeds, a wheat tray already growing with CASSIE's pre-filled answer (Hydroponics). The sidebar only
+shows unlocked chapter 1 tabs (locked tabs are hidden). Debug: "Unlock everything" adds no chapter 2–3 tabs; the item,
+job and boss lists only offer chapter 1; no "Force jam"/"Force incident". Debug "Skip to" The Gala and beat it (autoplay or
+"Current answer"): "Chapter 2: coming soon" with time played, Force, recipes mastered and gear found; the boss tab keeps a
+"Show run stats" button.
+
 **R1 (bug fixes):** start a new game.
 - Hydroponics: pick Wheat, type `9999` → "That's longer than any wheat has ever grown." and the seed is kept. Enter the right
   time (debug "Current answer"), then debug "Fast-forward 10 min": the tray shows a big **Harvest** button and waits (no
@@ -151,6 +158,14 @@ Current Boss → answer 3 problems to beat 1.3a. `node --test tests/` and `node 
 ## Decisions
 
 _(One line per implementation decision, newest first.)_
+
+- R2: shelved items carry `ch: 2|3` in `content/items.js`; `systems/content.js` (`chapterOn`, `itemOn`) is the one gate used by
+  tabs, bosses, loot, boss rewards, the shop, debug and the tick. Shelved tests run with the gate opened (`withChapters(3)`).
+- R2: locked tabs are hidden everywhere (SPEC §4), not only shelved ones. The Gala now unlocks `chapterEnd` only.
+- R2: saves below v3 are replaced by a fresh game flagged `refurbished` (notice on boot). `save()` is a no-op while resetting
+  (the hard reset could previously be undone by the `visibilitychange` save during reload).
+- R2: the first tray's grow time is `balance.start.firstGrowMin` (1 min) with the answer already entered (×1.5 perfect yield).
+  The seated customer and free Station Water come with the Bar rework (R4); base Mass 60 with the stats rework (R3).
 
 - R1: the "blank red popup" was a red toast with red text; toasts now use white text. Withered harvests give no XP either.
   Hydro-Timer (shelved) trays still self-harvest. Calculator clears on any `answerBox` submit (a DOM `answer-submitted` event).

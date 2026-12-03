@@ -47,7 +47,7 @@ export function renderStatbar() {
       const phase = boss.cert ? ` (phase ${s.boss.phase + 1}/${boss.phases.length})` : '';
       sb.hp = bar(1, '', 'hp');
       mount(sb.boss, h('span.k.dim', 'Boss:'), h('a', { href: '#', on: { click: e => { e.preventDefault(); showTab('boss'); } } }, boss.name + phase), sb.hp);
-    } else { sb.hp = null; mount(sb.boss, h('span.good', 'All evaluations passed. Chapter 4 coming soon.')); }
+    } else { sb.hp = null; mount(sb.boss, h('span.good', 'Chapter 1 complete. Chapter 2 coming soon.')); }
   }
   if (boss && sb.hp) {
     const max = bossMaxHP(boss), f = Math.max(0, Math.min(1, s.boss.hp / max));
@@ -61,7 +61,8 @@ let sideSig = '';
 export function renderSidebar() {
   const s = G.state, t = now();
   const force = computeStats(s, t).force;
-  const groups = [[null, TABS.filter(x => x.pinned && VIEWS[x.id] && (!x.hideLocked || x.unlocked(s)))], ...DEPTS.map(d => [d, TABS.filter(x => x.dept === d && !x.pinned && VIEWS[x.id])])];
+  // Locked tabs are hidden, not greyed (SPEC §4); the boss strip and roadmaps say what's next.
+  const groups = [[null, TABS.filter(x => x.pinned && VIEWS[x.id] && x.unlocked(s))], ...DEPTS.map(d => [d, TABS.filter(x => x.dept === d && !x.pinned && VIEWS[x.id] && x.unlocked(s))])];
   const rows = [];
   for (const [d, tabs] of groups) {
     if (!tabs.length) continue;
