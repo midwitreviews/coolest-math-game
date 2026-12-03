@@ -384,7 +384,7 @@ simple model (one crop, 60 surplus/h in Chapter 1) gives:
 |---|---|---|---|---|---|---|---|
 | Grade reached, breeding one crop steadily | ζ | ι | λ | ν | π | υ | ω |
 
-- **Demo (Chapter 1):** a player who breeds reaches γ–ζ on their favourite crop. That's +35–60%
+- **Demo (Chapter 1):** a player who breeds reaches γ–ζ on their favourite crop. That's +43–60%
   on its drinks, a big, visible win.
 - **ω** is a whole-game goal for players who commit to one crop. A main-path player who breeds
   lightly ends around λ–ξ.
