@@ -23,7 +23,7 @@ Idle Games* I–III (Kongregate, 2016); the OpenStax UP1 Chapter 1 problem sets.
 4. **Bosses are the next step up.** A boss problem combines this concept with an earlier one,
    in an OpenStax-style word problem. It is never the drill again.
 5. **Levels add new things to do; money adds power.** Job levels give new recipes, crops and
-   twists. Money buys multipliers, efficiency and more choice (seats, order slots, trays).
+   twists. Money buys fixtures and renovations: bigger multipliers, and more choice (seats, order slots, trays).
 6. **Every reward is usable the moment it arrives.** A new recipe arrives with a customer
    ordering it; every upgrade shows before → after numbers.
 7. **Exponential costs, milestone multipliers** (Pecorella). A purchase is never more than a
@@ -138,35 +138,53 @@ The Bar is **fully active** in Chapter 1: nothing happens at the Bar while you'r
 | VIP | Lv 5 | the hardest twist you have (shooter, shaken) | ×3 pay, ×2 ★ progress |
 | Critic | boss 5 | wants a receipt with sig figs | ×2 pay if the receipt is right |
 
-The odds of each type are in `balance.js`; the **Doorman** upgrade raises the good ones.
+The odds of each type are in `balance.js`; the **Neon Sign** fixture raises the good ones.
 
-**Kitchen** (after boss 2) shares the Bar tab: an extruder for snacks ordered in in/ft/yd
+**Kitchen** (after boss 2) shares the Bar tab and its seats (snack customers sit down like
+anyone else): an extruder for snacks ordered in in/ft/yd
 (Pretzel → Hotdog → Sandwich → Space Sub, by Bar level). Snacks give permanent Mass.
 
 **Receipts** (after boss 5): some customers want the total volume written on the receipt with
 correct sig figs. Get it right for ×1.5 pay. **Precision Scale** (after boss 5): mass lines show
 readings like "212 ± 2 g", and some customers ask for the percent uncertainty for a tip.
 
-### 4.3 Bar Upgrades (money)
+### 4.3 Fixtures and Renovations (money)
 
-Repeatable upgrades cost ×1.5–×1.8 more each tier. Each card shows before → after.
+A plain list of upgrades, all buyable at once, gets clicked at random until the money runs out.
+What works about Strains is the opposite: **one object, one visible grade, one obvious effect**.
+So Bar upgrades are **fixtures**, physical objects drawn along the bar. Each has a grade α → ω
+(same colours and curve as §9.3), changes how it looks as it climbs, and does one thing.
 
-| Upgrade | Effect | Price |
-|---|---|---|
-| **Speed Rail** | ingredients drop in by themselves | $15 |
-| **Glassware** (∞) | +15% on every drink | $40, ×1.6 |
-| **House Recipe** (∞, per recipe) | +25% on that recipe | 8 × price, ×1.7 |
-| **Tip Jar** (5) | tips +20% | $50, ×1.8 |
-| **Streak Board** (3) | streak cap ×1.25 → ×1.5 → ×1.75 → ×2 | $80, ×2 |
-| **Juicer** | 1 lime or berry covers 2 drinks | $120 |
-| **Syrup Boiler** | 1 sugarcane covers 3 drinks | $200 |
-| **Precision Pourer** (3) | a Perfect pour (≤ 2% off) keeps its ingredient: 15/30/45% | $100, ×2 |
-| **Bar Stool** (2 → 6 seats) | +1 seat: more customers to choose from | $30, ×2.2 |
-| **Doorman** (4) | VIPs, tourists and tables are 25% more likely each tier | $70, ×2 |
+| Fixture | Does | At ω | Looks like (by tier) |
+|---|---|---|---|
+| 🥃 **Glassware** | every drink pays more | +150% | paper cup → tumbler → cut glass → crystal |
+| 🫙 **Tip Jar** | tips are bigger | +200% | tin can → jar → brass urn → floating safe |
+| 💡 **Neon Sign** | VIPs, tourists and tables walk in more often | ×3 odds | flickering tube → sign → marquee → hologram |
+| 📋 **Chalkboard** | higher streak cap | ×1.25 → ×3 | chalk → whiteboard → LED → holo-board |
+| 🍋 **Press** | a chance that a drink doesn't use up its produce | 60% | hand squeezer → juicer → press → centrifuge |
 
-**Signature milestones** (free): a recipe's 10th, 25th, 50th and 100th good serve doubles its
-price. Together with House Recipe and customer types, this keeps changing which seat is worth
-serving.
+- **Grades are capped by the bar's tier.** A Dive Bar's fixtures stop at ζ. That makes you spread
+  your money and gives a clear next goal, instead of maxing whatever's cheapest.
+- **Renovation** is the milestone: when all 5 fixtures reach the tier's last grade, pay a lump
+  sum to renovate. The whole Bar screen changes look, you get **+1 seat**, every drink pays
+  **+25%**, and the next 6 grades open.
+
+| Tier | Grades | Seats | Renovation cost |
+|---|---|---|---|
+| Dive Bar | α–ζ | 2 | — |
+| Lounge | η–μ | 3 | $2,000 |
+| Cocktail Bar | ν–σ | 4 | $25,000 (a later chapter) |
+| Orbital Lounge | τ–ω | 5 | $300,000 (a later chapter) |
+
+- **Impact shows on the thing it changes:** hovering a fixture's button previews the new pay
+  on every seated customer ("Dr. Okafor $63 → $72").
+- **Speed Rail** (one-off, $15): the first purchase. Ingredients drop into the shaker by
+  themselves.
+- In the demo, a steady player renovates to the Lounge and gets partway up its grades.
+
+**Signature milestones** (free): a recipe's 10th, 25th, 50th and 100th good serve raise its
+price ×1.5 each (×5 by the 100th). Together with ingredient grades and customer types, this keeps changing which seat is
+worth serving.
 
 ## 5. Hydroponics (Service)
 
@@ -218,15 +236,27 @@ long crops pay more per harvest and suit leaving overnight.
 label has a formula with a gap, e.g. `D = k · V · t` (D in g, V in L, t in days): *units of k?*
 Pick from 4, or type the exponent at higher levels. Right → ×2 yield on that tray.
 
-### 5.3 Greenhouse Upgrades (money)
+### 5.3 Greenhouse fixtures and Wings (money)
 
-| Upgrade | Effect | Price |
+The same pattern as the Bar:
+
+| Fixture | Does | At ω |
 |---|---|---|
-| **Tray** (2 → 8) | +1 tray: more crops per visit, a bigger offline cap | $25, ×2 |
-| **Grow Lamps** (5) | crops grow 15% faster per tier | $60, ×1.8 |
-| **Rich Soil** (5) | Perfect harvests ×1.5 → up to ×2.5 | $80, ×1.9 |
-| **Seed Bank** (3) | 25/50/75% chance to refund the seed | $50, ×2 |
-| **Harvest All + Replant** | one button harvests every ripe tray and replants the same crops with your last timers | $40 |
+| 💡 **Grow Lamps** | crops grow faster | 2× speed |
+| 🪴 **Soil** | more produce per harvest | +150% |
+| 🌰 **Seed Bank** | chance a harvest refunds its seed | 90% |
+
+| Tier | Grades | Trays | Cost |
+|---|---|---|---|
+| Bench | α–ζ | 3 | — |
+| Greenhouse Wing | η–μ | 5 | $1,500 |
+| Hydro Deck | ν–σ | 7 | later |
+| Orbital Farm | τ–ω | 9 | later |
+
+**Harvest All + Replant** (one-off, $40) harvests every ripe tray and replants the same crops.
+Each replanted tray rolls **new numbers** (transplant height, units) and asks again, except ★5
+crops, whose Auto-Timer fills it in. Otherwise the answer from the first planting would just be
+reused, and the maths would only be done once per crop.
 
 ## 6. Shipping and crates (Supply)
 
@@ -234,23 +264,26 @@ Pick from 4, or type the exponent at higher levels. Right → ×2 yield on that 
 - **The order board** holds outpost orders for your surplus ("Kepler Mining wants 12 wheat +
   4 lime"). Each order shows its outpost, so you know which gear table its crate rolls on.
   Fill one → **customs form** (an estimate) → a crate: ★ Bronze, ★★ Silver, ★★★ Gold. The slot
-  refills at once. **Dismissing** an order empties its slot for 10 min. More order slots
-  (2 → 5, $40 ×2.2) = more choice of which gear table to chase.
-- **The forms grow with the chapter:** Shipping Lv 1–3 asks orders of magnitude (1.1: "about
-  how many litres in the hydro tanks: 10², 10³ or 10⁴?"). After the Customs Office (boss 4),
-  forms are full multi-factor Fermi estimates.
+  refills at once. **Dismissing** an order empties its slot for 10 min.
+- **The forms grow with the chapter:** the answer is always a typed estimate graded on a log
+  scale (multiple choice would be a 1-in-4 guess for a Gold crate). Shipping Lv 1–3 asks simple
+  order-of-magnitude questions (1.1: "about how many litres are in the hydro tanks?") with wide
+  star bands: ★★★ within ×3. After the Customs Office (boss 4), forms are multi-factor Fermi
+  estimates with ★★★ within ×2.
 - **Crate opening** is an event: the crate shakes, then a rarity flash and a sound. It holds
   1 gear roll from that outpost's table (Common / Uncommon / Rare / Legendary; better odds from
-  better crates), sometimes a rare seed or a Cheat Sheet. A duplicate raises the item's star
+  better crates), **1–3 imports** from that outpost (so recipes that need imports never stall),
+  **Scrap** for Tempering (3 / 6 / 10 by crate tier), and sometimes a rare seed or a Cheat Sheet. A duplicate raises the item's star
   (★5 max). **Pity:** a new item at least every 4 crates.
 - **Outposts:** Kepler Mining (Mass gear) · Verdant Botany Lab (Hydroponics gear) · Cantina
   Rigel (Bar gear) · Customs Office (Legendaries: Golden Jigger, Lucky Dice).
 - **Shipping levels:** new outposts, harder forms, bigger orders, **Rush** orders (5 min, Gold
   crate guaranteed if ★★).
 - **No shipping automation:** every crate needs a customs form you answer yourself.
-- **Shipping Upgrades (money):** Crate Scanner (shows the best
-  item you could roll, $250), Lucky Seal (+1 rarity tier on ★★★ forms, 10% chance per tier,
-  $300 ×2).
+- **Dock fixtures** (money, same pattern): 🔍 **Scanner** (shows more of the crate's possible
+  items, then the top one, then two picks to choose from), 🏷️ **Seal** (chance a ★★★ crate goes up
+  a rarity tier, 40% at ω). **Dock tiers** add order slots: Loading Bay 2 → Freight Dock 3 →
+  Cargo Hub 4 → Orbital Port 5.
 
 ## 7. Bosses
 
@@ -402,7 +435,8 @@ Shown next to the thing: "🍋 Lime **ε**", "Lead Apron **γ**", "Bar Seniority
   read a grade at a glance without knowing the letters. ω also gets a gold glow.
 - **Hover** (or long-press) shows the name: "ε · epsilon · grade 5 of 24 · +56% of max".
 
-**One curve for all three.** Grade n (α = 1 … ω = 24):
+**One curve for every graded thing** (these three sinks, and the money fixtures in §4.3, §5.3
+and §6). Grade n (α = 1 … ω = 24):
 
 - **cost** of the next grade = `base × 1.3ⁿ`
 - **benefit** at grade n = `A × ln(1 + n) / ln(25)`, so ω gives exactly A, and each grade gives
@@ -413,7 +447,7 @@ Shown next to the thing: "🍋 Lime **ε**", "Lead Apron **γ**", "Bar Seniority
 | Sink | You burn | Benefit at ω (A) | Why grind it |
 |---|---|---|---|
 | **Strains** (Greenhouse): **Breed** a crop | that crop's produce; base = 3 harvests' worth | drinks and snacks made with it pay **+100%**; shipping it gives **+1 crate rarity tier** chance (up to 50%) | produce has three uses (serve, ship, breed), so it's never just stockpiled |
-| **Tempering** (Locker): **Temper** a gear item | **Scrap**, from duplicates past ★5 and dismantled gear; base = 5 | that item's effect **+50%** | every crate is useful, even duplicates |
+| **Tempering** (Locker): **Temper** a gear item | **Scrap**, from every crate and from dismantling gear; base = 5 | that item's effect **+50%** | every crate is useful, even duplicates |
 | **Seniority** (every job) | XP past job Lv 10; base = one Lv 9 → 10's worth | **+10% Accel** per job | maxed jobs still feed Force |
 
 **Pacing estimate across the whole game.** DESIGN.md plans 17 chapters at 1–2 h each; word-problem
@@ -432,7 +466,7 @@ simple model (one crop, 60 surplus/h in Chapter 1) gives:
 - Growth 1.3 was picked from that model: 1.25 hits ω by Chapter 13 (too soon), 1.4 never gets
   there. Every number is in `balance.js`, to re-tune when Chapter 2 exists.
 
-Money already has two endless sinks (Glassware and House Recipe, §4.3). Produce competes between
+Money's long sink is fixtures and renovations (§4.3, §5.3, §6). Produce competes between
 three uses: the Bar needs it, Shipping wants it, and breeding burns it. That keeps ingredients
 tight without any caps.
 
@@ -453,17 +487,34 @@ tight without any caps.
 1. **Cleanup:** delete Chapter 2–3 code and the cut systems; new save version (wipe).
 2. **Bosses:** template framework, mistake diagnosis, the 7 bosses' templates with tests,
    hit juice.
-3. **Bar:** seats with customer types and Dismiss, mise en place, Upgrades panel, Signature
-   milestones, new levels (Rounds, layered shooters, tourists, shaken).
+3. **Bar:** seats with customer types and Dismiss, mise en place, fixtures and the Lounge
+   renovation, Signature milestones, new levels (Rounds, layered shooters, tourists, shaken).
 4. **Hydroponics:** instant grading with real-time growth, new crops and levels, trays as the
-   offline cap, Greenhouse upgrades, Strains.
+   offline cap, Greenhouse fixtures and Wing, Strains.
 5. **Shipping and crates:** order board, order-of-magnitude and Fermi forms, crates, gear
    tables, pity, Locker, Tempering.
 6. **New concepts:** Kitchen and snacks, Nutrient Lab (1.4), receipts and the Precision Scale
    (1.6).
-7. **Sound and juice,** then a **balance pass** against §9.
+7. **Visual restyle** (space-station look, new fonts), **sound and juice,** then a **balance
+   pass** against §9.
 8. (After Chapter 1, with Chapter 2) the Bar Manager, the till and Rush Nights.
 
-## 12. Questions for the owner
+## 12. Known risks and how this design handles them
+
+| Risk | Handling |
+|---|---|
+| A list of upgrades all available at once gets clicked at random | fixtures with tier caps and renovations (§4.3) |
+| Hydroponics shows the true time right after you plant, so replanting could reuse the answer | every planting rolls new numbers (§5.3) |
+| Multipliers stack: grades × fixtures × Signature × customer type × streak × tips | Signature ×1.5 per milestone (not ×2); `balance-sim` reports $/min by source and flags any single source above 40% of income |
+| Recipes that need imports could stall if crates don't drop them | every crate holds 1–3 imports from its outpost (§6) |
+| Order-of-magnitude multiple choice is guessable | typed estimates on a log scale, with wide star bands early (§6) |
+| Tempering needs Scrap, but duplicates past ★5 are rare in a demo | every crate gives some Scrap (§6) |
+| Mastered recipes make Interns and other low-value seats trivial to clear | intended: it's a reward for mastery |
+| The Bar is the only money source, so a player who only farms stalls | intended: the Bar is the active job; Hydroponics only feeds it |
+| Late in the game every boss falls in 2 problems | the HP / 2 cap guarantees 2; HP tuning keeps 3–4 at the expected Force |
+| Seniority (XP past Lv 10) won't be reached in the demo | fine: it's for later chapters |
+| A lot of systems for one demo chapter | the build plan goes in priority order; steps 6–7 can slip without breaking the loop |
+
+## 13. Questions for the owner
 
 1. Anything in §10 you want to keep?

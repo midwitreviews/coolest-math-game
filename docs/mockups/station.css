@@ -1,0 +1,145 @@
+/* Force Station: space-station flash-game look (redesign mockup). Candidate replacement for css/style.css. */
+@font-face { font-family: "Russo One"; src: url(fonts/russo-one-latin-400-normal.woff2) format("woff2"); font-weight: 400; }
+@font-face { font-family: "Exo 2"; src: url(fonts/exo-2-latin-500-normal.woff2) format("woff2"); font-weight: 500; }
+@font-face { font-family: "Exo 2"; src: url(fonts/exo-2-latin-700-normal.woff2) format("woff2"); font-weight: 700; }
+@font-face { font-family: "Exo 2"; src: url(fonts/exo-2-latin-800-normal.woff2) format("woff2"); font-weight: 800; }
+@font-face { font-family: "Play"; src: url(fonts/play-greek-700-normal.woff2) format("woff2"); font-weight: 700; unicode-range: U+0370-03FF; }
+@font-face { font-family: "Play"; src: url(fonts/play-latin-700-normal.woff2) format("woff2"); font-weight: 700; }
+@font-face { font-family: "Share Tech Mono"; src: url(fonts/share-tech-mono-latin-400-normal.woff2) format("woff2"); }
+
+:root {
+  --space: #060a13; --edge: #070b12; --plate-hi: #42536e; --plate: #2b3649; --plate-lo: #1d2534; --rim: #7488aa;
+  --text: #eaf2ff; --dim: #a5b5cc; --faint: #6f7f99;
+  --cyan: #3fe0ff; --amber: #ffb627; --lime: #7dff5a; --red: #ff4b5c; --violet: #c77dff; --pink: #ff7ad9;
+  --head: "Russo One", "Exo 2", sans-serif; --body: "Exo 2", "Play", "Segoe UI", sans-serif; --mono: "Share Tech Mono", Consolas, monospace;
+  --greek: "Play", "Exo 2", sans-serif;
+  --drop: 0 6px 0 #04070c, 0 12px 22px rgba(0,0,0,.55);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; color: var(--text); font: 500 17px/1.45 var(--body); }
+body {
+  background-color: var(--space);
+  background-image:
+    radial-gradient(1.5px 1.5px at 30px 40px, #fff, transparent), radial-gradient(1px 1px at 120px 150px, #cfe9ff, transparent),
+    radial-gradient(1.5px 1.5px at 210px 80px, #fff, transparent), radial-gradient(1px 1px at 260px 240px, #9fdcff, transparent),
+    radial-gradient(1px 1px at 70px 260px, #fff, transparent),
+    radial-gradient(circle at 105% 115%, #2b6fa0 0, #123553 18%, transparent 32%),
+    radial-gradient(ellipse at 10% -10%, #1d2a5a 0, transparent 50%),
+    linear-gradient(180deg, #08101f, #050810);
+  background-size: 300px 300px, 300px 300px, 300px 300px, 300px 300px, 300px 300px, 100% 100%, 100% 100%, 100% 100%;
+  background-attachment: scroll;
+}
+button, input { font: inherit; color: inherit; }
+
+/* Big outlined text, done with a real stroke behind the fill (no jagged multi-shadow outline). */
+.ink { paint-order: stroke fill; -webkit-text-stroke: 5px var(--edge); text-shadow: 0 4px 0 var(--edge); }
+.ink-sm { paint-order: stroke fill; -webkit-text-stroke: 3px var(--edge); text-shadow: 0 2px 0 var(--edge); }
+
+#app { display: grid; min-height: 100vh; grid-template-columns: 250px 1fr 320px; grid-template-rows: auto 1fr;
+  grid-template-areas: "hud hud hud" "side main right"; gap: 12px; padding: 12px; }
+
+/* HUD */
+#hud { grid-area: hud; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 10px 16px;
+  background: linear-gradient(180deg, #1a2436, #0e1522); border: 3px solid var(--edge); border-radius: 16px;
+  box-shadow: inset 0 0 0 2px #2d3c57, inset 0 2px 0 #4f6385, var(--drop); }
+.logo { font: 30px var(--head); color: var(--amber); letter-spacing: 1px; }
+.logo small { display: block; font: 12px var(--mono); color: var(--cyan); letter-spacing: 3px; -webkit-text-stroke: 0; text-shadow: none; margin-top: -4px; }
+.lcd { display: flex; align-items: baseline; gap: 8px; padding: 4px 12px; border-radius: 10px; background: #030a10;
+  border: 2px solid #0a1a24; box-shadow: inset 0 0 12px rgba(63,224,255,.15), 0 0 0 2px #22324a; }
+.lcd .k { font: 13px var(--head); color: var(--dim); letter-spacing: 1px; text-transform: uppercase; }
+.lcd b { font: 26px var(--mono); color: var(--cyan); text-shadow: 0 0 8px rgba(63,224,255,.6); }
+.lcd.force { box-shadow: inset 0 0 14px rgba(255,182,39,.25), 0 0 0 2px var(--amber); }
+.lcd.force b { color: var(--amber); font-size: 32px; text-shadow: 0 0 10px rgba(255,182,39,.7); }
+.lcd.money b { color: var(--lime); text-shadow: 0 0 8px rgba(125,255,90,.5); }
+.buff { font: 700 13px var(--body); color: #1a0710; background: var(--pink); border-radius: 8px; padding: 1px 8px; margin-left: 4px; }
+.bossbar { flex: 1 1 100%; display: flex; align-items: center; gap: 14px; padding: 6px 12px; border-radius: 12px; cursor: pointer;
+  background: repeating-linear-gradient(-45deg, #2a0d12 0 14px, #1a080c 14px 28px); border: 3px solid var(--edge); box-shadow: inset 0 0 0 2px #5a1a24; }
+.bossbar .name { font: 17px var(--head); color: #ffd7dc; text-transform: uppercase; letter-spacing: 1px; }
+.bossbar .bars { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.bossbar .hits { font: 15px var(--head); color: var(--text); }
+.bossbar .hits b { color: var(--amber); font-size: 22px; }
+
+/* meters */
+.meter { position: relative; height: 22px; background: #02060b; border: 2px solid var(--edge); border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 2px #22324a; }
+.meter > i { position: absolute; inset: 0 auto 0 0; background: var(--cyan);
+  background-image: linear-gradient(rgba(255,255,255,.35), transparent 55%), repeating-linear-gradient(90deg, transparent 0 10px, rgba(0,0,0,.18) 10px 12px); }
+.meter > span { position: absolute; inset: 0; text-align: center; font: 13px/18px var(--mono); color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000; }
+.meter.hp > i { background-color: var(--red); } .meter.force > i { background-color: var(--amber); }
+.meter.xp > i { background-color: var(--lime); } .meter.time > i { background-color: var(--amber); }
+.meter.big { height: 32px; } .meter.big > span { font-size: 17px; line-height: 28px; }
+
+/* sidebar */
+#side { grid-area: side; display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 16px;
+  background: linear-gradient(180deg, #232d40, #161d2b); border: 3px solid var(--edge); box-shadow: inset 0 2px 0 #4a5c7c, var(--drop); align-self: start; }
+.dept { font: 12px var(--head); letter-spacing: 2px; color: var(--faint); margin: 8px 4px 0; display: flex; align-items: center; gap: 6px; }
+.dept::after { content: ''; flex: 1; height: 2px; background: #2f3d55; }
+.tab { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: 10px; cursor: pointer; text-align: left;
+  font: 700 17px var(--body); color: var(--text); border: 3px solid var(--edge);
+  background: linear-gradient(180deg, #3d4c66, #29344a); box-shadow: inset 0 2px 0 #63789c, 0 3px 0 var(--edge); }
+.tab .led { width: 10px; height: 10px; border-radius: 50%; flex: none; box-shadow: 0 0 6px currentColor; }
+.tab .lvl { margin-left: auto; font: 13px var(--mono); color: var(--amber); background: #05090f; border-radius: 6px; padding: 0 6px; }
+.tab.active { background: linear-gradient(180deg, #57e9ff, #13a4cc); color: #04121a; box-shadow: inset 0 2px 0 #c9f8ff, 0 3px 0 var(--edge), 0 0 14px rgba(63,224,255,.5); }
+.tab.active .lvl { color: var(--cyan); }
+.tab .badge { margin-left: auto; background: var(--lime); color: #082000; font: 12px var(--head); border-radius: 8px; padding: 0 6px; }
+
+/* main */
+#main { grid-area: main; min-width: 0; }
+#right { grid-area: right; }
+h1.title { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin: 2px 0 12px; font: 36px var(--head); color: #fff; letter-spacing: 1px; }
+h1.title .sub { font: 700 15px var(--body); color: var(--dim); -webkit-text-stroke: 0; text-shadow: none; letter-spacing: 0; }
+
+/* plates: riveted metal panels */
+.plate { position: relative; margin-bottom: 14px; padding: 14px 16px 16px; border-radius: 14px; border: 3px solid var(--edge);
+  background:
+    radial-gradient(circle at 10px 10px, #8a9cbc 0 2px, #1a2232 2.5px 3.5px, transparent 4px),
+    radial-gradient(circle at calc(100% - 10px) 10px, #8a9cbc 0 2px, #1a2232 2.5px 3.5px, transparent 4px),
+    radial-gradient(circle at 10px calc(100% - 10px), #8a9cbc 0 2px, #1a2232 2.5px 3.5px, transparent 4px),
+    radial-gradient(circle at calc(100% - 10px) calc(100% - 10px), #8a9cbc 0 2px, #1a2232 2.5px 3.5px, transparent 4px),
+    linear-gradient(180deg, var(--plate-hi), var(--plate) 40%, var(--plate-lo));
+  box-shadow: inset 0 2px 0 var(--rim), inset 0 -3px 0 #141a26, var(--drop); }
+.plate > h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font: 17px var(--head); text-transform: uppercase; letter-spacing: 1.5px;
+  color: var(--cyan); text-shadow: 0 0 10px rgba(63,224,255,.45); }
+.plate > h3::before { content: ''; width: 18px; height: 18px; border-radius: 4px; border: 2px solid var(--edge); flex: none;
+  background: repeating-linear-gradient(-45deg, var(--amber) 0 4px, #111 4px 8px); }
+.plate > h3 .note { margin-left: auto; font: 600 13px var(--body); color: var(--dim); text-transform: none; letter-spacing: 0; text-shadow: none; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.dim { color: var(--dim); } .faint { color: var(--faint); } .good { color: var(--lime); } .bad { color: var(--red); } .amb { color: var(--amber); } .cy { color: var(--cyan); }
+.small { font-size: 14px; }
+
+/* screens and datapads */
+.screen { background: #031219; border: 3px solid var(--edge); border-radius: 10px; padding: 8px 12px; color: #bff6ff; font: 15px/1.5 var(--mono);
+  box-shadow: inset 0 0 18px rgba(63,224,255,.18), 0 0 0 2px #1e3448;
+  background-image: repeating-linear-gradient(0deg, rgba(255,255,255,.03) 0 1px, transparent 1px 3px); }
+.pad { background: linear-gradient(180deg, #f2f9ff, #d9e9f6); color: #0c1828; border: 3px solid var(--edge); border-radius: 12px; padding: 12px 16px;
+  font: 700 19px/1.45 var(--body); box-shadow: inset 0 -4px 0 #b8cde0, 0 4px 0 var(--edge); }
+
+/* buttons */
+.btn { position: relative; cursor: pointer; padding: 8px 16px; border-radius: 10px; border: 3px solid var(--edge); font: 15px var(--head); letter-spacing: .5px;
+  color: #fff; text-transform: uppercase; background: linear-gradient(180deg, #6c7f9f 0, #4a5b78 50%, #3d4c66 51%, #33415a 100%);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.4), 0 4px 0 var(--edge); text-shadow: 0 2px 0 rgba(0,0,0,.45); }
+.btn.amber { background: linear-gradient(180deg, #ffe08a 0, #ffb627 50%, #f59a00 51%, #d98400 100%); color: #2a1600; text-shadow: 0 1px 0 rgba(255,255,255,.5); }
+.btn.go { background: linear-gradient(180deg, #c3ff9e 0, #6be043 50%, #4cc622 51%, #36a313 100%); color: #072000; text-shadow: 0 1px 0 rgba(255,255,255,.4); }
+.btn.red { background: linear-gradient(180deg, #ffa3ad 0, #ff4b5c 50%, #e52a40 51%, #b5162d 100%); }
+.btn.cyan { background: linear-gradient(180deg, #b6f5ff 0, #3fe0ff 50%, #13bde6 51%, #0b93b8 100%); color: #03141c; text-shadow: 0 1px 0 rgba(255,255,255,.5); }
+.btn.sm { padding: 4px 10px; font-size: 13px; border-radius: 8px; }
+.btn.hold { padding: 16px 24px; font-size: 20px; }
+.btn:disabled { filter: grayscale(.85) brightness(.6); cursor: not-allowed; }
+input.num { width: 130px; padding: 6px 10px; border-radius: 10px; border: 3px solid var(--edge); background: #f2f9ff; color: #0c1828; font: 22px var(--mono); box-shadow: inset 0 3px 0 #b8cde0; }
+
+/* grade badges */
+.gr { display: inline-block; min-width: 26px; padding: 0 6px; border-radius: 8px; border: 2px solid var(--edge); text-align: center; cursor: help;
+  font: 700 17px/22px var(--greek); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); box-shadow: inset 0 2px 0 rgba(255,255,255,.35), 0 2px 0 var(--edge); vertical-align: middle; }
+.gr.dark { color: #0b0f18; text-shadow: none; }
+.gr.omega { box-shadow: 0 0 0 2px #ffe36e, 0 0 12px #ffd23f; }
+.tip { position: absolute; z-index: 50; background: #f2f9ff; color: #0c1828; border: 3px solid var(--edge); border-radius: 10px; padding: 5px 10px;
+  font: 700 14px var(--body); box-shadow: 0 4px 0 var(--edge); white-space: nowrap; }
+
+/* calculator */
+.calc .display { text-align: right; font: 28px var(--mono); color: var(--lime); }
+.calc .expr { font: 18px var(--mono); }
+
+/* Greek letters must never be uppercased (μ would become Μ). */
+.gr, .greek { text-transform: none !important; }
+html { background: var(--space); }
+body { position: relative; min-height: 100vh; }
