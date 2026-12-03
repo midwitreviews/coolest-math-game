@@ -571,7 +571,8 @@ prices: each unit sold drops that item's price by 2% (floor 50%), recovering 1% 
   (`\( … \)` inline, `\[ … \]` display) and rendered as MathML by `src/tex.js` (no library, no
   network). Canvas, log and tooltip text uses its plain-text form.
 - **Units:** the first time a unit appears in a problem (and the stat-bar units N, kg, m/s² on first
-  launch), a "New unit" card explains it. Training Manuals has a Units glossary page. Every unit a
+  launch), a "New unit" card explains it. A 📏 Units button next to each problem reopens it for
+  that problem's units. Training Manuals has a Units glossary page. Every unit a
   generator uses must have a glossary entry (tested).
 - **Problems never reroll on reload:** a problem on screen is saved until it is answered.
 
