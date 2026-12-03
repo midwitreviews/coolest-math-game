@@ -92,7 +92,7 @@ Tabs: **Boss**, **Bar**, **Hydroponics**, **Shipping** (after boss 1), **Locker*
 4. **Serve:** a sound and a coin pop. Pay = `price × quality × streak × multipliers`.
    **Streak:** +5% per good serve; only a pour below 70% quality breaks it.
 5. **Recipe stars:** each good serve fills that recipe's star bar. Stars give Accel. At ★5 the
-   recipe is **mastered**, and mastering unlocks its Draft Tap.
+   recipe is **mastered**, and a mastered recipe can go on a Tap Handle (§4.3).
 
 ### 4.2 Bar levels (complexity; each one is usable at once)
 
@@ -130,7 +130,7 @@ Repeatable upgrades cost ×1.5–×1.8 more each tier. Each card shows before �
 | **Juicer** | 1 lime or berry covers 2 drinks | $120 |
 | **Syrup Boiler** | 1 sugarcane covers 3 drinks | $200 |
 | **Precision Pourer** (3) | a Perfect pour (≤ 2% off) keeps its ingredient: 15/30/45% | $100, ×2 |
-| **Draft Tap** (per ★5 recipe) | serves that recipe by itself every 60 s at 50% pay, also offline (up to 8 h) | 40 × price |
+| **Tap Handle** (6) | an automation slot: put a ★5 recipe on it and it serves itself every 60 s at 50% of that recipe's *current* pay, also offline (up to 8 h) | $100, ×2.2 |
 
 **Signature milestones** (free): a recipe's 10th, 25th, 50th and 100th good serve doubles its
 price. Together with House Recipe, this keeps changing which customer on the board is worth
@@ -140,7 +140,8 @@ the most.
 
 ### 5.1 One grow cycle, start to finish (aim: 20–40 s)
 
-1. Plant seeds in your trays. Each tray shows its crop's growth rate in odd units and the
+1. Plant seeds on your **bench of 3 trays** (fixed; it gives one cycle three different
+   problems). Each tray shows its crop's growth rate in odd units and the
    harvest height ("0.35 mm/min, ready at 4.2 cm").
 2. Enter **minutes** for each tray, then press **Grow**. All trays grow **sped up in ~4 s**,
    while a station clock spins through the minutes. Each plant stops at the time you entered,
@@ -148,8 +149,9 @@ the most.
 3. Grade and harvest happen at once (Perfect ×1.5 · Good ×1 · Off ×0.6 · Withered 0). Produce
    pops into stock. Seeds come back 1–2 per harvest.
 
-Real time is used only for automation: an **Auto-Planter** on a mastered crop grows it slowly
-in the background, also offline (up to 8 h).
+Real time is used only for automation: a **Rack** holds a mastered (★5) crop and grows it at
+its true grow time (2–15 min) in the background, also offline (up to 8 h), yielding like a
+Good harvest with all your upgrades.
 
 ### 5.2 Hydroponics levels
 
@@ -174,12 +176,11 @@ Pick from 4, or type the exponent at higher levels. Right → ×2 yield on that 
 
 | Upgrade | Effect | Price |
 |---|---|---|
-| **Tray** (6) | +1 tray per cycle | $25, ×1.6 |
 | **Grow Lamps** (5) | +1 produce per harvest | $60, ×1.8 |
 | **Rich Soil** (5) | Perfect harvests ×1.5 → up to ×2.5 | $80, ×1.9 |
 | **Seed Bank** (3) | 25/50/75% chance to refund the seed | $50, ×2 |
 | **Same Again** | refills every tray with last cycle's crops | $30 |
-| **Auto-Planter** (per ★5 crop) | grows that crop in the background | $150 |
+| **Rack** (6) | an automation slot for one ★5 crop (§5.1) | $80, ×2.2 |
 
 ## 6. Shipping and crates (Supply)
 
@@ -198,7 +199,8 @@ Pick from 4, or type the exponent at higher levels. Right → ×2 yield on that 
   Rigel (Bar gear) · Customs Office (Legendaries: Golden Jigger, Lucky Dice).
 - **Shipping levels:** new outposts, harder forms, bigger orders, **Rush** orders (5 min, Gold
   crate guaranteed if ★★).
-- **Shipping Upgrades (money):** Order Board (+1 order, $40 ×2), Crate Scanner (shows the best
+- **No shipping automation:** every crate needs a customs form you answer yourself.
+- **Shipping Upgrades (money):** Crate Scanner (shows the best
   item you could roll, $250), Lucky Seal (+1 rarity tier on ★★★ forms, 10% chance per tier,
   $300 ×2).
 
@@ -259,6 +261,26 @@ Targets (checked by `tests/balance-sim.mjs`):
 - the first crate within 5 min of beating boss 1
 - a boss every 12–20 min
 - Chapter 1 in about 2 h for a learner, 45 min for someone who already knows it
+- automation is ~15% of income when the first slot is filled, ~35–40% by the end of the chapter
+
+### 9.1 Slots and automation
+
+Since active play has no waiting, **how fast you play is the limit on active income**. Extra
+trays or order slots would only save clicks. So **slots only exist as automation capacity**:
+Tap Handles (Bar) and Racks (Hydroponics).
+
+1. **Only mastered things can be automated** (★5). Automation retires drills you've done to
+   death, so your active time stays on new concepts (Cook: a mastered skill becomes a tool).
+2. **Automated output is a fixed share of the current manual value** of that recipe or crop:
+   it inherits every multiplier, milestone and upgrade. It scales with the game automatically
+   instead of needing its own curve.
+3. **Automation never makes Force.** No stars, no XP, no crates. Force comes only from active
+   serves and harvests (stars), snacks, crates (which need a form you answer) and bosses. So
+   automation buys upgrades and stocks ingredients, but can't skip the maths.
+4. **Slot prices grow ×2.2**, so each slot is a real decision: which mastered recipe or crop
+   deserves it.
+5. **`tests/balance-sim.mjs` reports manual vs automated income per minute** and checks the
+   15% → 35–40% target above.
 
 ## 10. Cut from the current build
 
@@ -278,8 +300,8 @@ Targets (checked by `tests/balance-sim.mjs`):
 2. **Bosses:** template framework, mistake diagnosis, the 7 bosses' templates with tests,
    Commendations, hit juice.
 3. **Bar:** order board, mise en place, Upgrades panel, Signature milestones, new levels
-   (Rounds, layered shooters, tourists, shaken), Draft Tap.
-4. **Hydroponics:** grow cycles, new levels, Greenhouse upgrades, Auto-Planter.
+   (Rounds, layered shooters, tourists, shaken), Tap Handles.
+4. **Hydroponics:** grow cycles, new levels, Greenhouse upgrades, Racks.
 5. **Shipping and crates:** order board, order-of-magnitude and Fermi forms, crates, gear
    tables, pity, Locker.
 6. **New concepts:** Kitchen and snacks, Nutrient Lab (1.4), receipts and the Precision Scale
@@ -288,6 +310,5 @@ Targets (checked by `tests/balance-sim.mjs`):
 
 ## 12. Questions for the owner
 
-1. OK to wipe saves again at step 1?
-2. Is a ×1.15 Force Commendation per boss the right size of power spike?
-3. Anything in §10 you want to keep?
+1. Is a ×1.15 Force Commendation per boss the right size of power spike?
+2. Anything in §10 you want to keep?
