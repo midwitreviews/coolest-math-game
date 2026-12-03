@@ -1,0 +1,102 @@
+// Hydroponics (SPEC §4.4): enter minutes until harvest; trays auto-harvest at that time.
+import { h, mount, btn, bar } from '../ui/dom.js';
+import { G, now, markDirty, save, setProblem, difficulty } from '../game.js';
+import { viewTitle } from '../ui/layout.js';
+import { B } from '../balance.js';
+import { CROPS } from '../content/crops.js';
+import { itemDef } from '../content/items.js';
+import { ensureTrays, cropUnlocked, cropLockText, plant, problemTypeFor } from '../systems/hydro.js';
+import { generate } from '../problems/registry.js';
+import { parseNumber } from '../systems/grading.js';
+import { fmtTime } from '../format.js';
+import { masteryPanel } from '../ui/widgets.js';
+import { answerBox } from '../ui/problem.js';
+import { toast } from '../ui/modal.js';
+import { on } from '../events.js';
+import { maybeConcept } from '../ui/concept.js';
+import { openManualModal } from '../ui/boss.js';
+
+export const hydroView = {
+  render(root) {
+    const pending = {}; // tray idx → { crop, problem, shownAt }
+    const body = h('div');
+    root.append(viewTitle('hydro', '🌱 Hydroponics', h('span.small.dim', 'Service · unit-rate' + (G.state.unlocks.advancedCrops ? ', integrate-accel' : ''))), body);
+    function choose(i, crop) {
+      const type = problemTypeFor(crop);
+      const c = B.crops[crop];
+      const T = c.growMin * G.rng.float(1 - B.hydro.growJitter, 1 + B.hydro.growJitter);
+      const name = CROPS[crop].name;
+      const p = type === 'unit-rate'
+        ? generate(type, G.rng, difficulty('hydro'), { targetMin: T, crop: `${name} (tray ${i + 1})` })
+        : generate(type, G.rng, 2, { variant: 'grow', targetMin: T, crop: `${name} (tray ${i + 1})` });
+      pending[i] = { crop, problem: p, shownAt: now() };
+      setProblem(p); draw();
+    }
+    function doPlant(i, v) {
+      const pd = pending[i]; if (!pd) return;
+      const m = parseNumber(v);
+      if (!(m > 0) || m > 600) { toast('Enter a positive number of minutes (max 600).', 'bad'); return; }
+      if (plant(G.state, i, pd.crop, pd.problem, m, (now() - pd.shownAt) / 1000, now())) {
+        delete pending[i]; setProblem(null); markDirty('inv', 'side'); save(); draw();
+        maybeConcept('hydro');
+      } else toast('No seed!', 'bad');
+    }
+    function trayEl(t, i) {
+      const s = G.state;
+      if (t) {
+        const txt = h('span'), barWrap = h('div');
+        timers.push({ t, txt, barWrap });
+        return h('div.tray', h('b', `Tray ${i + 1}: ${itemDef(CROPS[t.crop].produce).icon} ${CROPS[t.crop].name}${t.auto ? ' (Hydro-Timer)' : ''}`),
+          h('div.small.dim', t.prompt),
+          h('div.small', `You entered ${+t.enteredMin.toFixed(3)} min. Auto-harvest in `, txt, '.'), barWrap);
+      }
+      const pd = pending[i];
+      if (pd) {
+        const ab = answerBox(pd.problem, v => doPlant(i, v), { label: 'Plant', placeholder: 'minutes' });
+        return h('div.tray', h('b', `Tray ${i + 1}: planting ${CROPS[pd.crop].name}`), h('div.prompt', pd.problem.prompt), ab,
+          h('div.row', btn('Cancel', () => { delete pending[i]; draw(); }, 'small'), btn('📚 Manual', () => openManualModal(pd.problem.type), 'small')));
+      }
+      const crops = Object.keys(B.crops).filter(c => (c !== 'mutant_starfruit' || (s.inv.seed_mutant_starfruit ?? 0) > 0) && (!B.crops[c].advanced || s.unlocks.advancedCrops));
+      return h('div.tray', h('b', `Tray ${i + 1}: empty`), h('div.row', crops.map(c => {
+        const ok = cropUnlocked(s, c), seeds = s.inv[CROPS[c].seed] ?? 0;
+        return btn(`${itemDef(CROPS[c].produce).icon} ${CROPS[c].name} (${seeds})`, () => choose(i, c), 'small', { disabled: !ok || !seeds, title: ok ? `~${B.crops[c].growMin} min` : cropLockText(s, c), 'data-crop': c });
+      })), h('div.small.dim', 'Seeds: Cargo Shop. Pick a seed to see its growth rate.'));
+    }
+    let timers = [], sig = '';
+    const signature = () => G.state.hydro.trays.map(t => t ? t.harvestAt : '-').join(',') + '|' + Object.keys(pending).join(',');
+    function updateTimers() {
+      for (const { t, txt, barWrap } of timers) {
+        const left = t.harvestAt - now();
+        txt.textContent = fmtTime(left);
+        mount(barWrap, bar(1 - left / (t.harvestAt - t.plantedAt), '', 'time'));
+      }
+    }
+    function draw() {
+      const s = G.state;
+      timers = [];
+      const trays = ensureTrays(s);
+      const lastHarv = s.hydro.lastResult;
+      mount(body,
+        h('div.panel', h('p.small.dim', `Yield by timing error: ≤2% ×1.5 (+15% bonus seed) · ≤10% ×1.0 · ≤25% ×0.6 · worse ×0.25 (withered). ${trays.length} trays${trays.length < B.hydro.trays + B.hydro.extraTrays ? ` (+${B.hydro.extraTrays} at level ${B.hydro.extraTraysLevel})` : ''}.`),
+          lastHarv ? h('div.result', lastHarv) : null,
+          h('div.grid2', trays.map(trayEl))),
+        masteryPanel(s.unlocks.advancedCrops ? ['unit-rate', 'integrate-accel'] : ['unit-rate'], 'hydro'));
+      sig = signature(); updateTimers();
+    }
+    const off = on(e => { if (e.kind === 'harvest') { G.state.hydro.lastResult = e.text; draw(); } });
+    draw();
+    return {
+      tick() { if (signature() !== sig) draw(); else updateTimers(); },
+      refresh() { if (!Object.keys(pending).length) draw(); },
+      destroy() { off(); },
+      autoplay() {
+        const s = G.state; const trays = ensureTrays(s);
+        const i = trays.findIndex(t => !t); if (i < 0) return false;
+        const crop = Object.keys(B.crops).find(c => cropUnlocked(s, c) && (s.inv[CROPS[c].seed] ?? 0) > 0);
+        if (!crop) return false;
+        choose(i, crop); doPlant(i, String(pending[i].problem.answer));
+        return !!s.hydro.trays[i];
+      },
+    };
+  },
+};

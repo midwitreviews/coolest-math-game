@@ -21,13 +21,13 @@ ends playable, tested, committed and pushed (see `CLAUDE.md`).
 - [x] `tests/smoke.mjs`
 
 ### M2: The rest of Chapter 1
-- [ ] Generators + tests: `unit-length`, `unit-rate`, `dimensional`, `fermi`, `sigfigs`
-- [ ] Snack Extruder + food items + permanent Mass (with cap)
-- [ ] Hydroponics (trays, real-time growth, harvest timer, yields, seeds, Mutant Starfruit rare)
-- [ ] Quartermaster's Guess + Fermi bank (at least 15 templates) + salvage crates and loot tables
-- [ ] Bosses 1.3c, 1.4, 1.5, 1.6 (+ precision damage bonus) and the Ch1 Cert (phases)
-- [ ] Concept checks (ch1 set), Golden Jigger rare, Study Coffee → Cheat Sheets
-- [ ] Manuals for all ch1 types; CASSIE lines expanded to at least 60
+- [x] Generators + tests: `unit-length`, `unit-rate`, `dimensional`, `fermi`, `sigfigs`
+- [x] Snack Extruder + food items + permanent Mass (with cap)
+- [x] Hydroponics (trays, real-time growth, harvest timer, yields, seeds, Mutant Starfruit rare)
+- [x] Quartermaster's Guess + Fermi bank (at least 15 templates) + salvage crates and loot tables
+- [x] Bosses 1.3c, 1.4, 1.5, 1.6 (+ precision damage bonus) and the Ch1 Cert (phases)
+- [x] Concept checks (ch1 set), Golden Jigger rare, Study Coffee → Cheat Sheets
+- [x] Manuals for all ch1 types; CASSIE lines expanded to at least 60
 
 ### M3: Chapter 2 + automation framework
 - [ ] Generators + tests: `vec-angle`, `vec-components`, `vec-add`, `dot-product`
@@ -56,6 +56,11 @@ ends playable, tested, committed and pushed (see `CLAUDE.md`).
 
 ## How to test the latest milestone
 
+**M2 (rest of Ch1):** Hydroponics: pick a seed, enter minutes, plant; debug "Fast-forward 30 min" harvests
+and shows the "While you were away" summary. Debug "Skip to" 1.3b unlocks the Snack Extruder (hold Space,
+Enter to serve, eat the snack from the inventory for permanent Mass). Skip to 1.5 for Quartermaster's
+Guess (salvage crates: open them from the inventory). Bosses 1.3c–1.6 and The Gala are on the Current Boss tab.
+
 **M1 (Bar + core):** serve the repo (`python3 -m http.server` → http://localhost:8000). Open the Bar, take
 a Nebula Sour order, hold Space (pour) / Shift (trickle), Enter for the next ingredient. Press ` (backtick)
 or add `?debug=1` for the debug panel: "Current answer" shows the right mL for the ingredient on screen.
@@ -64,6 +69,13 @@ Current Boss → answer 3 problems to beat 1.3a. `node --test tests/` and `node 
 ## Decisions
 
 _(One line per implementation decision, newest first.)_
+
+- Hydroponics badge = an empty tray (trays auto-harvest, so "crop ready" means "a tray is free to plant").
+- Hydroponics mastery is recorded at harvest (accuracy vs 25% tolerance); seconds = time from seeing the rate to planting.
+- Food quality is rounded to 10% so food stacks (`food_hotdog@0.8`); quality < 0.4 is scrapped. Gravmelon Tart (premium, +0.5 kg) needs a gravmelon.
+- Extruder speed: 4 cm/s plus 6 cm/s² while held; resets on each hold. Ruler 0–120 cm with a cm readout.
+- Fermi mastery accuracy = clamp(1 − |log₁₀ ratio|); the hourly limit is a rolling 60 minutes.
+- Concept-check job buff: +10% output = +10% chance of a bonus item (Extruder, crates) or +10% pay/yield.
 
 - `node --test tests/` resolves a directory as a module on Node 22, so `tests/index.js` imports every `*.test.mjs`.
 - Volume factors follow SPEC (29.5735 mL/fl oz etc.); tests allow 10 ppm vs exact NIST values (far below every tolerance).

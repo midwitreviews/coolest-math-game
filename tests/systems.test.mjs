@@ -181,3 +181,32 @@ test('equipment: equip swaps the previous item back to inventory', () => {
   assert.equal(s.equip.boots, 'mag_boots'); assert.equal(s.inv.work_boots, 1);
   assert.equal(equip(s, 'gin'), false);
 });
+test('every boss in order falls to correct answers at base Force within maxSolves per phase', () => {
+  const s = defaultState(0); const rng = new RNG(77);
+  let guard = 0;
+  for (const b of BOSSES) {
+    const phases = b.cert ? b.phases.length : 1;
+    let solves = 0;
+    while (currentBoss(s)?.id === b.id && guard++ < 1000) {
+      const p = bossProblem(s, rng);
+      const r = attemptBoss(s, p, p.grade === 'sigfig' ? p.answerStr : String(p.answer), rng, 0);
+      assert.ok(r.correct, `${b.id}: exact answer judged wrong (${p.type})`);
+      solves++;
+    }
+    assert.ok(solves <= B.boss.maxSolves * phases, `${b.id}: ${solves} solves`);
+  }
+  assert.equal(currentBoss(s), null);
+  for (const f of ['kitchen', 'quartermaster', 'turret', 'refinery', 'fabricator', 'courier', 'dropPods', 'advancedCrops', 'demoEnd']) assert.ok(s.unlocks[f], f);
+  assert.equal(s.inv.id_quartermaster, 1);
+});
+test('rounded answers just inside the boss tolerance still count', () => {
+  const rng = new RNG(8);
+  for (const b of BOSSES) for (const type of b.cert ? b.phases : b.types) {
+    for (let i = 0; i < 30; i++) {
+      const s = defaultState(0); s.boss.idx = BOSSES.indexOf(b);
+      const p = bossProblem(s, rng);
+      if (p.grade !== 'rel') continue;
+      assert.ok(gradeBoss(p, String(+p.answer.toPrecision(4))).correct, `${type}: 4 s.f. answer rejected`);
+    }
+  }
+});
