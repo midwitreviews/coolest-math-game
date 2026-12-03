@@ -351,6 +351,29 @@ Upgrades raise storage a little (more trays, a bigger till), never without limit
    as spaced review.
 3. **Later bosses re-use old concepts** inside their word problems (principle 4), so old skills keep
    paying off.
+### 9.2 Infinite sinks (the long grind)
+
+Each job has a stockpile that grows faster than its normal uses. A **sink** turns that surplus
+into permanent progress, with no cap, so there's always a reason to grow, serve or ship one
+more. Every sink follows the same rule (Pecorella: exponential cost against slower-growing
+benefit):
+
+- **cost** of level n = `base × 1.4ⁿ` (of the thing you burn)
+- **benefit** at level n = `A × ln(1 + n)`: always rising, ever slower. With A = 30%: level 1
+  +21%, level 5 +54%, level 10 +72%, level 20 +91%.
+- Each card shows the next level's cost and before → after, as every upgrade does.
+
+| Sink | You burn | You get | Why grind it |
+|---|---|---|---|
+| **Strains** (Greenhouse): *breed* a crop | that crop's produce (base 10) | **its grade**: drinks and snacks made with it pay more (A = 30%); shipping it raises the crate's rarity odds | produce now has three uses (serve, ship, breed), so you're never just stockpiling |
+| **Tempering** (Locker): *temper* a gear item | **Scrap**, from duplicate gear past ★5 and from dismantling gear you don't want | that item's Mass % (A = 15% of its base effect) | every crate is useful, even duplicates |
+| **Seniority** (every job): keep earning XP past Lv 10 | job XP | **Accel** per seniority rank (A = 0.02 m/s²) | maxed jobs still feed Force |
+
+Money already has two endless sinks (Glassware and House Recipe, §4.3).
+
+Produce now competes between three uses: the Bar needs it to serve, Shipping wants it for crates,
+and breeding Strains burns it. That keeps ingredients tight without any caps.
+
 ## 10. Cut from the current build
 
 - Arrival timers, shelf caps, Shelving, cargo hold, compost, the Cargo tab and its gear shop
@@ -371,9 +394,9 @@ Upgrades raise storage a little (more trays, a bigger till), never without limit
 3. **Bar:** seats with customer types and Dismiss, mise en place, Upgrades panel, Signature
    milestones, new levels (Rounds, layered shooters, tourists, shaken).
 4. **Hydroponics:** instant grading with real-time growth, new crops and levels, trays as the
-   offline cap, Greenhouse upgrades.
+   offline cap, Greenhouse upgrades, Strains.
 5. **Shipping and crates:** order board, order-of-magnitude and Fermi forms, crates, gear
-   tables, pity, Locker.
+   tables, pity, Locker, Tempering.
 6. **New concepts:** Kitchen and snacks, Nutrient Lab (1.4), receipts and the Precision Scale
    (1.6).
 7. **Sound and juice,** then a **balance pass** against §9.
