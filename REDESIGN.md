@@ -5,6 +5,9 @@ Status: **proposal, not built.** The owner gave broad latitude to redesign for f
 Logistics) and the **objective** (teach OpenStax University Physics chapter by chapter:
 minigames teach, bosses test). Once approved, this replaces `SPEC.md` for Chapter 1.
 
+Mockups of a few screens (a sketch, not a contract): `docs/mockups/` (open
+`mockup.html?s=bar|hydro|boss|ship|locker` or see the PNGs).
+
 ## 0. Principles
 
 Sources: Daniel Cook, *The Chemistry of Game Design* (2007); Anthony Pecorella, *The Math of
@@ -359,7 +362,9 @@ into permanent progress. Every sink uses the same 24 **grades**, the lowercase G
 > α β γ δ ε ζ η θ ι κ λ μ ν ξ ο π ρ σ τ υ φ χ ψ ω
 
 Shown next to the thing: "🍋 Lime **ε**", "Lead Apron **γ**", "Bar Seniority **β**".
-ω is the end, and it gets a gold badge.
+- **Colour:** a ROYGBIV gradient, α red → ω violet (hue 0° → 275° in 24 even steps), so you can
+  read a grade at a glance without knowing the letters. ω also gets a gold glow.
+- **Hover** (or long-press) shows the name: "ε · epsilon · grade 5 of 24 · +56% of max".
 
 **One curve for all three.** Grade n (α = 1 … ω = 24):
 
