@@ -10,22 +10,25 @@ minigames teach, bosses test). Once approved, this replaces `SPEC.md` for Chapte
 Sources: Daniel Cook, *The Chemistry of Game Design* (2007); Anthony Pecorella, *The Math of
 Idle Games* I–III (Kongregate, 2016); the OpenStax UP1 Chapter 1 problem sets.
 
-1. **Tight feedback.** Every action is graded within seconds. Nothing important waits in real
-   time. (Cook: skills are learned through fast action → feedback loops.)
-2. **A skill is fun once, then it's a tool.** Each concept is introduced, drilled, then *used*
+1. **Tight feedback.** Every answer is graded within seconds, even when its *result* (a crop)
+   takes real time. (Cook: skills are learned through fast action → feedback loops.)
+2. **Incremental, not idle.** The newest job is played actively. Older jobs drop to
+   **soft idle**: a few clicks between sessions, with **capped** offline earnings. Nothing
+   earns without limit while you're away (§9.1).
+3. **A skill is fun once, then it's a tool.** Each concept is introduced, drilled, then *used*
    by a boss word problem and by later systems. A concept that's never used again is cut.
-3. **Bosses are the next step up.** A boss problem combines this concept with an earlier one,
+4. **Bosses are the next step up.** A boss problem combines this concept with an earlier one,
    in an OpenStax-style word problem. It is never the drill again.
-4. **Levels add new things to do; money adds power.** Job levels give new recipes, crops and
-   twists. Money buys multipliers, efficiency and automation.
-5. **Every reward is usable the moment it arrives.** A new recipe arrives with a customer
+5. **Levels add new things to do; money adds power.** Job levels give new recipes, crops and
+   twists. Money buys multipliers, efficiency and more choice (seats, order slots, trays).
+6. **Every reward is usable the moment it arrives.** A new recipe arrives with a customer
    ordering it; every upgrade shows before → after numbers.
-6. **Exponential costs, milestone multipliers** (Pecorella). A purchase is never more than a
+7. **Exponential costs, milestone multipliers** (Pecorella). A purchase is never more than a
    few minutes away early on, and doubling milestones keep shifting what's worth doing.
-7. **Show the next two unlocks**, not the whole tree.
-8. **Let people who already know it skip ahead.** Every boss can be fought as soon as it
+8. **Show the next two unlocks**, not the whole tree.
+9. **Let people who already know it skip ahead.** Every boss can be fought as soon as it
    appears.
-9. **Juice is feedback.** Pops, shakes, sounds and reveals tell you what happened. Use them
+10. **Juice is feedback.** Pops, shakes, sounds and reveals tell you what happened. Use them
    for that, not as decoration.
 
 ## 1. The loop
@@ -61,7 +64,7 @@ always have to solve at least 2 problems.
 Every boss also gives a **Commendation**: a permanent **×1.15 Force** with a big banner. This is
 the power spike that makes beating a boss feel good, on top of what it unlocks.
 
-Re-use check (principle 2): prefixes → every pour, the Gala · density → layered shooters,
+Re-use check (principle 3): prefixes → every pour, the Gala · density → layered shooters,
 Supply Requisition, the Gala · length → Hydroponics in/h, Overgrown Lab · rates → Rounding
 Error, the Gala · dimensions → Nutrient Lab for the rest of the chapter · Fermi → every crate ·
 sig figs → every receipt, the Gala.
@@ -74,7 +77,7 @@ Tabs: **Boss**, **Bar**, **Hydroponics**, **Shipping** (after boss 1), **Locker*
 - **Upgrades live on the screen they affect.** Each job tab has an **Upgrades** panel. There is
   no separate shop.
 - **Removed:** Cargo (basics are bought inline, gear comes from crates), the Station Log
-  footer (already done), shelf caps, cargo hold, compost, seats, arrival timers.
+  footer (already done), shelf caps, cargo hold, compost, arrival timers.
 - **Locker:** paper doll, gear cards with rarity and stars, and a breakdown of how Force is
   computed.
 
@@ -82,8 +85,12 @@ Tabs: **Boss**, **Bar**, **Hydroponics**, **Shipping** (after boss 1), **Locker*
 
 ### 4.1 One drink, start to finish (aim: 15–30 s)
 
-1. **Order board:** 3 customers are always waiting. Serve any of them; a new one replaces the
-   one you served at once. Choosing matters because recipes pay differently (§4.3).
+1. **Seats:** every seat holds a customer, who waits as long as it takes. Each card shows the
+   order, the customer type (§4.2) and what serving them pays (money, and ★ progress if the
+   recipe isn't mastered). Serve **any one**; that seat refills at once.
+   **Dismissing** a customer refills the seat too, but **resets your streak**. Customers you
+   don't want pile up in the other seats, so you either serve them (cheap, keeps the streak)
+   or dismiss them (costs the streak). **More seats = more choice.**
 2. **Mise en place:** drag each ingredient from the shelf into the shaker. Look-alikes (lime
    juice vs lime cordial, which have different densities) make it a real check. A missing
    ingredient has a **Buy** button right there (basics only; produce comes from Hydroponics).
@@ -92,7 +99,9 @@ Tabs: **Boss**, **Bar**, **Hydroponics**, **Shipping** (after boss 1), **Locker*
 4. **Serve:** a sound and a coin pop. Pay = `price × quality × streak × multipliers`.
    **Streak:** +5% per good serve; only a pour below 70% quality breaks it.
 5. **Recipe stars:** each good serve fills that recipe's star bar. Stars give Accel. At ★5 the
-   recipe is **mastered**, and a mastered recipe can go on a Tap Handle (§4.3).
+   recipe is **mastered** (the Bar Manager will run it after the chapter, §9.1).
+
+The Bar is **fully active** in Chapter 1: nothing happens at the Bar while you're away.
 
 ### 4.2 Bar levels (complexity; each one is usable at once)
 
@@ -108,6 +117,19 @@ Tabs: **Boss**, **Bar**, **Hydroponics**, **Shipping** (after boss 1), **Locker*
 | 8 | Irish Coffee | 3 lines, 2 by mass |
 | 9 | **Shaken drinks:** shaking adds 20% meltwater; pour so the *finished* drink matches the card | a step that takes thought, using only Ch1 maths |
 | 10 | Starfruit Sling | everything at once |
+
+**Customer types** (what makes one seat worth more than another):
+
+| Type | From | Order | Worth |
+|---|---|---|---|
+| Crew | start | any unlocked recipe | base pay |
+| Intern | start | the simplest recipe | ×0.6 pay, an easy streak builder |
+| Table of 2–4 | Lv 3 | a Round | pays for the whole table |
+| Earth tourist | Lv 7 | recipe in US units | tips ×2 |
+| VIP | Lv 5 | the hardest twist you have (shooter, shaken) | ×3 pay, ×2 ★ progress |
+| Critic | boss 5 | wants a receipt with sig figs | ×2 pay if the receipt is right |
+
+The odds of each type are in `balance.js`; the **Doorman** upgrade raises the good ones.
 
 **Kitchen** (after boss 2) shares the Bar tab: an extruder for snacks ordered in in/ft/yd
 (Pretzel → Hotdog → Sandwich → Space Sub, by Bar level). Snacks give permanent Mass.
@@ -130,28 +152,40 @@ Repeatable upgrades cost ×1.5–×1.8 more each tier. Each card shows before �
 | **Juicer** | 1 lime or berry covers 2 drinks | $120 |
 | **Syrup Boiler** | 1 sugarcane covers 3 drinks | $200 |
 | **Precision Pourer** (3) | a Perfect pour (≤ 2% off) keeps its ingredient: 15/30/45% | $100, ×2 |
-| **Tap Handle** (6) | an automation slot: put a ★5 recipe on it and it serves itself every 60 s at 50% of that recipe's *current* pay, also offline (up to 8 h) | $100, ×2.2 |
+| **Bar Stool** (2 → 6 seats) | +1 seat: more customers to choose from | $30, ×2.2 |
+| **Doorman** (4) | VIPs, tourists and tables are 25% more likely each tier | $70, ×2 |
 
 **Signature milestones** (free): a recipe's 10th, 25th, 50th and 100th good serve doubles its
-price. Together with House Recipe, this keeps changing which customer on the board is worth
-the most.
+price. Together with House Recipe and customer types, this keeps changing which seat is worth
+serving.
 
 ## 5. Hydroponics (Service)
 
-### 5.1 One grow cycle, start to finish (aim: 20–40 s)
+### 5.1 Soft idle: plant, leave, harvest
 
-1. Plant seeds on your **bench of 3 trays** (fixed; it gives one cycle three different
-   problems). Each tray shows its crop's growth rate in odd units and the
+Hydroponics is what runs **between Bar sessions**: plant before you play the Bar, harvest
+after.
+
+1. Pick a seed for an empty tray. The tray shows the crop's growth rate in odd units and its
    harvest height ("0.35 mm/min, ready at 4.2 cm").
-2. Enter **minutes** for each tray, then press **Grow**. All trays grow **sped up in ~4 s**,
-   while a station clock spins through the minutes. Each plant stops at the time you entered,
-   right next to the harvest line: short, perfect, or overgrown.
-3. Grade and harvest happen at once (Perfect ×1.5 · Good ×1 · Off ×0.6 · Withered 0). Produce
-   pops into stock. Seeds come back 1–2 per harvest.
+2. Enter **minutes until harvest**. It's graded **right away** ("You said 12.4 min, it's
+   12.0 min: Good, ×1.0") and the precision sets the yield (Perfect ×1.5 · Good ×1 ·
+   Off ×0.6 · Withered 0). Feedback is instant; only the growing takes real time.
+3. The crop grows in **real time** (also offline) and then **waits, ripe**. A tray holds one
+   harvest, so the amount you can earn while away is capped by your number of trays.
+4. **Harvest** by click: produce pops into stock, and 1–2 seeds come back.
 
-Real time is used only for automation: a **Rack** holds a mastered (★5) crop and grows it at
-its true grow time (2–15 min) in the background, also offline (up to 8 h), yielding like a
-Good harvest with all your upgrades.
+**Crop choice is a timing choice:** short crops pay best per hour if you'll be back soon;
+long crops pay more per harvest and suit leaving overnight.
+
+| Crop | Grow time | Yield |
+|---|---|---|
+| Wheat | 2 min | 3 |
+| Lime | 5 min | 3 |
+| Berries | 15 min | 5 |
+| Sugarcane | 30 min | 6 |
+| Coffee | 1 h | 8 |
+| Starfruit | 3 h | 10 |
 
 ### 5.2 Hydroponics levels
 
@@ -168,7 +202,7 @@ Good harvest with all your upgrades.
 | 9 | **Mutations:** a Perfect two-phase harvest can give a rare seed |
 | 10 | Starfruit (+ Mutant Starfruit) |
 
-**Nutrient Lab** (after boss 3, teaches 1.4): before Grow, a tray can get a nutrient bag. Its
+**Nutrient Lab** (after boss 3, teaches 1.4): when planting, a tray can get a nutrient bag. Its
 label has a formula with a gap, e.g. `D = k · V · t` (D in g, V in L, t in days): *units of k?*
 Pick from 4, or type the exponent at higher levels. Right → ×2 yield on that tray.
 
@@ -176,18 +210,20 @@ Pick from 4, or type the exponent at higher levels. Right → ×2 yield on that 
 
 | Upgrade | Effect | Price |
 |---|---|---|
-| **Grow Lamps** (5) | +1 produce per harvest | $60, ×1.8 |
+| **Tray** (2 → 8) | +1 tray: more crops per visit, a bigger offline cap | $25, ×2 |
+| **Grow Lamps** (5) | crops grow 15% faster per tier | $60, ×1.8 |
 | **Rich Soil** (5) | Perfect harvests ×1.5 → up to ×2.5 | $80, ×1.9 |
 | **Seed Bank** (3) | 25/50/75% chance to refund the seed | $50, ×2 |
-| **Same Again** | refills every tray with last cycle's crops | $30 |
-| **Rack** (6) | an automation slot for one ★5 crop (§5.1) | $80, ×2.2 |
+| **Harvest All + Replant** | one button harvests every ripe tray and replants the same crops with your last timers | $40 |
 
 ## 6. Shipping and crates (Supply)
 
 - **Gear only comes from crates.** There is no gear shop.
-- **The order board** has 2 outpost orders for your surplus ("Kepler Mining wants 12 wheat +
-  4 lime"). Fill one → **customs form** (an estimate) → a crate: ★ Bronze, ★★ Silver, ★★★ Gold.
-  The next order appears at once.
+- **The order board** holds outpost orders for your surplus ("Kepler Mining wants 12 wheat +
+  4 lime"). Each order shows its outpost, so you know which gear table its crate rolls on.
+  Fill one → **customs form** (an estimate) → a crate: ★ Bronze, ★★ Silver, ★★★ Gold. The slot
+  refills at once. **Dismissing** an order empties its slot for 10 min. More order slots
+  (2 → 5, $40 ×2.2) = more choice of which gear table to chase.
 - **The forms grow with the chapter:** Shipping Lv 1–3 asks orders of magnitude (1.1: "about
   how many litres in the hydro tanks: 10², 10³ or 10⁴?"). After the Customs Office (boss 4),
   forms are full multi-factor Fermi estimates.
@@ -261,35 +297,61 @@ Targets (checked by `tests/balance-sim.mjs`):
 - the first crate within 5 min of beating boss 1
 - a boss every 12–20 min
 - Chapter 1 in about 2 h for a learner, 45 min for someone who already knows it
-- automation is ~15% of income when the first slot is filled, ~35–40% by the end of the chapter
+- Hydroponics: a check-in every 5–20 min of Bar play supplies what the Bar needs; overnight
+  trays cover about one Bar session
 
-### 9.1 Slots and automation
+### 9.1 Slots, soft idle and future chapters
 
-Since active play has no waiting, **how fast you play is the limit on active income**. Extra
-trays or order slots would only save clicks. So **slots only exist as automation capacity**:
-Tap Handles (Bar) and Racks (Hydroponics).
+Sources: Cook, *Loops and Arcs* (Lost Garden, 2012): loops are repeated and build mastery
+("wisdom"); arcs deliver a payload once and burn out. Pecorella, *Math of Idle Games* III:
+Egg, Inc. caps offline play at 2 h and designs progress so it doesn't depend on idle time.
 
-1. **Only mastered things can be automated** (★5). Automation retires drills you've done to
-   death, so your active time stays on new concepts (Cook: a mastered skill becomes a tool).
-2. **Automated output is a fixed share of the current manual value** of that recipe or crop:
-   it inherits every multiplier, milestone and upgrade. It scales with the game automatically
-   instead of needing its own curve.
-3. **Automation never makes Force.** No stars, no XP, no crates. Force comes only from active
-   serves and harvests (stars), snacks, crates (which need a form you answer) and bosses. So
-   automation buys upgrades and stocks ingredients, but can't skip the maths.
-4. **Slot prices grow ×2.2**, so each slot is a real decision: which mastered recipe or crop
-   deserves it.
-5. **`tests/balance-sim.mjs` reports manual vs automated income per minute** and checks the
-   15% → 35–40% target above.
+Here, **jobs are loops** (repeated practice) and **bosses and chapters are arcs** (a one-time
+payoff). Arcs burn out, so an old job has to keep being a loop that's worth something, even
+after its chapter's arc is over.
 
+**Slots give choice, not throughput.**
+- **Bar seats:** more customers to choose from; dismissing costs your streak (§4.1).
+- **Order slots:** more outposts to choose from; dismissing locks the slot for 10 min (§6).
+- **Trays** are the exception: Hydroponics is the soft-idle job, so trays are capacity (how much
+  grows per visit) and also the offline cap.
+
+**Three modes for a job:**
+
+| Mode | When | What you do | Offline |
+|---|---|---|---|
+| **Active** | the current chapter's main job (Ch1: the Bar) | every serve is a graded problem; this is where stars, XP and Accel come from | nothing |
+| **Soft idle** | Hydroponics from the start; an older job after its chapter | a short check-in: collect, replant or restock, answer a few problems | yes, capped by storage |
+| **Event** | old jobs, now and then | a short active burst on old concepts (a *Rush Night*) for a big payout | — |
+
+**Offline is capped by storage, never by a clock.** A tray holds one harvest; later, the Bar
+till holds a fixed amount of takings. When storage is full, earning stops until you collect.
+Upgrades raise storage a little (more trays, a bigger till), never without limit.
+
+**Graduation: the Bar after Chapter 1.** Beating the Gala hires a **Bar Manager**:
+- Staff serve your **mastered (★5) recipes** into the **till**, at about 30% of what active play
+  earns per minute. The till holds 2 h of takings (Till upgrades: 3 h, 4 h).
+- Active play stays better: ×3 pay, and it's the only way to earn stars, XP and Accel.
+  Staff never earn Force or crates.
+- Staff income is a share of what that recipe earns you actively right now, so it keeps every
+  upgrade and milestone and scales without its own curve.
+
+**Keeping old jobs relevant in later chapters:**
+1. **Their outputs are inputs.** New chapters' systems consume drinks, produce and snacks
+   (e.g. crew rations for Chapter 2's mining shifts), so old jobs keep running in soft idle.
+2. **Rush Nights:** every so often an old job asks for an active burst (e.g. 8 VIP orders in a
+   row) using its old concepts, for a big reward in the *new* chapter's currency. This doubles
+   as spaced review.
+3. **Later bosses re-use old concepts** inside their word problems (principle 4), so old skills keep
+   paying off.
 ## 10. Cut from the current build
 
-- Seats, arrival timers, Turn away, shelf caps, Shelving, cargo hold, compost, the Cargo tab
-  and its gear shop
+- Arrival timers, shelf caps, Shelving, cargo hold, compost, the Cargo tab and its gear shop
+  (seats stay, as choice; Turn away becomes Dismiss, which costs the streak)
 - Imports and rare recipes as their own systems (rare seeds from crates remain)
-- Hidden mastery (now visible as stars → automation)
+- Hidden mastery (now visible as stars; ★5 recipes are what the Bar Manager runs later)
 - Concept checks (replaced by the guided intro problem)
-- Offline simulation beyond automation income
+- Offline simulation beyond Hydroponics trays (capped by tray count)
 - The Station Log footer (done)
 - **All Chapter 2–3 code**, tabs, items and generators (still in git history). The SPEC's
   "same generator feeds job and boss" rule.
@@ -299,14 +361,16 @@ Tap Handles (Bar) and Racks (Hydroponics).
 1. **Cleanup:** delete Chapter 2–3 code and the cut systems; new save version (wipe).
 2. **Bosses:** template framework, mistake diagnosis, the 7 bosses' templates with tests,
    Commendations, hit juice.
-3. **Bar:** order board, mise en place, Upgrades panel, Signature milestones, new levels
-   (Rounds, layered shooters, tourists, shaken), Tap Handles.
-4. **Hydroponics:** grow cycles, new levels, Greenhouse upgrades, Racks.
+3. **Bar:** seats with customer types and Dismiss, mise en place, Upgrades panel, Signature
+   milestones, new levels (Rounds, layered shooters, tourists, shaken).
+4. **Hydroponics:** instant grading with real-time growth, new crops and levels, trays as the
+   offline cap, Greenhouse upgrades.
 5. **Shipping and crates:** order board, order-of-magnitude and Fermi forms, crates, gear
    tables, pity, Locker.
 6. **New concepts:** Kitchen and snacks, Nutrient Lab (1.4), receipts and the Precision Scale
    (1.6).
 7. **Sound and juice,** then a **balance pass** against §9.
+8. (After Chapter 1, with Chapter 2) the Bar Manager, the till and Rush Nights.
 
 ## 12. Questions for the owner
 
