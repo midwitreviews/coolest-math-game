@@ -366,23 +366,20 @@ layers deal with it.
 - Unmastered recipes, new twists (Rounds, shooters, shaken, receipts) and new crops still ask the
   maths. So the problems you see are always the ones you're still learning.
 
-**2. Lenses: every later chapter retrofits an old job with its new concept.**
-Old jobs become a practice ground for new physics, so their *maths* changes even though the
-station doesn't. Rule: **every chapter adds at least one lens to an older job.** Drafts (not
-built; they belong with their chapters):
+**2. Lenses: now and then, a later chapter adds a fitting mechanic to an old job.**
+Only when the new concept is a natural fit for the old job's theme. Most chapters won't add one:
+each job should keep its own identity, and if every minigame asked every chapter's questions,
+they'd all feel the same. A few good candidates (built with their chapters, not now):
 
-| Chapter | Lens on an old job |
-|---|---|
-| 2 Vectors | **Bar delivery drone:** fly drinks to tables at a heading and range (components) |
-| 3 Motion in 1D | **Hydroponics growth spurts:** growth rate that ramps up, so integrate to find the time (as DESIGN.md already planned for 3.6) |
-| 5–6 Newton, friction | **Bar slide:** slide a glass down the counter to a far seat; pick the push speed from μ |
-| 7–8 Energy | **Grow lamps on the power grid:** watts and joules per harvest |
-| 10 Rotation | **Blender and centrifuge juicer:** rpm and angular deceleration |
-| 14 Fluids | **Keg pressure and irrigation:** flow rate and Bernoulli at the taps and trays |
-| 16–17 Waves, sound | **Bar Gig:** tune the house band; a well-tuned band multiplies tips |
+| Chapter | Lens | Why it fits |
+|---|---|---|
+| 3 Motion in 1D | **Hydroponics growth spurts:** the growth rate ramps up, so you integrate to find the time (DESIGN.md already planned this for 3.6) | crops already have a growth rate |
+| 14 Fluids | **Keg pressure and irrigation:** flow rates and Bernoulli at the Bar taps and the trays | taps and pipes are already there |
+| 16–17 Waves, sound | **Bar Gig:** tune the house band; a well-tuned band raises tips | a bar with a stage |
 
-A lens adds a new kind of order or crop with better pay, so the old job is worth playing
-actively again, for a while, with new maths.
+A lens is **optional and pays into the current chapter**: e.g. irrigated trays grow a crop the
+Chapter 14 job needs, or a Bar Gig night pays in that chapter's currency. That's the reason to go
+back and solve a few themed problems; the old job doesn't become mandatory again.
 
 **3. Progress that isn't maths:**
 - **Grades α → ω** (§9.3) keep old jobs' surplus useful for the whole game.
