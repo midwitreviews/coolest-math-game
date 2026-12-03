@@ -19,7 +19,7 @@ def('mining_laser', { name: 'Mining Laser', icon: '🔫', type: 'gear', slot: 't
 def('welding_visor', { name: 'Welding Visor', icon: '🥽', type: 'gear', slot: 'head', mass: 2, bonus: { turretWindow: B.turret.visorWindowMult - 1 }, desc: 'Turret hit window +10%', sell: 40 });
 def('eva_suit', { name: 'EVA Suit', icon: '👨‍🚀', type: 'gear', slot: 'suit', mass: 15, bonus: { oreYield: 0.10 }, desc: 'Ore yield +10%', sell: 80 });
 def('jetpack', { name: 'Jetpack', icon: '🚀', type: 'gear', slot: 'back', mass: 10, accel: 1.0, bonus: { podPay: 0.10 }, desc: 'Pod pay +10%', sell: 120 });
-def('chefs_apron', { name: "Chef's Apron", icon: '🥄', type: 'gear', slot: 'suit', mass: 1, bonus: { foodMass: 0.20 }, desc: 'Food Mass +20%', sell: 30 });
+def('chefs_apron', { name: "Chef's Apron", icon: '🥄', type: 'gear', slot: 'suit', mass: 1, bonus: { kitchenPay: 0.20 }, desc: 'Snack Extruder pay +20%', sell: 30 });
 def('golden_jigger', { name: 'Golden Jigger', icon: '🏆', type: 'gear', slot: 'trinket', rare: true, bonus: { ch1Tol: B.bar.goldenJiggerTolMult - 1, pourIngot: 1 }, desc: '+25% tolerance in all ch1 minigames; perfect Refinery pours +1 ingot', sell: 500 });
 def('comet_heart', { name: 'Comet Heart', icon: '☄️', type: 'gear', slot: 'trinket', mass: 40, rare: true, sell: 800 });
 def('health_plaque', { name: 'Health Code Plaque', icon: '📜', type: 'gear', slot: 'trinket', bonus: { forceMult: 0.10 }, desc: 'Force ×1.10', sell: 0 });
@@ -32,15 +32,9 @@ def('engine_mk1', { name: 'Pod Engine Mk I', icon: '🔧', type: 'engine', sell:
 def('engine_mk2', { name: 'Pod Engine Mk II', icon: '⚙️', type: 'engine', desc: 'v = 60 m/s, a = 6 m/s²; Ice Ring access', sell: 120 });
 def('engine_mk3', { name: 'Pod Engine Mk III', icon: '🛠️', type: 'engine', desc: 'v = 150 m/s, a = 15 m/s²; Deep Field access', sell: 300 });
 
-// Bar ingredients and produce
-def('water', { name: 'Water', icon: '💧', type: 'ingredient', free: true });
-def('gin', { name: 'Gin', icon: '🍸', type: 'ingredient' });
-def('rum', { name: 'Rum', icon: '🥃', type: 'ingredient' });
-def('soda', { name: 'Soda', icon: '🥤', type: 'ingredient' });
-def('syrup', { name: 'Syrup', icon: '🍯', type: 'ingredient' });
-def('synthmeat', { name: 'Synthmeat', icon: '🥩', type: 'ingredient' });
+// Produce (sold at the Cargo Shop)
 def('lime', { name: 'Lime', icon: '🍋', type: 'produce' });
-def('wheat', { name: 'Wheat', icon: '🌾', type: 'produce', desc: 'Auto-converted to dough by the Snack Extruder' });
+def('wheat', { name: 'Wheat', icon: '🌾', type: 'produce' });
 def('berries', { name: 'Berries', icon: '🍓', type: 'produce' });
 def('coffee_beans', { name: 'Coffee Beans', icon: '☕', type: 'produce' });
 def('starfruit', { name: 'Starfruit', icon: '⭐', type: 'produce' });
@@ -51,16 +45,9 @@ def('gravmelon', { name: 'Gravmelon', icon: '🍈', type: 'produce' });
 for (const [c, name] of [['lime', 'Lime'], ['wheat', 'Wheat'], ['berries', 'Berry'], ['coffee', 'Coffee'], ['starfruit', 'Starfruit'], ['mutant_starfruit', 'Mutant Starfruit'], ['gravmelon', 'Gravmelon']])
   def('seed_' + c, { name: `${name} Seed`, icon: '🌱', type: 'seed', crop: c, rare: c === 'mutant_starfruit' });
 
-// Drinks (buffs in balance)
-def('drink_station_water', { name: 'Station Water', icon: '🥛', type: 'drink' });
-def('drink_nebula_sour', { name: 'Nebula Sour', icon: '🍹', type: 'drink' });
-def('drink_plasma_punch', { name: 'Plasma Punch', icon: '🍷', type: 'drink' });
-def('drink_engineers_grog', { name: "Engineer's Grog", icon: '🍺', type: 'drink' });
-def('drink_starfruit_fizz', { name: 'Starfruit Fizz', icon: '🥂', type: 'drink' });
-def('drink_mutant_fizz', { name: 'Mutant Starfruit Fizz', icon: '🍾', type: 'drink', rare: true });
 def('cheat_sheet', { name: 'Cheat Sheet', icon: '📝', type: 'consumable', desc: 'Use on a boss to reveal the worked steps one at a time' });
 
-// Food (quality-suffixed ids: food_hotdog@0.8)
+// Snacks: served to Kitchen customers; used for names and icons only (never in the inventory).
 def('food_hotdog', { name: 'Hotdog', icon: '🌭', type: 'food', snack: 'hotdog' });
 def('food_pretzel', { name: 'Pretzel', icon: '🥨', type: 'food', snack: 'pretzel' });
 def('food_sandwich', { name: 'Sandwich', icon: '🥪', type: 'food', snack: 'sandwich' });
@@ -77,8 +64,8 @@ for (const [id, name, icon] of [['iron_ingot', 'Iron Ingot', '🧱'], ['copper_w
   def(id, { name, icon, type: 'material' });
 
 // Automation modules
-def('mod_auto_dispenser', { name: 'Auto-Dispenser', icon: '🍶', type: 'module', desc: 'Makes and sells your cheapest unlocked drink' });
-def('mod_auto_extruder', { name: 'Auto-Extruder', icon: '🏭', type: 'module', desc: 'Extrudes snacks from wheat (and synthmeat)' });
+def('mod_auto_dispenser', { name: 'Auto-Dispenser', icon: '🍶', type: 'module', desc: 'Serves Bar customers on its own' });
+def('mod_auto_extruder', { name: 'Auto-Extruder', icon: '🏭', type: 'module', desc: 'Serves Snack Extruder customers on its own' });
 def('mod_hydro_timer', { name: 'Hydro-Timer', icon: '⏲️', type: 'module', desc: 'Harvests trays at 90% accuracy and replants the same seed' });
 def('mod_targeting', { name: 'Targeting Computer', icon: '🎯', type: 'module', desc: 'Mines the selected asteroid field' });
 def('mod_autopilot', { name: 'Autopilot', icon: '🛰️', type: 'module', desc: 'Runs burn-flip-brake deliveries' });

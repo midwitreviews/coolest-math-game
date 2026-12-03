@@ -14,7 +14,7 @@ import { plant } from '../src/systems/hydro.js';
 import { queueRefine } from '../src/systems/factory.js';
 import { install, ensureSlots, clearJam } from '../src/systems/automation.js';
 import { sellValue, recordSale, priceMult } from '../src/systems/economy.js';
-import { applyDrink } from '../src/systems/buffs.js';
+import { tierWeights, recordServed, tierUnlocked, makeOrder } from '../src/systems/bar.js';
 import { equip, add } from '../src/systems/inventory.js';
 import { initHooks } from '../src/systems/hooks.js';
 import { BOSSES } from '../src/content/bosses.js';
@@ -26,15 +26,14 @@ test('base stats: 62 kg × 1 m/s² = 62 N', () => {
   const st = computeStats(s, 0);
   assert.equal(st.mass, 62); assert.equal(st.accel, 1); assert.equal(st.force, 62);
 });
-test('stats: mastery ranks, drink buff, food cap, force multipliers', () => {
+test('stats: mastery ranks, legacy food cap, force multipliers', () => {
   const s = defaultState(0);
   s.mastery.a = { window: [], peak: 3 }; s.mastery.b = { window: [], peak: 2 };
   s.permMass.food = 50; s.permMass.exotic = 10;
-  s.buffs.drink = { item: 'drink_nebula_sour', accel: 0.05, expiresAt: 1e9 };
   s.equip.trinket1 = 'health_plaque'; s.equip.boots = 'work_boots';
   const st = computeStats(s, 0);
   assert.equal(st.mass, 60 + 2 + 2 + 20 + 10);
-  assert.ok(Math.abs(st.accel - 1.2 * 1.05 * 1.05) < 1e-12);
+  assert.ok(Math.abs(st.accel - 1.2 * 1.05) < 1e-12);
   assert.ok(Math.abs(st.force - st.mass * st.accel * 1.1) < 1e-9);
   assert.ok(deltaForce(s, 'oxygen_tank', null, 0) > 0);
 });
@@ -120,7 +119,7 @@ test('grading: parsing, sig figs, angles, boss tolerance', () => {
   assert.equal(gradeMinigame(p, '101').perfect, true);
 });
 test('save/load round-trip, export/import, migrations', () => {
-  const s = defaultState(123); s.money = 999; s.inv.gin = 7; s.mastery.x = { window: [{ acc: 1, sec: 2 }], peak: 1 };
+  const s = defaultState(123); s.money = 999; s.inv.lime = 7; s.mastery.x = { window: [{ acc: 1, sec: 2 }], peak: 1 };
   const t = deserialize(serialize(s));
   assert.deepEqual(t, s);
   assert.deepEqual(importSave(exportSave(s)), s);
@@ -128,6 +127,13 @@ test('save/load round-trip, export/import, migrations', () => {
   const m = migrate(old);
   assert.equal(m.version, VERSION); assert.ok(m.fab.queues);
   assert.throws(() => migrate({ version: VERSION - 100 }));
+  // v1 → v2: removed bar ingredients, drinks and food are refunded in $
+  const v1 = { ...defaultState(5), version: 1, money: 10, inv: { gin: 2, drink_nebula_sour: 1, 'food_hotdog@0.5': 2, lime: 3 }, buffs: { drink: { accel: 0.1 }, concept: {} } };
+  delete v1.bar;
+  const m2 = migrate(v1);
+  assert.equal(m2.money, 10 + 2 * B.legacySell.gin + B.legacySell.drink_nebula_sour + 2 * 0.5 * B.legacySell.food_hotdog);
+  assert.deepEqual(m2.inv, { lime: 3 });
+  assert.equal(m2.buffs.drink, null); assert.deepEqual(m2.bar.served, []);
 });
 test('offline catch-up: hydroponics, refinery, automation, capped at 8 h', () => {
   const s = defaultState(0); const rng = new RNG(1);
@@ -136,14 +142,16 @@ test('offline catch-up: hydroponics, refinery, automation, capped at 8 h', () =>
   plant(s, 0, 'lime', { answer: 3, type: 'unit-rate' }, 3, 10, 0);
   queueRefine(s, 'iron', 1, 0, 0);
   s.equip.id = 'id_technician'; ensureSlots(s);
-  s.inv.mod_auto_extruder = 1; s.inv.wheat = 1000;
+  s.inv.mod_auto_extruder = 1;
   install(s, 'mod_auto_extruder', 0, 0);
+  const money0 = s.money;
   const sum = catchUp(s, rng, 20 * B.time.HOUR);
   assert.ok(sum.items.lime >= 3, 'lime harvested');
   assert.equal(sum.items.iron_ingot, 1);
-  const made = 1000 - s.inv.wheat;
+  // each serve pays one snack's price × autoQuality (Kitchen levels up along the way, so bound it)
+  const served = (s.money - money0) / B.automation.autoQuality;
   const expect = B.modules.mod_auto_extruder.baseRate * 0.6 * 8 * 60;
-  assert.ok(Math.abs(made - expect) <= 2, `made ${made} expected ${expect}`);
+  assert.ok(served >= (expect - 2) * B.snacks.pretzel.price && served <= (expect + 2) * B.snacks.sub.price, `served ${served}`);
   assert.equal(sum.capped, B.loop.offlineCapMs);
 });
 test('automation jams after the interval and clears with payout', () => {
@@ -167,19 +175,33 @@ test('dynamic sell prices drop 2%/unit with a 50% floor and recover 1%/min', () 
   assert.equal(priceMult(s, 'gold_leaf', 0), 0.5);
   assert.ok(Math.abs(priceMult(s, 'gold_leaf', 10 * B.time.MIN) - 0.6) < 1e-9);
 });
-test('drink buffs: stronger replaces weaker, weaker refused, same refreshes', () => {
-  const s = defaultState(0);
-  assert.ok(applyDrink(s, 'drink_plasma_punch', 0).ok);
-  assert.equal(applyDrink(s, 'drink_nebula_sour', 1).ok, false);
-  assert.ok(applyDrink(s, 'drink_plasma_punch', 100).ok);
-  assert.equal(s.buffs.drink.expiresAt, 100 + B.drinkBuffs.drink_plasma_punch.ms);
-  assert.ok(applyDrink(s, 'drink_engineers_grog', 200).ok);
+test('bar orders: tiers unlock by level/boss; harder tiers take over as easier ones are served', () => {
+  const s = defaultState(0); const rng = new RNG(9);
+  let w = tierWeights(s);
+  assert.equal(w[0], 1); assert.equal(w[1], B.bar.weights.minWeight); assert.ok(w.slice(2).every(x => x === 0));
+  for (let i = 0; i < 40; i++) recordServed(s, 1, 1);
+  for (let i = 0; i < 40; i++) recordServed(s, 0, 1);
+  w = tierWeights(s);
+  assert.equal(w[1], 1); assert.ok(w[0] <= B.bar.weights.fadeFloor + 1e-12);
+  recordServed(s, 0, B.bar.goodQuality - 0.01); // poor drinks don't count
+  assert.equal(s.bar.served[0], 40);
+  s.jobs.bar.xp = 1e9; // max level, but tiers with a boss flag stay locked without it
+  assert.ok(!tierUnlocked(s, 3)); s.unlocks.barTier2 = true; assert.ok(tierUnlocked(s, 6));
+  for (let i = 0; i < 200; i++) {
+    const o = makeOrder(s, rng);
+    const t = B.bar.tiers[o.tier];
+    assert.ok(o.ings.length >= t.ings[0] && o.ings.length <= t.ings[1]);
+    const dense = o.ings.filter(x => x.p.type === 'density').length;
+    assert.ok(dense >= Math.min(o.ings.length, t.dense[0]) && dense <= t.dense[1]);
+    for (const x of o.ings) assert.ok(x.p.answer > 0 && x.p.answer < B.bar.gaugeMaxML, `${x.name}: ${x.p.answer} mL`);
+    assert.equal(new Set(o.ings.map(x => x.name)).size, o.ings.length);
+  }
 });
 test('equipment: equip swaps the previous item back to inventory', () => {
   const s = defaultState(0); add(s, 'work_boots', 1); add(s, 'mag_boots', 1);
   assert.ok(equip(s, 'work_boots')); assert.ok(equip(s, 'mag_boots'));
   assert.equal(s.equip.boots, 'mag_boots'); assert.equal(s.inv.work_boots, 1);
-  assert.equal(equip(s, 'gin'), false);
+  assert.equal(equip(s, 'lime'), false);
 });
 test('every boss in order falls to correct answers at base Force within maxSolves per phase', () => {
   const s = defaultState(0); const rng = new RNG(77);

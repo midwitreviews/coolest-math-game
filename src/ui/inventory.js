@@ -4,7 +4,7 @@ import { G, now, markDirty, save } from '../game.js';
 import { itemDef, SLOTS, slotAccepts } from '../content/items.js';
 import { equip, unequip, remove } from '../systems/inventory.js';
 import { computeStats, deltaForce } from '../systems/stats.js';
-import { useItem, useAction, foodMassOf } from '../systems/use.js';
+import { useItem, useAction } from '../systems/use.js';
 import { sellPrice, recordSale } from '../systems/economy.js';
 import { addMoney } from '../systems/inventory.js';
 import { fmtSI, fmtNum, fmtMoney } from '../format.js';
@@ -13,7 +13,7 @@ import { B } from '../balance.js';
 
 let selected = null;
 const SLOT_LABEL = { head: 'head', suit: 'suit', gloves: 'gloves', boots: 'boots', back: 'back', tool: 'tool', id: 'ID', trinket1: 'trinket', trinket2: 'trinket' };
-const TYPE_ORDER = ['gear', 'module', 'engine', 'consumable', 'drink', 'food', 'crate', 'blueprint', 'ingredient', 'produce', 'seed', 'ore', 'material'];
+const TYPE_ORDER = ['gear', 'module', 'engine', 'consumable', 'crate', 'blueprint', 'produce', 'seed', 'ore', 'material'];
 
 export function itemTip(id) {
   const d = itemDef(id), s = G.state;
@@ -25,8 +25,6 @@ export function itemTip(id) {
     const df = deltaForce(s, id, null, now());
     if (df !== null) lines.push(h('div', { cls: df >= 0 ? 'good' : 'bad' }, `ΔForce if equipped: ${df >= 0 ? '+' : ''}${fmtSI(df, 'N')}`));
   }
-  if (B.drinkBuffs[d.baseId ?? id]) { const b = B.drinkBuffs[d.baseId ?? id]; lines.push(h('div', `Drink: +${b.accel * 100}% Accel for ${b.ms / 60000} min`)); }
-  if (d.type === 'food') lines.push(h('div', `Eat: +${foodMassOf(s, id).toFixed(3)} kg permanent Mass`));
   if (d.sell > 0) lines.push(h('div.dim.small', `Sells for ${fmtMoney(sellPrice(s, id, now()))} each`));
   return lines;
 }
@@ -77,10 +75,9 @@ export function renderInventory() {
       d.sell > 0 && G.tab === 'shop' ? btn(`Sell 1 (${fmtMoney(sellPrice(s, selected, now()))})`, () => doAct(() => sellItem(selected, 1)), 'small') : null,
       d.sell > 0 && G.tab !== 'shop' ? h('span.small.dim', 'Sell at Cargo') : null);
   }
-  const foodCap = B.stats.foodMassCap;
   mount(root,
     h('div.panel', h('h3', 'Equipment'), doll,
-      h('div.small.dim', `Gear: +${fmtNum(st.gearMass, 4)} kg, +${fmtNum(st.gearAccel, 3)} m/s² · Food Mass ${s.permMass.food.toFixed(2)} / ${foodCap} kg${s.permMass.exotic ? ` · Exotic +${s.permMass.exotic} kg` : ''}`)),
+      h('div.small.dim', `Gear: +${fmtNum(st.gearMass, 4)} kg, +${fmtNum(st.gearAccel, 3)} m/s² ${s.permMass.food ? ` · Food +${s.permMass.food.toFixed(2)} kg` : ''}${s.permMass.exotic ? ` · Exotic +${s.permMass.exotic} kg` : ''}`)),
     h('div.panel', h('h3', `Inventory (${ids.length})`), actions, grid));
 }
 export function sellItem(id, n) {

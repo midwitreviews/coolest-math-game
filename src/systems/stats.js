@@ -2,7 +2,6 @@
 import { B } from '../balance.js';
 import { itemDef } from '../content/items.js';
 import { totalRanks } from './mastery.js';
-import { drinkBuff } from './buffs.js';
 
 export function gearBonus(state, key) {
   let s = 0;
@@ -24,10 +23,9 @@ export function computeStats(state, now = Date.now(), equipOverride = null) {
   }
   const mass = B.stats.baseMass + gearMass + Math.min(state.permMass.food, B.stats.foodMassCap) + state.permMass.exotic;
   const ranks = totalRanks(state);
-  const drink = drinkBuff(state, now)?.accel ?? 0;
-  const accel = (B.stats.baseAccel + gearAccel) * (1 + B.stats.accelPerMasteryRank * ranks) * (1 + drink);
+  const accel = (B.stats.baseAccel + gearAccel) * (1 + B.stats.accelPerMasteryRank * ranks);
   const mult = mults.reduce((p, m) => p * m, 1);
-  return { mass, accel, mult, force: mass * accel * mult, gearMass, gearAccel, ranks, drink };
+  return { mass, accel, mult, force: mass * accel * mult, gearMass, gearAccel, ranks };
 }
 // ΔForce if `itemId` were equipped (in its natural slot, or `slot`).
 export function deltaForce(state, itemId, slot, now = Date.now()) {

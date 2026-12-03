@@ -25,7 +25,7 @@ export const B = {
     baseMass: 60,              // kg
     baseAccel: 1.0,            // m/s²
     accelPerMasteryRank: 0.01, // +1% Accel per mastery rank
-    foodMassCap: 20,           // kg, permanent food Mass cap in the demo
+    foodMassCap: 20,           // kg, cap on legacy food Mass (snacks were edible before save v2)
     exoticMassEach: 5,         // kg per absorbed exotic matter (separate from food cap)
   },
 
@@ -90,12 +90,29 @@ export const B = {
     tol: 0.15,
     tipQuality: 0.9,
     tipFrac: 0.25,             // tip = price × this
-    yieldQuality: 0.7,
-    xpPerDrink: 12,            // × quality × (1 + 0.5 × (difficulty − 1))
+    goodQuality: 0.7,          // a drink this good counts as "served well" for order weighting
     goldenJiggerChance: 1 / 400, // per perfect drink
+    cheatSheetTipChance: 0.08, // per perfect drink: the customer tips a Cheat Sheet
     rubberGlovesTolMult: 1.05,
     goldenJiggerTolMult: 1.25, // all ch1 minigames
-    tier2Level: 5,             // recipes at/above this need the 1.3b boss
+    // Order complexity tiers. Orders arrive at random; see `weights`.
+    // ings: [min, max] ingredients; dense: [min, max] of them given by mass (density);
+    // diff: generator difficulty (unit pool: 1 mL/cL/L, 2 + fl oz, 3 + cup/tbsp/tsp);
+    // boss: unlock flag also needed; price: $ for a quality-1 drink.
+    tiers: [
+      { level: 1, ings: [1, 1], dense: [0, 0], diff: 1, price: 4, xp: 6 },
+      { level: 1, ings: [2, 2], dense: [0, 0], diff: 1, price: 8, xp: 10 },
+      { level: 3, ings: [2, 3], dense: [1, 1], diff: 1, price: 13, xp: 14 },
+      { level: 5, ings: [3, 3], dense: [1, 1], diff: 2, price: 20, xp: 20, boss: 'barTier2' },
+      { level: 8, ings: [3, 4], dense: [1, 1], diff: 2, price: 26, xp: 25, boss: 'barTier2' },
+      { level: 12, ings: [3, 4], dense: [1, 2], diff: 3, price: 34, xp: 32, boss: 'barTier2' },
+      { level: 15, ings: [4, 4], dense: [2, 2], diff: 3, price: 45, xp: 40, boss: 'barTier2' },
+    ],
+    // Order weighting: a tier's weight ramps from minWeight to 1 as you serve good drinks of the
+    // tier below (rampServes), and fades toward fadeFloor as you serve the tier above (fadeServes).
+    weights: { minWeight: 0.15, rampServes: 6, fadeServes: 15, fadeFloor: 0.1 },
+    liquidML: [15, 120],       // target mL range for a liquid ingredient
+    denseML: [8, 40],          // target mL range for an ingredient given by mass
   },
 
   // ---- Snack Extruder (SPEC §4.2) ---------------------------------------------
@@ -104,9 +121,9 @@ export const B = {
     startSpeed: 4,             // cm/s when the hold starts
     accel: 6,                  // cm/s² while held
     rulerMaxCm: 120,
-    yieldQuality: 0.4,         // below this the snack is scrap
-    xpPerSnack: 12,
-    qualityStep: 0.1,          // food quality is rounded to this for stacking
+    xpPerSnack: 12,            // × accuracy × (1 + 0.5 × (difficulty − 1))
+    tipQuality: 0.9,
+    tipFrac: 0.25,
   },
 
   // ---- Quartermaster (SPEC §4.3) ----------------------------------------------
@@ -237,18 +254,12 @@ B.bossHP = {
 
 // Item prices: buy (shop) and base sell value.
 B.prices = {
-  water: { sell: 0 },
-  gin: { buy: 4, sell: 1 }, rum: { buy: 5, sell: 1 }, soda: { buy: 2, sell: 0.5 },
-  syrup: { buy: 3, sell: 1 }, synthmeat: { buy: 4, sell: 1 },
-  lime: { sell: 2 }, wheat: { sell: 2 }, berries: { sell: 3 }, coffee_beans: { sell: 4 },
-  starfruit: { sell: 6 }, mutant_starfruit: { sell: 60 }, gravmelon: { sell: 45 },
+  lime: { sell: 3 }, wheat: { sell: 3 }, berries: { sell: 5 }, coffee_beans: { sell: 8 },
+  starfruit: { sell: 12 }, mutant_starfruit: { sell: 60 }, gravmelon: { sell: 45 },
   seed_lime: { buy: 3, sell: 1 }, seed_wheat: { buy: 3, sell: 1 }, seed_berries: { buy: 6, sell: 2 },
   seed_coffee: { buy: 10, sell: 3 }, seed_starfruit: { buy: 16, sell: 5 },
   seed_mutant_starfruit: { sell: 40 }, seed_gravmelon: { buy: 40, sell: 10 },
-  drink_station_water: { sell: 2 }, drink_nebula_sour: { sell: 18 }, drink_plasma_punch: { sell: 26 },
-  drink_engineers_grog: { sell: 36 }, drink_starfruit_fizz: { sell: 48 },
-  drink_mutant_fizz: { sell: 150 }, cheat_sheet: { sell: 10 },
-  // Drink order price (§ for a quality-1 drink)
+  cheat_sheet: { sell: 10 },
   rubber_gloves: { buy: 60, sell: 20 }, work_boots: { buy: 120, sell: 40 }, oxygen_tank: { buy: 90, sell: 30 },
   salvage_crate: { sell: 15 },
   iron_ore: { sell: 2 }, copper_ore: { sell: 3 }, silicate: { sell: 2 }, ice: { sell: 3 },
@@ -256,30 +267,15 @@ B.prices = {
   iron_ingot: { sell: 8 }, copper_wire: { sell: 6 }, glass: { sell: 8 }, coolant: { sell: 7 },
   gold_leaf: { sell: 30 },
   plating: { sell: 18 }, circuit: { sell: 25 }, fuel_cell: { sell: 25 },
-  food_hotdog: { sell: 6 }, food_pretzel: { sell: 4 }, food_sandwich: { sell: 9 },
-  food_sub: { sell: 14 }, food_gravmelon_tart: { sell: 40 },
 };
 
-// Drink order prices.
-B.drinkPrice = {
-  station_water: 3, nebula_sour: 14, plasma_punch: 22, study_coffee: 10,
-  engineers_grog: 32, starfruit_fizz: 42, mutant_fizz: 120,
-};
-
-// Drink buffs: Accel bonus and duration.
-B.drinkBuffs = {
-  drink_nebula_sour: { accel: 0.05, ms: 15 * MIN },
-  drink_plasma_punch: { accel: 0.08, ms: 20 * MIN },
-  drink_engineers_grog: { accel: 0.10, ms: 30 * MIN },
-  drink_starfruit_fizz: { accel: 0.12, ms: 30 * MIN },
-  drink_mutant_fizz: { accel: 0.15, ms: 2 * HOUR },
-};
-
-// Bar ingredient pour ranges (target mL) by ingredient.
-B.barIngredients = {
-  water: [60, 240], gin: [30, 60], rum: [30, 60], lime: [15, 45], syrup: [8, 25],
-  soda: [60, 180], berries: [20, 50], coffee_beans: [10, 25], starfruit: [30, 90],
-  mutant_starfruit: [30, 90],
+// Save v1 → v2: items that no longer exist (bar ingredients, drinks, food) are refunded at
+// these values ($ each, × quality for food).
+B.legacySell = {
+  water: 0, gin: 1, rum: 1, soda: 0.5, syrup: 1, synthmeat: 1,
+  drink_station_water: 2, drink_nebula_sour: 18, drink_plasma_punch: 26, drink_engineers_grog: 36,
+  drink_starfruit_fizz: 48, drink_mutant_fizz: 150,
+  food_hotdog: 6, food_pretzel: 4, food_sandwich: 9, food_sub: 14, food_gravmelon_tart: 40,
 };
 
 // Crops (SPEC §4.4). growMin: real minutes; yield: produce per harvest at ×1.0.
@@ -293,13 +289,14 @@ B.crops = {
   gravmelon: { level: 1, growMin: 12, yield: 1, xp: 80, advanced: true },
 };
 
-// Snacks (SPEC §4.2): length range (cm), permanent Mass per quality-1 snack.
+// Snacks (SPEC §4.2): length range (cm), Kitchen level needed, $ for a perfect snack.
+// Orders arrive at random from the unlocked snacks. The Gravmelon Tart needs the 3.6 boss.
 B.snacks = {
-  hotdog: { cm: [15, 40], mass: 0.10, meat: true, price: 6 },
-  pretzel: { cm: [20, 45], mass: 0.05, meat: false, price: 4 },
-  sandwich: { cm: [20, 80], mass: 0.15, meat: true, price: 9 },
-  sub: { cm: [40, 100], mass: 0.25, meat: true, price: 14 },
-  gravmelon_tart: { cm: [10, 30], mass: 0.5, meat: false, price: 40, needs: 'gravmelon' },
+  pretzel: { cm: [20, 45], level: 1, price: 5 },
+  hotdog: { cm: [15, 40], level: 1, price: 7 },
+  sandwich: { cm: [20, 80], level: 4, price: 10 },
+  sub: { cm: [40, 100], level: 8, price: 15 },
+  gravmelon_tart: { cm: [10, 30], level: 1, price: 40, unlock: 'advancedCrops' },
 };
 
 // Refinery recipes (SPEC §4.5).
@@ -373,8 +370,8 @@ B.fabRecipes = {
 
 // Cargo Shop stock: tier 1 at start, tier 2 after boss 1.5.
 B.shop = {
-  tier1: ['gin', 'soda', 'syrup', 'synthmeat', 'seed_lime', 'seed_wheat', 'seed_berries', 'rubber_gloves', 'work_boots', 'oxygen_tank'],
-  tier2: ['rum', 'seed_coffee', 'seed_starfruit', 'salvage_crate_buy'],
+  tier1: ['seed_lime', 'seed_wheat', 'seed_berries', 'rubber_gloves', 'work_boots', 'oxygen_tank'],
+  tier2: ['seed_coffee', 'seed_starfruit', 'salvage_crate_buy'],
   crateBuyPrice: 120,
   gravmelonSeedAfter: 'b3.6',
 };
@@ -382,6 +379,6 @@ B.shop = {
 // Starting state.
 B.start = {
   spacebucks: 40,
-  inv: { gin: 3, syrup: 3, soda: 2, lime: 3, seed_lime: 3, seed_wheat: 2, wheat: 2, synthmeat: 2 },
+  inv: { seed_lime: 3, seed_wheat: 2 },
   equip: { suit: 'grey_jumpsuit', id: 'id_assistant' },
 };

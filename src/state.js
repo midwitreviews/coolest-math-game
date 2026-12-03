@@ -2,7 +2,7 @@
 import { B } from './balance.js';
 
 export const SAVE_KEY = 'forceStation.save';
-export const VERSION = 1;
+export const VERSION = 2;
 export const JOBS = ['bar', 'kitchen', 'quartermaster', 'hydro', 'refinery', 'turret', 'courier'];
 
 export function defaultState(now = Date.now()) {
@@ -22,6 +22,7 @@ export function defaultState(now = Date.now()) {
     unlocks: {},
     blueprints: {},
     market: {},
+    bar: { served: [] },
     hydro: { trays: [] },
     fermi: { guesses: [] },
     refinery: { queue: [] },
@@ -41,7 +42,19 @@ export function defaultState(now = Date.now()) {
 
 // Migration functions: MIGRATIONS[n] upgrades a version-n save to n+1.
 export const MIGRATIONS = {
-  // 1: s => { ...; s.version = 2; return s; },
+  // v2 (owner feedback 2026-12): Bar/Kitchen serve customers directly. Bar ingredients, drinks and
+  // food no longer exist: refund them in $, drop the timed drink buff, reset in-progress orders.
+  1: s => {
+    for (const id of Object.keys(s.inv ?? {})) {
+      const [base, q] = id.split('@');
+      if (B.legacySell[base] === undefined) continue;
+      s.money = (s.money ?? 0) + B.legacySell[base] * (q === undefined ? 1 : Number(q)) * s.inv[id];
+      delete s.inv[id];
+    }
+    if (s.buffs) s.buffs.drink = null;
+    s.bar = { served: [] };
+    s.version = 2; return s;
+  },
 };
 
 export function migrate(s) {

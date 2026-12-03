@@ -1,13 +1,11 @@
-// Bar minigame (SPEC §4.1): orders in mixed units, hold-to-pour into an mL gauge.
-import { h, mount, btn, bar } from '../ui/dom.js';
-import { G, now, markDirty, save, setProblem, difficulty } from '../game.js';
+// Bar minigame (SPEC §4.1): random orders in mixed units, hold-to-pour into an mL gauge.
+// Drinks are served to the customer (paid in $), never stored in the inventory.
+import { h, mount, btn } from '../ui/dom.js';
+import { G, now, markDirty, save, setProblem, pending, clearPending } from '../game.js';
 import { viewTitle } from '../ui/layout.js';
 import { B } from '../balance.js';
-import { DRINKS, DENSE, ING_NAME } from '../content/drinks.js';
-import { itemDef } from '../content/items.js';
-import { drinkUnlocked, drinkLockText, drinkIngredients } from '../systems/bar.js';
-import { hasAll, removeAll, add, addMoney } from '../systems/inventory.js';
-import { generate } from '../problems/registry.js';
+import { makeOrder, ingText, recordServed, tierWeights, tierUnlocked, tierLockText } from '../systems/bar.js';
+import { add, addMoney } from '../systems/inventory.js';
 import { gradeMinigame } from '../systems/grading.js';
 import { recordSolve } from '../systems/mastery.js';
 import { addXp } from '../systems/jobs.js';
@@ -22,75 +20,54 @@ import { openManualModal } from '../ui/boss.js';
 
 export function barTolMult(s) { return (1 + gearBonus(s, 'barTol')) * ch1TolMult(s); }
 
-function makeOrder(d) {
-  const diff = difficulty('bar');
-  return d.ings.map(ing => {
-    const [lo, hi] = B.barIngredients[ing];
-    const target = G.rng.float(lo, hi);
-    let p;
-    if (DENSE[ing] && diff >= 1) {
-      const rhoUnit = diff === 1 ? 'g/mL' : diff === 2 ? G.rng.pick(['g/mL', 'g/cm³']) : G.rng.pick(['g/cm³', 'kg/m³']);
-      p = generate('density', G.rng, diff, { mode: 'm2v', substance: DENSE[ing], rhoUnit, massUnit: 'g', volUnit: 'mL', targetVolML: target });
-      p.display = `${p.params.mass} g ${ING_NAME[ing]} (ρ = ${p.params.rho} ${p.params.rhoUnit})`;
-    } else {
-      p = generate('unit-volume', G.rng, diff, { targetML: target });
-      p.display = `${p.params.value} ${p.params.from} ${ING_NAME[ing]}`;
-    }
-    p.tol = B.bar.tol;
-    return { ing, p, poured: 0, secs: 0, grade: null };
-  });
-}
-
 export const barView = {
   render(root) {
-    let mode = 'menu', drink = null, order = null, cur = 0, startedAt = 0, holding = null, lastT = 0, raf = 0, result = null;
+    // The order (and pour progress) lives in the save until served, so a reload can't reroll it.
+    let order = null, result = null, holding = null, lastT = 0, raf = 0;
     const body = h('div');
     root.append(viewTitle('bar', '🍸 Bar', h('span.small.dim', 'Service · unit-volume, density')), body);
 
-    function startOrder(d) {
-      const s = G.state;
-      if (!removeAll(s, drinkIngredients(d))) return;
-      drink = d; order = makeOrder(d); cur = 0; mode = 'pour'; startedAt = now(); result = null;
-      setProblem(order[0].p); markDirty('inv'); draw();
+    function load() {
+      order = pending('bar', () => ({ ...makeOrder(G.state, G.rng), cur: 0, startedAt: now() }));
+      setProblem(order.ings[order.cur]?.p ?? null);
     }
     function nextIngredient() {
-      const it = order[cur];
-      it.secs = (now() - startedAt) / 1000;
+      const it = order.ings[order.cur];
+      it.secs = (now() - order.startedAt) / 1000;
       it.grade = gradeMinigame(it.p, String(it.poured), barTolMult(G.state));
       recordSolve(G.state, it.p.type, it.grade.accuracy, it.secs, now());
-      cur++; startedAt = now();
-      if (cur >= order.length) finish(); else { setProblem(order[cur].p); draw(); }
+      order.cur++; order.startedAt = now();
+      if (order.cur >= order.ings.length) finish();
+      else { setProblem(order.ings[order.cur].p); save(); draw(); }
     }
     function finish() {
-      const s = G.state;
-      const quality = order.reduce((a, o) => a + o.grade.accuracy, 0) / order.length;
-      const perfect = order.every(o => o.grade.perfect);
+      const s = G.state, t = B.bar.tiers[order.tier];
+      const quality = order.ings.reduce((a, o) => a + o.grade.accuracy, 0) / order.ings.length;
+      const perfect = order.ings.every(o => o.grade.perfect);
       const mm = manualMult(s, 'unit-volume');
       const boost = 1 + conceptBuff(s, 'bar', now());
-      const pay = B.drinkPrice[drink.id] * quality * mm.reward * boost;
-      const tip = quality >= B.bar.tipQuality ? B.drinkPrice[drink.id] * B.bar.tipFrac * mm.reward * boost : 0;
+      const pay = t.price * quality * mm.reward * boost;
+      const tip = quality >= B.bar.tipQuality ? t.price * B.bar.tipFrac * mm.reward * boost : 0;
       addMoney(s, pay + tip);
-      let gotItem = null;
-      if (quality >= B.bar.yieldQuality) { add(s, drink.item, 1); gotItem = drink.item; }
-      const diff = difficulty('bar');
-      addXp(s, 'bar', Math.round(B.bar.xpPerDrink * quality * (1 + 0.5 * (diff - 1)) * mm.xp));
+      addXp(s, 'bar', Math.round(t.xp * quality * mm.xp));
+      recordServed(s, order.tier, quality);
       s.stats.drinks = (s.stats.drinks ?? 0) + 1;
-      let jigger = false;
+      let jigger = false, sheet = false;
       if (perfect && G.rng.chance(B.bar.goldenJiggerChance)) { add(s, 'golden_jigger', 1); jigger = true; }
-      result = { quality, perfect, pay, tip, gotItem, jigger, order };
-      if (drink.id === 'study_coffee' && gotItem) emit('drop', 'Study Coffee brewed: +1 📝 Cheat Sheet.');
-      mode = 'result'; setProblem(null);
+      if (perfect && G.rng.chance(B.bar.cheatSheetTipChance)) { add(s, 'cheat_sheet', 1); sheet = true; emit('drop', `${order.customer[0].toUpperCase() + order.customer.slice(1)} tipped you a 📝 Cheat Sheet.`); }
+      result = { quality, perfect, pay, tip, jigger, sheet, order };
+      clearPending('bar'); order = null; setProblem(null);
       markDirty('inv', 'stats', 'side'); save(); draw();
       maybeConcept('bar');
     }
     // --- pouring ---
     function startHold(kind) {
-      if (mode !== 'pour' || holding) return;
+      if (!order || holding) return;
       holding = kind; lastT = performance.now();
       const loop = t => {
         if (!holding) return;
         const rate = holding === 'pour' ? B.bar.pourRate : B.bar.trickleRate;
-        const it = order[cur];
+        const it = order.ings[order.cur];
         it.poured = Math.min(B.bar.gaugeMaxML, it.poured + rate * (t - lastT) / 1000);
         lastT = t; updateGauge();
         raf = requestAnimationFrame(loop);
@@ -100,8 +77,8 @@ export const barView = {
     function stopHold() { holding = null; cancelAnimationFrame(raf); updateHoldBtns(); }
     let gaugeFill, readout, pourBtn, trickleBtn;
     function updateGauge() {
-      if (!gaugeFill) return;
-      const it = order[cur];
+      if (!gaugeFill || !order) return;
+      const it = order.ings[order.cur];
       gaugeFill.style.height = (it.poured / B.bar.gaugeMaxML * 100) + '%';
       readout.textContent = `${it.poured.toFixed(1)} mL`;
     }
@@ -113,12 +90,14 @@ export const barView = {
       b.addEventListener('contextmenu', e => e.preventDefault());
       return b;
     }
+    const typing = e => ['INPUT', 'TEXTAREA'].includes(e.target.tagName) || e.target.isContentEditable;
     const onKeyDown = e => {
-      if (mode !== 'pour' || e.target.tagName === 'INPUT' || document.querySelector('.modal-back')) return;
+      if (typing(e) || document.querySelector('.modal-back')) return;
+      if (!order) { if (e.key === 'Enter' && result) { e.preventDefault(); nextOrder(); } return; }
       if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) startHold('pour'); }
       else if (e.key === 'Shift') { e.preventDefault(); if (!e.repeat) startHold('trickle'); }
       else if (e.key === 'Enter') { e.preventDefault(); stopHold(); nextIngredient(); }
-      else if (e.key === 'Backspace') { e.preventDefault(); order[cur].poured = 0; updateGauge(); }
+      else if (e.key === 'Backspace') { e.preventDefault(); order.ings[order.cur].poured = 0; updateGauge(); }
     };
     const onKeyUp = e => { if (e.code === 'Space' || e.key === 'Shift') stopHold(); };
     window.addEventListener('keydown', onKeyDown);
@@ -133,68 +112,56 @@ export const barView = {
       gaugeFill = h('div.fill');
       return h('div.gauge', gaugeFill, ticks);
     }
-    function menu() {
-      const s = G.state;
-      const rows = DRINKS.map(d => {
-        const unlocked = drinkUnlocked(s, d);
-        const req = drinkIngredients(d);
-        const ok = unlocked && hasAll(s, req);
-        const buff = B.drinkBuffs[d.item];
-        return h('tr', { cls: unlocked ? '' : 'faint' },
-          h('td', `${itemDef(d.item).icon} ${d.name}`),
-          h('td.small', unlocked ? Object.keys(req).map(i => { const n = itemDef(i).free ? '∞' : (s.inv[i] ?? 0); return h('span', { cls: (itemDef(i).free || n > 0) ? '' : 'bad' }, `${itemDef(i).icon}${n} `); }) : drinkLockText(s, d)),
-          h('td.small', fmtMoney(B.drinkPrice[d.id])),
-          h('td.small.dim', buff ? `+${buff.accel * 100}% Accel ${buff.ms / 60000}m` : d.id === 'study_coffee' ? '→ Cheat Sheet' : '—'),
-          h('td', btn('Take order', () => startOrder(d), 'small primary', { disabled: !ok, 'data-drink': d.id })));
-      });
-      return [h('div.panel', h('h3', 'Orders'), h('p.small.dim', 'Ingredients are used up when you take the order. Spirits, soda and syrup: Cargo Shop. Juices and beans: Hydroponics.'),
-        h('table.t', h('tr', h('th', 'Drink'), h('th', 'Needs (have)'), h('th', 'Price'), h('th', 'Effect'), h('th', '')), rows)),
-        masteryPanel(['unit-volume', 'density'], 'bar')];
-    }
+    function nextOrder() { result = null; load(); draw(); }
     function pourScreen() {
-      const it = order[cur];
+      const it = order.ings[order.cur];
       readout = h('div.readout');
       pourBtn = holdBtn(`POUR ${B.bar.pourRate} mL/s`, 'pour'); trickleBtn = holdBtn(`TRICKLE ${B.bar.trickleRate} mL/s`, 'trickle');
-      const card = h('div.order-card', h('b', `Order: ${drink.name}`),
-        order.map((o, i) => h('div.ing' + (i === cur ? '.cur' : i < cur ? '.done' : ''), `${i === cur ? '▶ ' : i < cur ? '✓ ' : '· '}${o.p.display}`,
-          i < cur ? h('span.small', ` — poured ${o.poured.toFixed(1)} mL (${pct(o.grade.accuracy)})`) : null)));
-      const el = h('div.panel', h('div.row', { style: { alignItems: 'flex-start', gap: '20px' } },
+      const card = h('div.order-card', h('div.small.dim', `Order from ${order.customer}:`), h('b', order.name),
+        order.ings.map((o, i) => h('div.ing' + (i === order.cur ? '.cur' : i < order.cur ? '.done' : ''), `${i === order.cur ? '▶ ' : i < order.cur ? '✓ ' : '· '}${ingText(o)}`,
+          i < order.cur ? h('span.small', ` — poured ${o.poured.toFixed(1)} mL (${pct(o.grade.accuracy)})`) : null)));
+      return h('div.panel', h('div.row', { style: { alignItems: 'flex-start', gap: '20px' } },
         gauge(),
         h('div.col', { style: { flex: '1', minWidth: '240px' } }, card,
-          h('div.small.dim', `Pour ingredient ${cur + 1} of ${order.length}: ${it.p.display}. The gauge reads mL.`),
+          h('div.small.dim', `Ingredient ${order.cur + 1} of ${order.ings.length}: ${ingText(it)}. The gauge reads mL.`),
           readout,
           h('div.row', pourBtn, trickleBtn),
-          h('div.row', btn(cur === order.length - 1 ? 'Serve (Enter)' : 'Next ingredient (Enter)', () => { stopHold(); nextIngredient(); }, 'good'),
+          h('div.row', btn(order.cur === order.ings.length - 1 ? 'Serve (Enter)' : 'Next ingredient (Enter)', () => { stopHold(); nextIngredient(); }, 'good'),
             btn('Empty (⌫)', () => { it.poured = 0; updateGauge(); }, 'small'),
             btn('📚 Manual', () => openManualModal(it.p.type), 'small')),
           h('div.small.dim', h('span.kbd', 'Space'), ' pour · ', h('span.kbd', 'Shift'), ' trickle · ', h('span.kbd', 'Enter'), ' next'))));
-      return el;
     }
     function resultScreen() {
-      const r = result;
-      return h('div.panel', h('h3', `${drink.name}: quality ${pct(r.quality)}${r.perfect ? ' — PERFECT!' : ''}`),
-        h('table.t', h('tr', h('th', 'Ingredient'), h('th', 'Target'), h('th', 'Poured'), h('th', 'Correct'), h('th', 'Accuracy')),
-          r.order.map(o => h('tr', h('td', ING_NAME[o.ing]), h('td', o.p.display), h('td', `${o.poured.toFixed(1)} mL`), h('td', `${fmtNum(o.p.answer, 4)} mL`),
-            h('td', { cls: o.grade.perfect ? 'good' : o.grade.accuracy < 0.5 ? 'bad' : '' }, pct(o.grade.accuracy) + (o.grade.perfect ? ' ★' : ''))))),
-        h('p', `Paid ${fmtMoney(r.pay)}${r.tip ? ` + tip ${fmtMoney(r.tip)}` : ''}.`, r.gotItem ? ` +1 ${itemDef(r.gotItem).icon} ${itemDef(r.gotItem).name}.` : ` (Quality below ${pct(B.bar.yieldQuality)}: no drink to keep.)`,
+      const r = result, o = r.order;
+      return h('div.panel', h('h3', `${o.name} for ${o.customer}: quality ${pct(r.quality)}${r.perfect ? ' — PERFECT!' : ''}`),
+        h('table.t', h('tr', h('th', 'Ingredient'), h('th', 'Poured'), h('th', 'Correct'), h('th', 'Accuracy')),
+          o.ings.map(x => h('tr', h('td', ingText(x)), h('td', `${x.poured.toFixed(1)} mL`), h('td', `${fmtNum(x.p.answer, 4)} mL`),
+            h('td', { cls: x.grade.perfect ? 'good' : x.grade.accuracy < 0.5 ? 'bad' : '' }, pct(x.grade.accuracy) + (x.grade.perfect ? ' ★' : ''))))),
+        h('p', `Paid ${fmtMoney(r.pay)}${r.tip ? ` + tip ${fmtMoney(r.tip)}` : ''}.`, r.sheet ? ' They also left you a 📝 Cheat Sheet.' : '',
           r.jigger ? h('b.rare', ' GOLDEN JIGGER!') : null),
-        h('details', h('summary.small', 'Worked solutions'), r.order.map(o => h('div', h('div.small.dim', o.p.prompt), h('ol.steps', o.p.steps.map(x => h('li', x)))))),
-        h('div.row', btn('Same again', () => { if (hasAll(G.state, drinkIngredients(drink))) startOrder(drink); else { mode = 'menu'; draw(); } }, 'primary', { disabled: !hasAll(G.state, drinkIngredients(drink)) }),
-          btn('Back to orders', () => { mode = 'menu'; draw(); })));
+        h('details', h('summary.small', 'Worked solutions'), o.ings.map(x => h('div', h('div.small.dim', x.p.prompt), h('ol.steps', x.p.steps.map(st => h('li', st)))))),
+        h('div.row', btn('Next customer (Enter)', nextOrder, 'primary')));
+    }
+    function ordersInfo() {
+      const s = G.state, ws = tierWeights(s), tot = ws.reduce((a, b) => a + b, 0);
+      return h('details.panel', h('summary', h('b', 'Order mix')),
+        h('p.small.dim', 'Customers order at random. As you serve a kind of order well, harder orders come in more often.'),
+        h('table.t', h('tr', h('th', 'Tier'), h('th', 'Ingredients'), h('th', 'Pays'), h('th', 'Chance')),
+          B.bar.tiers.map((t, i) => h('tr', { cls: tierUnlocked(s, i) ? '' : 'faint' }, h('td', String(i + 1)),
+            h('td.small', `${t.ings[0] === t.ings[1] ? t.ings[0] : t.ings.join('–')}${t.dense[1] ? `, ${t.dense[0] === t.dense[1] ? t.dense[0] : t.dense.join('–')} by mass` : ''}`),
+            h('td.small', fmtMoney(t.price)), h('td.small', tierUnlocked(s, i) ? pct(ws[i] / tot) : tierLockText(s, i))))));
     }
     function draw() {
       gaugeFill = null;
-      if (mode === 'menu') mount(body, menu());
-      else if (mode === 'pour') { mount(body, pourScreen()); updateGauge(); }
-      else mount(body, resultScreen(), masteryPanel(['unit-volume', 'density'], 'bar'));
+      if (order) { mount(body, pourScreen(), ordersInfo(), masteryPanel(['unit-volume', 'density'], 'bar')); updateGauge(); }
+      else mount(body, resultScreen(), ordersInfo(), masteryPanel(['unit-volume', 'density'], 'bar'));
     }
-    draw();
+    load(); draw();
     return {
-      destroy() { stopHold(); window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); },
-      refresh() { if (mode === 'menu') draw(); },
+      destroy() { stopHold(); window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); save(); },
       autoplay() {
-        if (mode !== 'pour') { const d = DRINKS.find(x => drinkUnlocked(G.state, x) && hasAll(G.state, drinkIngredients(x))); if (!d) return false; startOrder(d); }
-        while (mode === 'pour') { order[cur].poured = order[cur].p.answer; nextIngredient(); }
+        if (!order) nextOrder();
+        while (order) { order.ings[order.cur].poured = order.ings[order.cur].p.answer; nextIngredient(); }
         return result;
       },
     };
