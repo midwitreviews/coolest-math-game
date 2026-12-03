@@ -6,19 +6,19 @@ ends playable, tested, committed and pushed (see `CLAUDE.md`).
 ## Milestones
 
 ### M1: Shell, core systems, and the Bar (first feel test)
-- [ ] `index.html`, `css/style.css` with the SS13-style layout (SPEC §9): stat bar, department-grouped sidebar, centre panel, right column (paper doll + inventory), Station Log ticker
-- [ ] `balance.js`, `rng.js`, `format.js` (SI prefixes), `events.js`
-- [ ] State, versioned save/load, autosave, export/import/reset, offline catch-up skeleton
-- [ ] Problem-type framework + registry + test harness; `unit-volume` and `density` generators with tests
-- [ ] Stats (Mass/Accel/Force), buffs, job XP/levels, mastery tracking and display
-- [ ] Inventory, equipment drag-and-drop (plus click-to-equip), ΔForce on hover
-- [ ] Cargo Shop (buy/sell, dynamic sell prices)
-- [ ] **Bar minigame**, fully playable: orders, hold-to-pour, grading, §/tips, drink items + buffs, recipe unlocks by level
-- [ ] Boss system (HP-as-solves, rerolls, maxSolves floor, phases, Study button) + bosses 1.3a and 1.3b
-- [ ] Training Manual pages for `unit-volume` and `density`
-- [ ] CASSIE: tutorial popups + event quips (at least 20 lines to start)
-- [ ] Debug panel (SPEC §10.4)
-- [ ] `tests/smoke.mjs`
+- [x] `index.html`, `css/style.css` with the SS13-style layout (SPEC §9): stat bar, department-grouped sidebar, centre panel, right column (paper doll + inventory), Station Log ticker
+- [x] `balance.js`, `rng.js`, `format.js` (SI prefixes), `events.js`
+- [x] State, versioned save/load, autosave, export/import/reset, offline catch-up skeleton
+- [x] Problem-type framework + registry + test harness; `unit-volume` and `density` generators with tests
+- [x] Stats (Mass/Accel/Force), buffs, job XP/levels, mastery tracking and display
+- [x] Inventory, equipment drag-and-drop (plus click-to-equip), ΔForce on hover
+- [x] Cargo Shop (buy/sell, dynamic sell prices)
+- [x] **Bar minigame**, fully playable: orders, hold-to-pour, grading, §/tips, drink items + buffs, recipe unlocks by level
+- [x] Boss system (HP-as-solves, rerolls, maxSolves floor, phases, Study button) + bosses 1.3a and 1.3b
+- [x] Training Manual pages for `unit-volume` and `density`
+- [x] CASSIE: tutorial popups + event quips (at least 20 lines to start)
+- [x] Debug panel (SPEC §10.4)
+- [x] `tests/smoke.mjs`
 
 ### M2: The rest of Chapter 1
 - [ ] Generators + tests: `unit-length`, `unit-rate`, `dimensional`, `fermi`, `sigfigs`
@@ -56,15 +56,34 @@ ends playable, tested, committed and pushed (see `CLAUDE.md`).
 
 ## How to test the latest milestone
 
-_(Updated at the end of each milestone.)_
+**M1 (Bar + core):** serve the repo (`python3 -m http.server` → http://localhost:8000). Open the Bar, take
+a Nebula Sour order, hold Space (pour) / Shift (trickle), Enter for the next ingredient. Press ` (backtick)
+or add `?debug=1` for the debug panel: "Current answer" shows the right mL for the ingredient on screen.
+Current Boss → answer 3 problems to beat 1.3a. `node --test tests/` and `node tests/smoke.mjs`.
 
 ## Decisions
 
 _(One line per implementation decision, newest first.)_
 
+- `node --test tests/` resolves a directory as a module on Node 22, so `tests/index.js` imports every `*.test.mjs`.
+- Volume factors follow SPEC (29.5735 mL/fl oz etc.); tests allow 10 ppm vs exact NIST values (far below every tolerance).
+- Bar gauge is 300 mL with 10 mL ticks plus a digital mL readout: the skill is the conversion, not reading a gauge.
+- Each Bar ingredient is one mastery solve (its time = seconds spent on that ingredient). Ingredients are consumed when the order is taken.
+- Ingredients given by mass in the Bar: syrup (ρ 1.33), berry purée (1.05), ground coffee (0.40). They use the `density` generator.
+- Drinking a weaker drink while a stronger buff is active is refused (spec: stronger replaces weaker, same refreshes).
+- "Bar recipes tier 2" (1.3b) = recipes at Bar level ≥ 5 also need that boss; "Hydroponics crops tier 2" (1.3c) = crops at level ≥ 8.
+- Boss answers: 1% relative; angles ±1°; dimensional exponents exact (±0.01); Fermi within ×2; sig figs exact string value + count.
+- Precision bonus for angles treats 0.1° like 0.1%.
+- Boss difficulty 2, certs difficulty 3. Job difficulty: level 1–4 → 1, 5–11 → 2, 12+ → 3.
+- Sig-fig counting: trailing zeros without a decimal point are not significant; generators avoid answers where that is ambiguous.
+- Debug "Skip to boss" grants the rewards of every skipped boss so unlock flags stay consistent.
+- `window.FS` exposes the game handle and an `autoplay()` per view for the smoke test.
+
 ## Known issues
 
 _(Newest first.)_
+
+- OpenStax URLs could not be verified from the build environment (openstax.org is outside its network allowlist). They use the standard slugs (e.g. `pages/1-3-unit-conversion`); check them once in a browser.
 
 ## Owner feedback log
 

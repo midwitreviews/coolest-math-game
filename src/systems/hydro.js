@@ -1,0 +1,80 @@
+// Hydroponics logic (SPEC §4.4). Timestamp-based so it runs offline.
+import { B } from '../balance.js';
+import { CROPS } from '../content/crops.js';
+import { jobLevel, addXp } from './jobs.js';
+import { add, remove, count } from './inventory.js';
+import { recordSolve } from './mastery.js';
+import { conceptBuff } from './buffs.js';
+import { emit } from '../events.js';
+import { accuracyFromError } from './grading.js';
+import { ch1TolMult, manualMult, overclockMult } from './modifiers.js';
+
+export function trayCount(state) {
+  return B.hydro.trays + (jobLevel(state, 'hydro') >= B.hydro.extraTraysLevel ? B.hydro.extraTrays : 0);
+}
+export function ensureTrays(state) {
+  const n = trayCount(state);
+  while (state.hydro.trays.length < n) state.hydro.trays.push(null);
+  return state.hydro.trays;
+}
+export function cropUnlocked(state, crop) {
+  const c = B.crops[crop];
+  if (c.advanced) return !!state.unlocks.advancedCrops;
+  if (jobLevel(state, 'hydro') < c.level) return false;
+  if (c.level >= B.hydro.tier2Level && !state.unlocks.hydroTier2) return false;
+  return true;
+}
+export function cropLockText(state, crop) {
+  const c = B.crops[crop];
+  if (c.advanced) return 'Unlocked by the 3.6 boss';
+  if (jobLevel(state, 'hydro') < c.level) return `Hydroponics level ${c.level}`;
+  if (c.level >= B.hydro.tier2Level && !state.unlocks.hydroTier2) return 'Needs the 1.3c boss';
+  return '';
+}
+export function problemTypeFor(crop) { return B.crops[crop].advanced ? 'integrate-accel' : 'unit-rate'; }
+
+export function plant(state, idx, crop, problem, enteredMin, secs, now = Date.now(), auto = false) {
+  ensureTrays(state);
+  if (state.hydro.trays[idx]) return false;
+  if (!remove(state, CROPS[crop].seed, 1)) return false;
+  state.hydro.trays[idx] = { crop, plantedAt: now, harvestAt: now + enteredMin * B.time.MIN, trueMin: problem.answer,
+    enteredMin, type: problem.type, secs, auto, prompt: problem.prompt };
+  return true;
+}
+export function bandFor(err) { return B.hydro.yieldBands.find(b => err <= b.maxErr); }
+
+export function harvest(state, idx, rng, now = Date.now()) {
+  const t = state.hydro.trays[idx];
+  if (!t) return null;
+  const c = B.crops[t.crop], meta = CROPS[t.crop];
+  const err = t.auto ? B.hydro.tol * (1 - B.hydro.autoAccuracy) : Math.abs(t.enteredMin - t.trueMin) / t.trueMin;
+  const band = bandFor(err);
+  const mm = t.auto ? { reward: 1, xp: B.jobs.automatedXpMult } : manualMult(state, t.type);
+  const boost = (1 + conceptBuff(state, 'hydro', now)) * (t.auto ? overclockMult(state, t.type, now) : 1);
+  const n = Math.max(1, Math.round(c.yield * band.mult * boost * mm.reward));
+  add(state, meta.produce, n);
+  let seeds = rng.int(B.hydro.seedReturn[0], B.hydro.seedReturn[1]);
+  const perfect = band.label === 'perfect' && !t.auto;
+  if (perfect && rng.chance(B.hydro.perfectBonusSeedChance)) seeds += 1;
+  add(state, meta.seed, seeds, { silent: true });
+  if (perfect && t.crop === 'starfruit' && rng.chance(B.hydro.mutantSeedChance)) add(state, 'seed_mutant_starfruit', 1);
+  const acc = accuracyFromError(err, B.hydro.tol * ch1TolMult(state));
+  addXp(state, 'hydro', Math.round(c.xp * Math.max(0.25, acc) * mm.xp));
+  if (!t.auto) recordSolve(state, t.type, acc, t.secs ?? 30, now);
+  state.stats.harvests = (state.stats.harvests ?? 0) + 1;
+  state.hydro.trays[idx] = null;
+  state.hydro.lastCrop = state.hydro.lastCrop || {};
+  state.hydro.lastCrop[idx] = t.crop;
+  const res = { crop: t.crop, n, seeds, band: band.label, err, auto: t.auto };
+  emit('harvest', `${t.auto ? '[Hydro-Timer] ' : ''}Harvested ${n} ${meta.name} (${band.label}, ${(err * 100).toFixed(1)}% off) +${seeds} seed${seeds > 1 ? 's' : ''}.`);
+  return res;
+}
+export function tickHydro(state, rng, now = Date.now()) {
+  ensureTrays(state);
+  const out = [];
+  state.hydro.trays.forEach((t, i) => { if (t && t.harvestAt <= now) out.push(harvest(state, i, rng, t.harvestAt)); });
+  return out;
+}
+export function readyCount(state, now = Date.now()) { return state.hydro.trays.filter(t => t && t.harvestAt <= now).length; }
+export function emptyTrays(state) { ensureTrays(state); return state.hydro.trays.map((t, i) => t ? -1 : i).filter(i => i >= 0); }
+export { count };
