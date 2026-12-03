@@ -1,10 +1,10 @@
 import { B } from '../balance.js';
-import { OS, fa } from './common.js';
+import { OS, fa, M, Q, MU, FR, ANS } from './common.js';
 import { fmtVal } from '../format.js';
 
 export function polyStr(c) { // c = [c3, c2, c1, c0]
   const terms = [];
-  const pw = ['t³', 't²', 't', ''];
+  const pw = ['t^3', 't^2', 't', ''];
   c.forEach((k, i) => {
     if (k === 0) return;
     const sign = k < 0 ? '−' : '+';
@@ -13,7 +13,7 @@ export function polyStr(c) { // c = [c3, c2, c1, c0]
     terms.push({ sign, s: `${coef}${pw[i]}` });
   });
   if (!terms.length) return '0';
-  return terms.map((t, i) => i === 0 ? (t.sign === '−' ? '−' : '') + t.s : ` ${t.sign} ${t.s}`).join('');
+  return terms.map((t, i) => i === 0 ? (t.sign === '−' ? '-' : '') + t.s : ` ${t.sign === '−' ? '-' : '+'} ${t.s}`).join(''); // TeX
 }
 
 export default {
@@ -31,10 +31,10 @@ export default {
       if (Math.abs(answer) < 0.5) continue;
       const c = [c3, c2, c1, c0];
       const dcoef = [0, 3 * c3, 2 * c2, c1];
-      const steps = [`v(t) = dx/dt. Differentiate term by term: d(tⁿ)/dt = n·tⁿ⁻¹.`,
-        `v(t) = ${polyStr(dcoef)} m/s.`, `v(${t}) = ${fmtVal(3 * c3)}(${t})² + ${fmtVal(2 * c2)}(${t}) + ${fmtVal(c1)}.`,
-        `Answer: ${fa(answer)} m/s.`];
-      return { type: 'inst-velocity', prompt: `The docking ring's position is x(t) = ${polyStr(c)} (metres, t in seconds). What is its velocity at t = ${t} s?`,
+      const steps = [`${M(`v(t) = ${FR('dx', 'dt')}`)}. Differentiate term by term: ${M(`${FR('d', 'dt')} t^n = n t^{n-1}`)}.`,
+        `${M(`v(t) = ${polyStr(dcoef)}`)} (in ${MU('m/s')}).`, `${M(`v(${t}) = ${fmtVal(3 * c3)}(${t})^2 + (${fmtVal(2 * c2)})(${t}) + (${fmtVal(c1)})`)}.`,
+        ANS(answer, 'm/s', `v(${t})`)];
+      return { type: 'inst-velocity', prompt: `The docking ring's position is ${M(`x(t) = ${polyStr(c)}`)} (${MU('m')}, ${M('t')} in ${MU('s')}). What is its velocity at ${M(`t = ${Q(t, 's')}`)}?`,
         params: { c, t }, answer, unit: 'm/s', tol: opts.tol ?? B.pod.tolD, grade: 'rel', steps };
     }
   },

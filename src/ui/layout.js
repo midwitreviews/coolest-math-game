@@ -80,7 +80,7 @@ export function renderSidebar() {
     return h('button.tab' + (G.tab === tab.id ? '.active' : '') + (ok ? '' : '.locked') + (tab.pinned ? '.pinned' : ''), {
       title: ok ? tab.name : `Locked: ${tab.lock}`, 'data-tab': tab.id,
       on: { click: () => ok ? showTab(tab.id) : modal(`${tab.icon} ${tab.name} (locked)`, h('p', `Unlocks by: ${tab.lock}.`)) } },
-      h('span.ic', ok ? tab.icon : '🔒'), h('span.nm', tab.name),
+      h('span.ic', ok ? tab.icon : '🔒'), h('span.nm' + (tab.name.split(' ').some(w => w.length > 12) ? '.long' : ''), tab.name),
       badge ? h('span.badge' + (tab.badgeRed ? '.red' : '')) : null,
       tab.job ? h('span.lvl', ok ? `Lv ${r.lvl}` : '') : null);
   });

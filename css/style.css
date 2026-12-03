@@ -82,6 +82,7 @@ b, strong { font-weight: bold; }
 .tab .ic { font-size: 22px; line-height: 1; flex: none; width: 26px; text-align: center; }
 .tab { position: relative; }
 .tab .nm { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
+.tab .nm.long { font-size: 0.86em; } /* "Quartermaster's" fits on one line instead of breaking mid-word */
 .tab:hover { background: linear-gradient(#5d4fd0, #4033a8); filter: brightness(1.1); }
 .tab.active { background: linear-gradient(#5ee8ff, #18a6dd); color: #0b0724; }
 .tab.pinned:not(.active):not(.locked) { background: linear-gradient(#ff6a8a, #c8143a); }
@@ -284,3 +285,17 @@ canvas.scratch { width: 100%; height: 420px; max-height: 55vh; display: block; m
 ::-webkit-scrollbar-corner { background: transparent; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---- maths (MathML from src/tex.js) ---- */
+math { font-size: 1.12em; font-family: 'STIX Two Math', 'Cambria Math', 'Latin Modern Math', math; }
+math[display="block"] { margin: 6px 0; }
+math mtext.u { padding-left: 0.1em; }
+.prompt math { font-size: 1.15em; }
+.steps math { font-size: 1.05em; }
+mfrac { padding: 0 0.1em; }
+/* "New unit" card (src/ui/units.js) */
+#unit-note { border: 3px solid var(--accent); padding: 10px 12px; margin-bottom: 10px; max-height: 50vh; overflow-y: auto; }
+#unit-note .unit-entry { display: flex; gap: 10px; align-items: flex-start; margin-top: 8px; }
+.usym { min-width: 64px; text-align: center; font-size: 1.15em; color: var(--rare); background: var(--inset); border-radius: 8px; padding: 2px 6px; }
+table.units td { vertical-align: top; }
+table.units td.usym { background: none; text-align: left; width: 76px; }

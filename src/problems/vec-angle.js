@@ -1,5 +1,5 @@
 import { B } from '../balance.js';
-import { OS, fa, deg, norm360 } from './common.js';
+import { OS, fa, deg, norm360, M, FR, ANS } from './common.js';
 import { fmtVal } from '../format.js';
 
 export function angleOf(x, y) { return norm360(deg(Math.atan2(y, x))); }
@@ -21,13 +21,13 @@ export default {
     const answer = angleOf(x, y);
     const ref = deg(Math.atan(Math.abs(y) / Math.abs(x)));
     const quad = x >= 0 ? (y >= 0 ? 'I' : 'IV') : (y >= 0 ? 'II' : 'III');
-    const fix = { I: 'θ = reference angle', II: 'θ = 180° − reference', III: 'θ = 180° + reference', IV: 'θ = 360° − reference' }[quad];
+    const fix = { I: '\\theta = \\theta_{\\text{ref}}', II: '\\theta = 180° - \\theta_{\\text{ref}}', III: '\\theta = 180° + \\theta_{\\text{ref}}', IV: '\\theta = 360° - \\theta_{\\text{ref}}' }[quad];
     const steps = [
-      `Reference angle: arctan(|y| / |x|) = arctan(${fmtVal(Math.abs(y))} / ${fmtVal(Math.abs(x))}) = ${fmtVal(ref, 5)}°.`,
-      `The vector points into quadrant ${quad}, so ${fix}.`,
-      `Answer: θ = ${fa(answer)}° (counter-clockwise from +x).`,
+      `Reference angle: ${M(`\\theta_{\\text{ref}} = \\arctan ${FR('|y|', '|x|')} = \\arctan ${FR(fmtVal(Math.abs(y)), fmtVal(Math.abs(x)))} = ${fmtVal(ref, 5)}°`)}.`,
+      `The vector points into quadrant ${quad}, so ${M(fix)}.`,
+      `${ANS(answer, '°', '\\theta')} (counter-clockwise from +x).`,
     ];
-    return { type: 'vec-angle', prompt: opts.prompt ?? `A vector has components (${fmtVal(x)}, ${fmtVal(y)}) m. What is its direction, in degrees counter-clockwise from +x?`,
+    return { type: 'vec-angle', prompt: opts.prompt ?? `A vector has components ${M(`(${fmtVal(x)}, ${fmtVal(y)})\\,\\unit{m}`)}. What is its direction, in degrees counter-clockwise from +x?`,
       params: { x, y }, answer, unit: '°', tol: opts.tol ?? B.turret.tolDeg, grade: 'angle', steps };
   },
 };

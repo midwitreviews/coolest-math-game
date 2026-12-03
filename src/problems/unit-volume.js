@@ -1,6 +1,6 @@
 import { B } from '../balance.js';
 import { roundSig } from '../rng.js';
-import { OS, fa } from './common.js';
+import { OS, fa, M, U, Q, MQ, MU, FR, ANS } from './common.js';
 import { fmtVal } from '../format.js';
 
 // mL per unit (US customary for fl oz / cup / tsp / tbsp).
@@ -36,11 +36,11 @@ export default {
     const ml = value * VOL_ML[from];
     const answer = ml / VOL_ML[to];
     const steps = [];
-    if (from !== 'mL') steps.push(`1 ${from} = ${VOL_ML[from]} mL, so ${value} ${from} × ${VOL_ML[from]} mL/${from} = ${fmtVal(ml, 6)} mL.`);
-    if (to !== 'mL') steps.push(`1 ${to} = ${VOL_ML[to]} mL, so divide: ${fmtVal(ml, 6)} mL ÷ ${VOL_ML[to]} mL/${to}.`);
-    steps.push(`Answer: ${fa(answer)} ${to}.`);
+    if (from !== 'mL') steps.push(`${M(`1\\,${U(from)} = ${Q(VOL_ML[from], 'mL')}`)}, so multiply by that conversion factor: ${M(`${Q(value, from)} \\times ${FR(Q(VOL_ML[from], 'mL'), Q(1, from))} = ${Q(fmtVal(ml, 6), 'mL')}`)}.`);
+    if (to !== 'mL') steps.push(`${M(`1\\,${U(to)} = ${Q(VOL_ML[to], 'mL')}`)}, so multiply by the flipped factor: ${M(`${Q(fmtVal(ml, 6), 'mL')} \\times ${FR(Q(1, to), Q(VOL_ML[to], 'mL'))}`)}.`);
+    steps.push(ANS(answer, to));
     return {
-      type: 'unit-volume', prompt: `Convert ${value} ${from} to ${to}.`,
+      type: 'unit-volume', prompt: `Convert ${MQ(value, from)} to ${MU(to)}.`,
       params: { value, from, to }, answer, unit: to, tol: opts.tol ?? B.bar.tol, grade: 'rel', steps,
       display: `${value} ${from}`,
     };

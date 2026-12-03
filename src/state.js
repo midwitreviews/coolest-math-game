@@ -35,6 +35,7 @@ export function defaultState(now = Date.now()) {
     tutorialsSeen: {},
     pending: {},
     settings: { scientific: false },
+    unitsSeen: [],
     demoEndSeen: false,
     stats: { bossesCleared: 0, drinks: 0, harvests: 0 },
   };

@@ -4,7 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RNG } from '../src/rng.js';
 import { PROBLEMS, TYPE_IDS } from '../src/problems/registry.js';
-import { fa } from '../src/problems/common.js';
+import { fa, tn } from '../src/problems/common.js';
+import { toHTML, plain } from '../src/tex.js';
 import { FERMI } from '../src/content/fermi.js';
 import { QTY } from '../src/problems/dimensional.js';
 
@@ -212,7 +213,12 @@ for (const id of TYPE_IDS) {
       assert.ok(Array.isArray(p.steps) && p.steps.length >= 2);
       for (const s of p.steps) assert.ok(!hasBad(s), `${id} step: ${s}`);
       const last = p.steps.at(-1);
-      if (p.grade !== 'sigfig') assert.ok(last.includes(fa(p.answer)), `${id}: last step "${last}" lacks ${fa(p.answer)}`);
+      if (p.grade !== 'sigfig') assert.ok(last.includes(fa(p.answer)) || last.includes(tn(fa(p.answer))), `${id}: last step "${last}" lacks ${fa(p.answer)}`);
+      // math markup must parse, and the plain-text version must not leak TeX commands
+      for (const t of [p.prompt, ...p.steps]) {
+        assert.doesNotThrow(() => toHTML(t), `${id}: bad math in "${t}"`);
+        assert.ok(!/\\[a-z]/i.test(plain(t)), `${id}: TeX left in plain text "${plain(t)}"`);
+      }
       CHECKS[id](p);
     }
   });
