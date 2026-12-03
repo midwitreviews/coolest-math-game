@@ -36,7 +36,7 @@ export function setRank(type, rank) {
   const mod = moduleForType(type);
   if (rank >= B.mastery.blueprintRank && mod) G.state.blueprints[mod] = true;
 }
-export function setLevel(job, L) { G.state.jobs[job].xp = xpForLevel(L); }
+export function setLevel(job, L) { G.state.jobs[job].xp = xpForLevel(L, job); }
 // Only content of active chapters (SPEC §1.1).
 const activeJobs = () => Object.keys(JOB_NAMES).filter(j => TABS.some(t => t.job === j));
 export function unlockEverything() {

@@ -13,7 +13,8 @@ import { gearBonus, recipeFill, recipeBonus } from '../systems/stats.js';
 import { itemDef } from '../content/items.js';
 import { RECIPES, LAYER_COLOURS } from '../content/recipes.js';
 import { fmtMoney, fmtNum, pct } from '../format.js';
-import { masteryPanel } from '../ui/widgets.js';
+import { roadmapStrip, newTag } from '../ui/widgets.js';
+import { isNew, clearNew } from '../systems/roadmap.js';
 import { maybeConcept } from '../ui/concept.js';
 import { openManualModal } from '../ui/boss.js';
 import { unitsButton } from '../ui/units.js';
@@ -72,6 +73,7 @@ export const barView = {
     function doAccept(i) {
       const o = accept(G.state, i, G.rng, now());
       if (!o) return;
+      clearNew(G.state, `${o.kind === 'drink' ? 'recipe' : 'snack'}:${o.id}`);
       result = null;
       setProblem(o.kind === 'drink' ? o.lines[0].p : o.problem);
       markDirty('inv', 'side'); save(); draw();
@@ -153,7 +155,8 @@ export const barView = {
       const extra = c.kind === 'drink' ? h('div.small.stars', recipeStarsText(s, c.id))
         : h('div.small.good', `+${fmtNum(B.snacks[c.id].mass, 2)} kg Mass at 100% (× streak)`);
       const busy = !!order();
-      return h('div.seat', h('b', `Seat ${i + 1}: ${cap(c.name)}`), h('div.want', `wants a ${itemLabel(c.kind, c.id)}`), extra, ...tags,
+      const nk = `${c.kind === 'drink' ? 'recipe' : 'snack'}:${c.id}`;
+      return h('div.seat', h('b', `Seat ${i + 1}: ${cap(c.name)}`), h('div.want', `wants a ${itemLabel(c.kind, c.id)} `, isNew(s, nk) ? newTag() : null), extra, ...tags,
         h('div.chips', ingChips(c)),
         h('div.row', btn('Accept', () => doAccept(i), 'primary', { disabled: !canAccept(s, i), title: busy ? 'Finish the open order first.' : '', 'data-accept': i }),
           btn('Turn away', () => doTurnAway(i), 'small danger', { 'data-turnaway': i, title: 'Resets your streak' })));
@@ -170,9 +173,9 @@ export const barView = {
       const m = menu(s);
       return h('details.panel', h('summary', h('b', `📜 Menu (${drinks.length + snacks.length})`)),
         h('p.small.dim', 'Customers order evenly from what you can serve. Filled recipes still pay; unfilled ones are where Accel is.'),
-        h('table.t', drinks.map(r => h('tr', h('td', itemLabel('drink', r)), h('td.small.stars', recipeStarsText(s, r)), h('td.small', fmtMoney(B.recipes[r].price)),
+        h('table.t', drinks.map(r => h('tr', h('td', itemLabel('drink', r), isNew(s, 'recipe:' + r) ? newTag() : null), h('td.small.stars', recipeStarsText(s, r)), h('td.small', fmtMoney(B.recipes[r].price)),
           h('td.small.dim', m.drinks.includes(r) ? '' : B.recipes[r].rare ? 'needs its rare ingredient' : 'opens with the Shipping Desk'))),
-          snacks.map(x => h('tr', h('td', itemLabel('snack', x)), h('td.small.good', `+${B.snacks[x].mass} kg`), h('td.small', fmtMoney(B.snacks[x].price)), h('td')))));
+          snacks.map(x => h('tr', h('td', itemLabel('snack', x), isNew(s, 'snack:' + x) ? newTag() : null), h('td.small.good', `+${B.snacks[x].mass} kg`), h('td.small', fmtMoney(B.snacks[x].price)), h('td')))));
     }
     function glass(o) {
       const layers = o.lines.map((l, i) => h('div.layer', { style: { background: LAYER_COLOURS[l.name] ?? '#5ee8ff' }, 'data-i': i }));
@@ -247,8 +250,8 @@ export const barView = {
       live = null;
       const o = order();
       sig = signature();
-      if (o) mount(body, o.kind === 'drink' ? pourScreen(o) : extruderScreen(o), shelfPanel(), masteryPanel(null, 'bar'));
-      else mount(body, result ? resultPanel() : null, seatsPanel(), shelfPanel(), menuPanel(), masteryPanel(null, 'bar'));
+      if (o) mount(body, roadmapStrip('bar'), o.kind === 'drink' ? pourScreen(o) : extruderScreen(o), shelfPanel());
+      else mount(body, roadmapStrip('bar'), result ? resultPanel() : null, seatsPanel(), shelfPanel(), menuPanel());
       updateLive();
     }
     const o0 = order();

@@ -9,7 +9,7 @@ export const TUTORIALS = {
     'Hold EXTRUDE (or Space). It speeds up the longer you hold. Release, then Serve.',
     'Snacks go straight to the customer. Do not eat the merchandise. Pay depends on how close you got.'],
   hydro: ['Hydroponics. Plants grow at the rates printed on their seed packets, in units chosen by a committee.',
-    'You cannot see the plant height. Work out the minutes until harvest and enter them. The tray harvests itself at that time.',
+    'You cannot see the plant height. Work out the minutes until harvest and enter them. When it is ripe, press Harvest. It will wait for you. It is the only thing here that will.',
     'Harvest late or early and the yield suffers. Growth continues while you are away, unlike your career.'],
   shop: ['Cargo. Buy seeds and basic gear. Sell produce, ore and anything else that is not bolted down.',
     'Sell prices drop as you flood the market and recover slowly. Supply and demand: a concept older than this station.'],

@@ -4,6 +4,7 @@ import { CROPS } from '../content/crops.js';
 import { jobLevel, addXp } from './jobs.js';
 import { add, remove, count } from './inventory.js';
 import { store } from './storage.js';
+import { gearBonus } from './stats.js';
 import { recordSolve } from './mastery.js';
 import { conceptBuff } from './buffs.js';
 import { emit } from '../events.js';
@@ -11,7 +12,9 @@ import { accuracyFromError } from './grading.js';
 import { ch1TolMult, manualMult, overclockMult } from './modifiers.js';
 
 export function trayCount(state) {
-  return B.hydro.trays + (jobLevel(state, 'hydro') >= B.hydro.extraTraysLevel ? B.hydro.extraTrays : 0);
+  let n = B.hydro.trays + (state.unlocks.greenhouse ? B.hydro.greenhouseTrays : 0);
+  for (const [lvl, add] of Object.entries(B.hydro.traysAtLevel)) if (jobLevel(state, 'hydro') >= +lvl) n += add;
+  return n;
 }
 export function ensureTrays(state) {
   const n = trayCount(state);
@@ -21,15 +24,14 @@ export function ensureTrays(state) {
 export function cropUnlocked(state, crop) {
   const c = B.crops[crop];
   if (c.advanced) return !!state.unlocks.advancedCrops;
-  if (jobLevel(state, 'hydro') < c.level) return false;
-  if (c.level >= B.hydro.tier2Level && !state.unlocks.hydroTier2) return false;
-  return true;
+  if (crop === 'mutant_starfruit') return (state.inv.seed_mutant_starfruit ?? 0) > 0; // rare seed: plantable while you hold one
+  return jobLevel(state, 'hydro') >= c.level && (!c.lock || !!state.unlocks[c.lock]);
 }
 export function cropLockText(state, crop) {
   const c = B.crops[crop];
   if (c.advanced) return 'Unlocked by the 3.6 boss';
   if (jobLevel(state, 'hydro') < c.level) return `Hydroponics level ${c.level}`;
-  if (c.level >= B.hydro.tier2Level && !state.unlocks.hydroTier2) return 'Needs the 1.3c boss';
+  if (c.lock && !state.unlocks[c.lock]) return 'Needs the 1.3c boss';
   return '';
 }
 export function problemTypeFor(crop) { return B.crops[crop].advanced ? 'integrate-accel' : 'unit-rate'; }
@@ -68,13 +70,16 @@ export function harvest(state, idx, rng, now = Date.now()) {
   const band = bandFor(err);
   const mm = t.auto ? { reward: 1, xp: B.jobs.automatedXpMult } : manualMult(state, t.type);
   const boost = (1 + conceptBuff(state, 'hydro', now)) * (t.auto ? overclockMult(state, t.type, now) : 1);
-  const n = band.mult > 0 ? Math.max(1, Math.round(c.yield * band.mult * boost * mm.reward)) : 0;
+  const high = jobLevel(state, 'hydro') >= B.hydro.perfectLevel;
+  const mult = band.label === 'perfect' && high ? B.hydro.perfectMultHigh : band.mult;
+  const n = mult > 0 ? Math.max(1, Math.round(c.yield * mult * boost * mm.reward)) : 0;
   const put = n ? store(state, meta.produce, n) : { shelf: 0, hold: 0, compost: 0 }; // shelf, then hold, then compost
   let seeds = rng.int(band.seeds[0], band.seeds[1]);
   const perfect = band.label === 'perfect' && !t.auto;
-  if (perfect && rng.chance(B.hydro.perfectBonusSeedChance)) seeds += 1;
+  if (perfect && rng.chance((high ? B.hydro.perfectSeedChanceHigh : B.hydro.perfectBonusSeedChance) + gearBonus(state, 'bonusSeed'))) seeds += 1;
+  if (perfect && n) store(state, meta.produce, gearBonus(state, 'perfectProduce'), { log: false }); // Watering Pack
   if (seeds) add(state, meta.seed, seeds, { silent: true });
-  if (perfect && t.crop === 'starfruit' && rng.chance(B.hydro.mutantSeedChance)) add(state, 'seed_mutant_starfruit', 1);
+  if (perfect && t.crop === 'starfruit' && rng.chance(B.hydro.mutantSeedChance)) { add(state, 'seed_mutant_starfruit', 1); emit('rare', 'A Mutant Starfruit seed! 🌟', { rare: true }); }
   const acc = accuracyFromError(err, B.hydro.tol * ch1TolMult(state));
   if (n) addXp(state, 'hydro', Math.round(c.xp * Math.max(0.25, acc) * mm.xp));
   if (!t.auto) recordSolve(state, t.type, acc, t.secs ?? 30, now);

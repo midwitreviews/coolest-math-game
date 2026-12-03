@@ -342,3 +342,23 @@ p.big { font-size: 20px; font-weight: bold; text-align: center; }
 .glass .layer { flex: none; height: 0; box-shadow: inset 0 2px 0 rgba(255,255,255,.35); }
 .swatch-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line); margin-right: 6px; vertical-align: -1px; }
 .seat.empty .small.dim { color: var(--dim); }
+
+/* Roadmaps and level-ups (rework R5) */
+.roadmap summary { cursor: pointer; list-style: none; }
+.roadmap summary::-webkit-details-marker { display: none; }
+.rmnext { margin-top: 4px; color: var(--dim); }
+.rmlist { margin: 8px 0 0; padding-left: 0; list-style: none; }
+.rmnode { margin: 3px 0; opacity: .6; }
+.rmnode.done { opacity: 1; }
+.rmnode::before { content: '○ '; color: var(--dim); }
+.rmnode.done::before { content: '✔ '; color: #7dff7a; }
+.rmnode.locked::before { content: '🔒 '; }
+.rmnode.locked { opacity: .9; }
+.tag.new { background: #ff3df0; color: #fff; font-weight: bold; font-size: 11px; padding: 1px 6px; border-radius: 6px; margin-left: 6px; animation: popin .5s; }
+.seedrow { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.seedpick { display: flex; flex-direction: column; gap: 2px; }
+#levelup { position: fixed; left: 50%; top: 90px; transform: translate(-50%, -30px); opacity: 0; pointer-events: none; z-index: 900;
+  background: #1a1046; border: 4px solid #ffe83d; border-radius: 16px; padding: 14px 24px; min-width: 320px; max-width: 90vw; text-align: center; transition: all .35s; }
+#levelup.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; cursor: pointer; }
+#levelup .lvl-title { font: 30px var(--chunky); color: #ffe83d; text-shadow: var(--outline), 0 0 18px #ff9a00; letter-spacing: 2px; animation: popin .5s cubic-bezier(.3,1.8,.5,1); }
+#levelup ul { list-style: none; padding: 0; margin: 8px 0; font-weight: bold; }

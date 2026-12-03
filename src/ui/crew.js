@@ -14,7 +14,7 @@ export const crewView = {
   render(root) {
     const s = G.state, st = computeStats(s, now());
     const jobs = Object.keys(JOB_NAMES).map(j => {
-      const L = jobLevel(s, j), xp = s.jobs[j].xp, a = xpForLevel(L), b = xpForLevel(L + 1);
+      const L = jobLevel(s, j), xp = s.jobs[j].xp, a = xpForLevel(L, j), b = xpForLevel(L + 1, j);
       return h('tr', h('td', JOB_NAMES[j]), h('td', `Lv ${L}`), h('td', L >= B.jobs.maxLevel ? 'max' : bar((xp - a) / (b - a), `${Math.floor(xp)} / ${b} xp`, 'xp')));
     });
     const mast = TYPE_IDS.map(t => {

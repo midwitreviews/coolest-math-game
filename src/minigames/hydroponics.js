@@ -5,23 +5,34 @@ import { viewTitle } from '../ui/layout.js';
 import { B } from '../balance.js';
 import { CROPS } from '../content/crops.js';
 import { itemDef } from '../content/items.js';
-import { ensureTrays, cropUnlocked, cropLockText, plant, problemTypeFor, growTimeProblem, harvest, discard, isRipe } from '../systems/hydro.js';
+import { ensureTrays, cropUnlocked, plant, problemTypeFor, growTimeProblem, harvest, discard, isRipe } from '../systems/hydro.js';
 import { generate } from '../problems/registry.js';
 import { parseNumber } from '../systems/grading.js';
 import { fmtTime } from '../format.js';
-import { masteryPanel } from '../ui/widgets.js';
+import { roadmapStrip, newTag } from '../ui/widgets.js';
+import { isNew, clearNew } from '../systems/roadmap.js';
+import { shelfCap } from '../systems/storage.js';
+import { jobLevel } from '../systems/jobs.js';
 import { answerBox } from '../ui/problem.js';
 import { toast, modal } from '../ui/modal.js';
 import { on } from '../events.js';
 import { maybeConcept } from '../ui/concept.js';
 import { openManualModal } from '../ui/boss.js';
 
+const pct = x => `${Math.round(x * 100)}%`;
+function bandText(s) {
+  const high = jobLevel(s, 'hydro') >= B.hydro.perfectLevel;
+  return 'Yield by timing error: ' + B.hydro.yieldBands.map(b => b.maxErr === Infinity ? 'worse: withered (nothing, no seeds)'
+    : b.label === 'perfect' ? `≤${pct(b.maxErr)} ×${high ? B.hydro.perfectMultHigh : b.mult} (+${pct(high ? B.hydro.perfectSeedChanceHigh : B.hydro.perfectBonusSeedChance)} bonus seed)`
+    : `≤${pct(b.maxErr)} ×${b.mult}`).join(' · ') + '.';
+}
 export const hydroView = {
   render(root) {
     const pending = {}; // tray idx → { crop, problem, shownAt }
     const body = h('div');
     root.append(viewTitle('hydro', '🌱 Hydroponics', h('span.small.dim', 'Service · unit-rate' + (G.state.unlocks.advancedCrops ? ', integrate-accel' : ''))), body);
     function choose(i, crop) {
+      clearNew(G.state, 'crop:' + crop);
       const type = problemTypeFor(crop);
       const c = B.crops[crop];
       const T = c.growMin * G.rng.float(1 - B.hydro.growJitter, 1 + B.hydro.growJitter);
@@ -66,10 +77,13 @@ export const hydroView = {
         return h('div.tray', h('b', `Tray ${i + 1}: planting ${CROPS[pd.crop].name}`), h('div.prompt', pd.problem.prompt), ab,
           h('div.row', btn('Cancel', () => { delete pending[i]; draw(); }, 'small'), btn('📚 Manual', () => openManualModal(pd.problem.type), 'small')));
       }
-      const crops = Object.keys(B.crops).filter(c => (c !== 'mutant_starfruit' || (s.inv.seed_mutant_starfruit ?? 0) > 0) && (!B.crops[c].advanced || s.unlocks.advancedCrops));
-      return h('div.tray', h('b', `Tray ${i + 1}: empty`), h('div.row', crops.map(c => {
-        const ok = cropUnlocked(s, c), seeds = s.inv[CROPS[c].seed] ?? 0;
-        return btn(`${itemDef(CROPS[c].produce).icon} ${CROPS[c].name} (${seeds})`, () => choose(i, c), 'small', { disabled: !ok || !seeds, title: ok ? `~${B.crops[c].growMin} min` : cropLockText(s, c), 'data-crop': c });
+      // Locked crops are hidden (SPEC §2.5): the roadmap shows what's coming.
+      const crops = Object.keys(B.crops).filter(c => cropUnlocked(s, c) && (!B.crops[c].advanced || s.unlocks.advancedCrops));
+      return h('div.tray', h('b', `Tray ${i + 1}: empty`), h('div.seedrow', crops.map(c => {
+        const seeds = s.inv[CROPS[c].seed] ?? 0, prod = CROPS[c].produce;
+        return h('div.seedpick', btn(`${itemDef(prod).icon} ${CROPS[c].name} (${seeds} seeds)`, () => choose(i, c), 'small', { disabled: !seeds, title: `~${B.crops[c].growMin} min`, 'data-crop': c }),
+          isNew(s, 'crop:' + c) ? newTag() : null,
+          h('div.small.dim', `Bar shelf: ${itemDef(prod).icon} ${s.inv[prod] ?? 0}/${shelfCap(s, prod)}`));
       })), h('div.small.dim', 'Seeds: Cargo Shop. Pick a seed to see its growth rate.'));
     }
     function doHarvest(i) {
@@ -100,11 +114,10 @@ export const hydroView = {
       timers = [];
       const trays = ensureTrays(s);
       const lastHarv = s.hydro.lastResult;
-      mount(body,
-        h('div.panel', h('p.small.dim', `Yield by timing error: ≤2% ×1.5 (+15% bonus seed) · ≤10% ×1.0 · ≤25% ×0.6 · worse: withered (nothing, no seeds). ${trays.length} trays${trays.length < B.hydro.trays + B.hydro.extraTrays ? ` (+${B.hydro.extraTrays} at level ${B.hydro.extraTraysLevel})` : ''}.`),
+      mount(body, roadmapStrip('hydro'),
+        h('div.panel', h('p.small.dim', bandText(s) + ` ${trays.length} trays.`),
           lastHarv ? h('div.result', lastHarv) : null,
-          h('div.grid2', trays.map(trayEl))),
-        masteryPanel(s.unlocks.advancedCrops ? ['unit-rate', 'integrate-accel'] : ['unit-rate'], 'hydro'));
+          h('div.grid2', trays.map(trayEl))));
       sig = signature(); updateTimers();
     }
     const off = on(e => { if (e.kind === 'harvest') { G.state.hydro.lastResult = e.text; draw(); } });

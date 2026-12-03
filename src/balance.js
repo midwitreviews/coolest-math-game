@@ -21,6 +21,7 @@ export const B = {
     offlineCapMs: 8 * HOUR,    // offline catch-up cap
     offlineSummaryMinMs: 1 * MIN, // only show "while you were away" after this long
     logMaxLines: 200,
+    levelBannerMs: 5000,       // level-up banner stays this long (click to dismiss)
     toastMs: 4 * SEC,
     cassieIdleChance: 1 / 600, // per logic tick: CASSIE posts an idle remark (~every 10 min)
   },
@@ -76,16 +77,29 @@ export const B = {
 
   // ---- Job levels (SPEC §2.5) -------------------------------------------------
   jobs: {
+    // Chapter 1 jobs (SPEC §2.5): levels 1–10, xpTables[job][L − 1] = total XP needed for level L.
+    // Tuned so early levels take ~3–5 min and Lv 10 takes ~1.5–2 h of play overall.
+    xpTables: {
+      bar: [0, 60, 150, 280, 450, 680, 980, 1360, 1830, 2400],
+      hydro: [0, 40, 100, 190, 310, 470, 680, 950, 1280, 1700],
+      shipping: [0, 50, 130, 240, 380, 560, 780, 1050, 1370, 1750],
+    },
+    // shelved chapter 2–3 jobs keep the old curve
     maxLevel: 50,
     xpScale: 0.4,              // RuneScape curve × this
     automatedXpMult: 0.25,
-    // difficulty by job level: [minLevel, difficulty]
-    difficultyByLevel: [[1, 1], [5, 2], [12, 3]],
+    // generator difficulty by job level: [minLevel, difficulty]
+    difficultyByLevel: [[1, 1], [4, 2], [8, 3]],
   },
+
+  // ---- Roadmaps (SPEC §2.5, §4.1.7, §4.2.1, §4.3.3) ------------------------------
+  // Starters given when a node unlocks (SPEC §2.5).
+  starter: { seeds: 3, supplies: 3 },
 
   // ---- Concept checks (SPEC §2.8) ---------------------------------------------
   concepts: {
     chancePerRound: 0.04,
+    xp: 25,                    // job XP for a right answer (SPEC §2.8)
     buffMult: 0.10,            // +10% output for that job
     buffMs: 10 * MIN,
   },
@@ -95,6 +109,7 @@ export const B = {
     recipePoints: 10,          // points to fill a recipe's Accel bonus (SPEC §4.1.5); a serve adds its quality
     // seats and customers
     seatsAtLevel: { 1: 1, 3: 2, 7: 3 }, // Bar level → seats (highest reached applies)
+    substitutes: { starfruit: ['mutant_starfruit'] }, // used when the real ingredient runs out
     arrivalSec: 40,            // an empty seat fills with a new customer every this many seconds (also offline)
     touristChance: 0.25,       // after the 1.3b boss: share of drink customers who are Earth tourists (US units)
     touristTipMult: 2,
@@ -157,9 +172,12 @@ export const B = {
 
   // ---- Hydroponics (SPEC §4.4) ------------------------------------------------
   hydro: {
-    trays: 4,
-    extraTraysLevel: 10,
-    extraTrays: 2,
+    trays: 2,                  // at the start
+    traysAtLevel: { 3: 1, 7: 1 }, // Hydroponics level → extra trays (roadmap)
+    greenhouseTrays: 2,        // the 1.3c boss's Greenhouse wing
+    perfectLevel: 5,           // from this level, perfect harvests give perfectMultHigh and perfectSeedChanceHigh
+    perfectMultHigh: 1.75,
+    perfectSeedChanceHigh: 0.25,
     yieldBands: [              // by relative error, first match wins; seeds = [min, max] returned
       { maxErr: 0.02, mult: 1.5, seeds: [1, 2], label: 'perfect' },
       { maxErr: 0.10, mult: 1.0, seeds: [1, 2], label: 'good' },
@@ -171,7 +189,6 @@ export const B = {
     perfectBonusSeedChance: 0.15,
     mutantSeedChance: 0.05,    // on perfect Starfruit harvest
     growJitter: 0.2,           // ± fraction around the crop's grow time
-    tier2Level: 8,             // crops at/above this need the 1.3c boss
     autoAccuracy: 0.9,         // Hydro-Timer harvest accuracy
   },
 
@@ -334,16 +351,65 @@ B.prices = {
   plating: { sell: 18 }, circuit: { sell: 25 }, fuel_cell: { sell: 25 },
 };
 
-// Crops (SPEC §4.4). growMin: real minutes; yield: produce per harvest at ×1.0.
+// Crops (SPEC §4.2). level: Hydroponics level; lock: unlock flag also needed; growMin: real minutes (± growJitter);
+// yield: produce per harvest at ×1.0; xp: Hydroponics XP for a perfect harvest.
 B.crops = {
-  lime: { level: 1, growMin: 3, yield: 3, xp: 15 },
-  wheat: { level: 1, growMin: 4, yield: 3, xp: 18 },
-  berries: { level: 4, growMin: 6, yield: 3, xp: 25 },
-  coffee: { level: 8, growMin: 10, yield: 3, xp: 40 },
-  starfruit: { level: 12, growMin: 15, yield: 2, xp: 60 },
-  mutant_starfruit: { level: 12, growMin: 15, yield: 1, xp: 90 },
+  wheat: { level: 1, growMin: 2, yield: 3, xp: 12 },
+  lime: { level: 2, growMin: 3, yield: 3, xp: 15 },
+  berries: { level: 4, growMin: 5, yield: 3, xp: 22 },
+  sugarcane: { level: 6, lock: 'greenhouse', growMin: 7, yield: 3, xp: 30 },
+  coffee: { level: 8, growMin: 10, yield: 2, xp: 40 },
+  starfruit: { level: 10, growMin: 15, yield: 2, xp: 55 },
+  mutant_starfruit: { level: 10, growMin: 15, yield: 2, xp: 80 }, // rare seed: counts as starfruit at the Bar
   gravmelon: { level: 1, growMin: 12, yield: 1, xp: 80, advanced: true },
 };
+
+// Job roadmaps: what each level unlocks. Nodes: { t: type, id?, lock?, text? }. Types: recipe, snack, crop, seat, tray,
+// shelf, perk, outpost, slot. `lock` = unlock flag (boss) also needed; the level is still gained. The numbers the
+// nodes describe live in their own tables above (tested to agree: tests/roadmap.test.mjs).
+B.roadmaps = {
+  bar: {
+    1: [{ t: 'recipe', id: 'wheat_beer' }, { t: 'seat', n: 1 }, { t: 'snack', id: 'pretzel', lock: 'snacks' }],
+    2: [{ t: 'recipe', id: 'margarita' }],
+    3: [{ t: 'seat', n: 2 }, { t: 'snack', id: 'hotdog', lock: 'snacks' }],
+    4: [{ t: 'recipe', id: 'berry_smash' }, { t: 'shelf', text: 'Shelf +5 for every ingredient' }],
+    5: [{ t: 'perk', text: 'Streak cap ×1.5' }, { t: 'snack', id: 'sandwich', lock: 'snacks' }],
+    6: [{ t: 'recipe', id: 'sugar_rush', lock: 'greenhouse' }],
+    7: [{ t: 'seat', n: 3 }],
+    8: [{ t: 'recipe', id: 'irish_coffee' }, { t: 'snack', id: 'sub', lock: 'snacks' }],
+    9: [{ t: 'perk', text: 'Regulars: 1 in 5 customers tips double' }],
+    10: [{ t: 'recipe', id: 'starfruit_sling' }],
+  },
+  hydro: {
+    1: [{ t: 'crop', id: 'wheat' }, { t: 'tray', n: 2 }],
+    2: [{ t: 'crop', id: 'lime' }],
+    3: [{ t: 'tray', n: 3 }],
+    4: [{ t: 'crop', id: 'berries' }],
+    5: [{ t: 'perk', text: 'Perfect harvests ×1.75 produce and a 25% bonus seed' }],
+    6: [{ t: 'crop', id: 'sugarcane', lock: 'greenhouse' }],
+    7: [{ t: 'tray', n: 4 }],
+    8: [{ t: 'crop', id: 'coffee' }],
+    9: [{ t: 'shelf', text: 'Shelf +5 for all produce' }],
+    10: [{ t: 'crop', id: 'starfruit' }, { t: 'perk', text: 'Mutant Starfruit seeds (rare, 5% on a perfect starfruit harvest)' }],
+  },
+  shipping: {
+    1: [{ t: 'outpost', id: 'kepler' }, { t: 'slot', n: 1 }],
+    2: [{ t: 'slot', n: 2 }],
+    3: [{ t: 'outpost', id: 'verdant' }],
+    4: [{ t: 'perk', text: 'Contracts refresh 25% faster' }],
+    5: [{ t: 'outpost', id: 'rigel' }],
+    6: [{ t: 'slot', n: 3 }],
+    7: [{ t: 'perk', text: 'Cargo hold +50%' }],
+    8: [{ t: 'perk', text: 'Rush contracts: optional, 10-minute timer, double imports' }],
+    9: [{ t: 'perk', text: '★★★ shipments roll the gear table twice' }],
+    10: [{ t: 'perk', text: 'Standing order: pin one contract to repeat when filled' }],
+  },
+};
+// Shipping Desk outposts (SPEC §4.3.2); trade tables come with the Shipping Desk (R6).
+B.outposts = {
+  kepler: { name: 'Kepler Mining' }, verdant: { name: 'Verdant Botany Lab' }, rigel: { name: 'Cantina Rigel' }, customs: { name: 'Customs Office' },
+};
+B.roadmapLocks = { snacks: 'b1.3a', greenhouse: 'b1.3c', tourists: 'b1.3b', shipping: 'b1.4', customsOffice: 'b1.5' };
 
 // Snacks (SPEC §4.1.6): all need the 1.3a boss. cm: ordered length range; mass: kg of permanent food Mass for a
 // quality-1 serve (× streak); price: $; xp: × B.bar.xpPerServe; diff: unit-length pool (1 mm/cm/m, 2 + in/ft, 3 + yd);

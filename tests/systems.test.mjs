@@ -125,8 +125,12 @@ test('loot table weights are respected', () => {
   for (const tid of Object.keys(B.loot)) for (const [id] of B.loot[tid]) assert.ok(id === '§' || ITEMS[id], `${tid}: unknown ${id}`);
 });
 test('xp curve is monotonic', () => {
-  assert.equal(levelFromXp(0), 1);
-  for (let l = 2; l <= 50; l++) { assert.ok(xpForLevel(l) > xpForLevel(l - 1)); assert.equal(levelFromXp(xpForLevel(l)), l); }
+  for (const job of ['bar', 'hydro', 'shipping', 'refinery']) {
+    assert.equal(levelFromXp(0, job), 1);
+    const max = job === 'refinery' ? 50 : 10;
+    for (let l = 2; l <= max; l++) { assert.ok(xpForLevel(l, job) > xpForLevel(l - 1, job)); assert.equal(levelFromXp(xpForLevel(l, job), job), l); assert.equal(levelFromXp(xpForLevel(l, job) - 1, job), l - 1); }
+    assert.equal(levelFromXp(1e12, job), max);
+  }
 });
 test('grading: parsing, sig figs, angles, boss tolerance', () => {
   assert.equal(parseNumber('3.2e4'), 32000); assert.equal(parseNumber('-0.5'), -0.5); assert.equal(parseNumber('.5'), 0.5);
@@ -212,7 +216,7 @@ test('equipment: equip swaps the previous item back to inventory', () => {
 });
 test('every boss in order falls to correct answers at base Force in ceil(HP / Force) hits per phase', () => withChapters(3, () => {
   const s = defaultState(0); const rng = new RNG(77);
-  for (const j of Object.keys(s.jobs)) s.jobs[j].xp = xpForLevel(20);
+  for (const j of Object.keys(s.jobs)) s.jobs[j].xp = xpForLevel(20, j);
   let guard = 0;
   for (const b of BOSSES) {
     const phases = b.cert ? b.phases.length : 1;

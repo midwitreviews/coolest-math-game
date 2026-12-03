@@ -7,9 +7,11 @@ import { CROPS } from '../content/crops.js';
 import { add } from './inventory.js';
 import { plant, ensureTrays } from './hydro.js';
 import { tickBar, newCustomer, barState } from './bar.js';
+import { syncRoadmaps } from './roadmap.js';
 
 export function newGame(now, rng) {
   const s = defaultState(now);
+  syncRoadmaps(s, { silent: true }); // level 1 nodes are simply there
   const crop = B.start.firstCrop;
   ensureTrays(s);
   const p = generate('unit-rate', rng, 1, { targetMin: B.start.firstGrowMin, crop: `The ${CROPS[crop].name.toLowerCase()}` });

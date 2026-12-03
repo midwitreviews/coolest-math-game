@@ -28,6 +28,7 @@ import { manualsView } from './ui/manual.js';
 import { crewView } from './ui/crew.js';
 import { settingsView } from './ui/settings.js';
 import { extraViews } from './ui/extra-views.js';
+import { initLevelBanner } from './ui/levelup.js';
 
 registerViews({ bar: barView, shop: shopView, boss: bossView, incident: incidentView, manuals: manualsView, crew: crewView, settings: settingsView, ...extraViews });
 
@@ -53,6 +54,7 @@ function boot() {
   setScientific(s.settings.scientific);
   setChangeHook(() => markDirty('inv', 'stats'));
   initLog();
+  initLevelBanner();
   if (!fresh) {
     const sum = catchUp(s, G.rng, now());
     if (sum.elapsed >= B.loop.offlineSummaryMinMs) showSummary(sum);

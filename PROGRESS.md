@@ -26,8 +26,8 @@ committed and pushed (see `CLAUDE.md`).
 - [x] Streak, recipe Accel bonuses with stars, snack Mass, Earth tourists (after 1.3b)
 
 ### R5: Levels and roadmaps
-- [ ] XP tables, levels 1–10 for Bar, Hydroponics, Shipping Desk
-- [ ] Roadmap strip + unrolled roadmap, locked content hidden, level-up banner, NEW badges, starters
+- [x] XP tables, levels 1–10 for Bar, Hydroponics, Shipping Desk
+- [x] Roadmap strip + unrolled roadmap, locked content hidden, level-up banner, NEW badges, starters
 
 ### R6: Shipping Desk
 - [ ] Contracts, outposts, customs-form Fermi with star rewards, imports, rare recipes, gear rolls
@@ -99,6 +99,14 @@ _Built and pushed before the rework. Chapters 2–3 stay in the code for referen
 Live build: https://midwitreviews.github.io/coolest-math-game/ (GitHub Pages, redeploys on each push to `main`).
 
 ## How to test the latest milestone
+
+**R5 (Levels and roadmaps):** new game → Bar and Hydroponics each start with a roadmap strip (level, XP bar, next 3
+nodes); click it to unroll the full roadmap (✔ reached, 🔒 waiting for a boss, "→ used in" cross-links on crops).
+Hydroponics shows only plantable seeds (wheat at Lv 1) with "Bar shelf: 🌾 5/10" under each packet. Debug "Set level"
+hydroponics 2 → within a second a "HYDROPONICS LEVEL 2!" banner lists "🍋 Lime (starter: 3 Lime Seeds)", the Lime packet
+appears with a NEW badge (cleared once you pick it). Bar Lv 2 → Margarita (+3 ice) with NEW in the menu and on its
+customers. Hydroponics Lv 6 shows Sugarcane locked until debug "Skip to" 1.4 (the Overgrown Lab cleared). Concept check
+(debug button): a right answer gives +25 job XP.
 
 **R4 (Bar rework):** new game → Bar: one customer wants a Wheat Beer (★☆☆☆☆ +0 / 0.02 m/s²), ingredients shown (wheat ✓,
 water free). Accept → pour each line as its own coloured layer (hold POUR/TRICKLE or Space/Shift, Enter for the next line;
@@ -173,6 +181,17 @@ Current Boss → answer 3 problems to beat 1.3a. `node --test tests/` and `node 
 ## Decisions
 
 _(One line per implementation decision, newest first.)_
+
+- R5: roadmap nodes (`B.roadmaps`) are the list the UI shows; the rules live in their own tables (`B.recipes[].level`,
+  `B.crops[].level`, `bar.seatsAtLevel`, `hydro.traysAtLevel`) and `tests/roadmap.test.mjs` checks they agree.
+  `syncRoadmaps` runs each tick: a node reached (level + boss lock) fires once (starter, NEW badge, log line, banner line).
+  New games mark level 1 nodes done silently.
+- R5: starters: 3 seeds for a crop; 3 of each Cargo supply for a recipe/snack (imports and produce are not given).
+- R5: NEW badges clear on first use (picking the seed, accepting the order), not on sight.
+- R5: concept checks give `balance.concepts.xp` (25) job XP; the old timed buff code stays only for shelved jobs.
+- R5: the level-up banner is non-blocking (top of the screen, 5 s, click to dismiss) so it never interrupts an answer.
+- R5: Mutant Starfruit substitutes for Starfruit at the Bar (`bar.substitutes`), real starfruit used first.
+- R5: Irish Coffee needs greenhouse sugarcane without its own lock: its import already needs the 1.4 boss, which comes after 1.3c.
 
 - R4: a serve pays at the streak built so far, then the streak steps up; a serve below 0.7 pays ×1 and resets it.
   Tips (quality ≥ 0.9) are multiplied by the streak too. Tourist and Regular tip multipliers stack (×4 for both).
@@ -286,12 +305,13 @@ _(One line per implementation decision, newest first.)_
 _(Newest first.)_
 
 - Until R6, the 1.5 boss waits for Shipping Desk Lv 2, which doesn't exist yet (use debug "Set level" shipping 2).
-- Until R5, crop and recipe unlock levels still use the old tables (lime is plantable at Hydroponics Lv 1; sugarcane has no crop).
+- Until R7, Cargo tier 2 still sells coffee and starfruit seeds (SPEC: only from Verdant Botany Lab); Shipping Desk nodes show
+  on no tab until R6.
 
 - Point Defense asteroid waves are still rerolled by a reload (the shield problem is not); the angles are read off the canvas,
   so a reroll gives no easier maths.
 - Old saves keep any permanent Mass already gained from food; new snacks give money, not Mass.
-- A concept-check popup can be skipped by reloading (it only grants a buff, never a penalty).
+- A concept-check popup can be skipped by reloading (it only grants XP, never a penalty).
 - MathML uses the browser's maths font, which looks a little different across browsers (Chrome vs Firefox).
 
 - Golden Jigger's "+25% tolerance in all ch1 minigames" applies to the Bar, Snack Extruder and Hydroponics accuracy, not to

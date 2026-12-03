@@ -101,7 +101,8 @@ export function needs(state, c) {
   const def = c.kind === 'drink' ? B.recipes[c.id] : B.snacks[c.id];
   const want = {};
   for (const i of def.ingredients) if (!FREE.has(i)) want[i] = (want[i] ?? 0) + 1;
-  return Object.entries(want).map(([id, need]) => ({ id, need, have: state.inv[id] ?? 0 }));
+  const subs = id => (B.bar.substitutes[id] ?? []).reduce((a, x) => a + (state.inv[x] ?? 0), 0);
+  return Object.entries(want).map(([id, need]) => ({ id, need, have: (state.inv[id] ?? 0) + subs(id) }));
 }
 export function canAccept(state, idx) {
   const b = barState(state), c = b.seats[idx];
@@ -118,7 +119,13 @@ export function turnAway(state, idx, now) {
 export function accept(state, idx, rng, now) {
   if (!canAccept(state, idx)) return null;
   const b = barState(state), c = b.seats[idx];
-  for (const x of needs(state, c)) { state.inv[x.id] -= x.need; if (!state.inv[x.id]) delete state.inv[x.id]; }
+  for (const x of needs(state, c)) {
+    let left = x.need;
+    for (const id of [x.id, ...(B.bar.substitutes[x.id] ?? [])]) {
+      const n = Math.min(left, state.inv[id] ?? 0); if (!n) continue;
+      state.inv[id] -= n; left -= n; if (!state.inv[id]) delete state.inv[id];
+    }
+  }
   freeSeat(state, idx, now);
   b.order = c.kind === 'drink' ? { ...c, lines: drinkLines(c.id, rng, { tourist: c.tourist }), cur: 0, startedAt: now }
     : { ...c, problem: snackProblem(c.id, rng), length: 0, startedAt: now };

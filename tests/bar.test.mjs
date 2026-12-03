@@ -13,7 +13,7 @@ import { LEN_CM } from '../src/problems/unit-length.js';
 import { initHooks } from '../src/systems/hooks.js';
 initHooks();
 
-const level = (s, job, L) => { s.jobs[job].xp = xpForLevel(L); };
+const level = (s, job, L) => { s.jobs[job].xp = xpForLevel(L, job); };
 
 test('every drink recipe fits the glass (500 seeded orders per recipe, tourists too)', () => {
   const cap = B.bar.glassFill * B.bar.glassMl;
