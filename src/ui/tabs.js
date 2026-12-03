@@ -14,7 +14,7 @@ const ALL_TABS = [
   { id: 'kitchen', off: true, name: 'Snack Extruder', icon: '🌭', dept: 'Service', job: 'kitchen', unlocked: s => !!s.unlocks.kitchen, lock: 'Defeat 1.3a The Health Inspector' },
   { id: 'hydro', name: 'Hydroponics', icon: '🌱', dept: 'Service', job: 'hydro', unlocked: () => true,
     badge: (s, now) => readyCount(s, now) > 0 },
-  { id: 'shop', name: 'Cargo Shop', icon: '📦', dept: 'Supply', unlocked: () => true },
+  { id: 'shop', name: 'Cargo', icon: '📦', dept: 'Supply', unlocked: () => true },
   { id: 'shipping', name: 'Shipping Desk', icon: '🚚', dept: 'Supply', job: 'shipping', unlocked: s => !!s.unlocks.shipping, lock: 'Defeat 1.4 The Pedantic Auditor', badge: s => readyToShip(s) },
   { id: 'quartermaster', off: true, name: "Quartermaster's Guess", icon: '📋', dept: 'Supply', job: 'quartermaster', unlocked: s => !!s.unlocks.quartermaster, lock: 'Defeat 1.4 The Pedantic Auditor' },
   { id: 'courier', ch: 3, name: 'Pod Courier', icon: '🛰️', dept: 'Supply', job: 'courier', unlocked: s => !!s.unlocks.courier, lock: 'Defeat the Ch2 Cert' },

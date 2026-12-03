@@ -12,6 +12,7 @@ def('id_technician', { ch: 2, name: 'Technician ID', icon: '💳', type: 'gear',
 def('id_engineer', { ch: 2, name: 'Engineer ID', icon: '💳', type: 'gear', slot: 'id', bonus: { autoSlots: 3 }, sell: 0 });
 def('id_quartermaster', { ch: 2, name: 'Quartermaster ID', icon: '💳', type: 'gear', slot: 'id', bonus: { autoSlots: 4 }, sell: 0 });
 def('rubber_gloves', { name: 'Rubber Gloves', icon: '🧤', type: 'gear', slot: 'gloves', bonus: { barTol: B.bar.rubberGlovesTolMult - 1 }, desc: 'Bar tolerance +5%' });
+def('padded_vest', { name: 'Padded Vest', icon: '🧥', type: 'gear', slot: 'suit', massPct: 0.10 });
 def('hard_hat', { name: 'Hard Hat', icon: '⛑️', type: 'gear', slot: 'head', massPct: 0.04 });
 def('work_boots', { name: 'Work Boots', icon: '🥾', type: 'gear', slot: 'boots', massPct: 0.05 });
 def('oxygen_tank', { name: 'Oxygen Tank', icon: '🛢️', type: 'gear', slot: 'back', massPct: 0.08 });

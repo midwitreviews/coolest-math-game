@@ -340,7 +340,7 @@ B.prices = {
   seed_coffee: { buy: 10, sell: 3 }, seed_starfruit: { buy: 16, sell: 5 },
   seed_mutant_starfruit: { sell: 40 }, seed_gravmelon: { buy: 40, sell: 10 },
   cheat_sheet: { sell: 10 },
-  rubber_gloves: { buy: 60, sell: 20 }, work_boots: { buy: 60, sell: 20 }, oxygen_tank: { buy: 150, sell: 50 }, hard_hat: { buy: 120 },
+  rubber_gloves: { buy: 60, sell: 20 }, work_boots: { buy: 60, sell: 20 }, oxygen_tank: { buy: 150, sell: 50 }, hard_hat: { buy: 120 }, padded_vest: { buy: 350 },
   // Bar supplies (SPEC §4.4.2): snack prices roughly break even against these
   ice: { buy: 1, sell: 3 }, dough: { buy: 2 }, salt: { buy: 1 }, bun: { buy: 2 }, synthmeat: { buy: 3 }, cheese: { buy: 3 },
   salvage_crate: { sell: 15 },
@@ -531,9 +531,12 @@ B.fabRecipes = {
 
 // Cargo Shop stock: tier 1 at start, tier 2 after boss 1.5.
 B.shop = {
-  tier1: ['ice', 'seed_wheat', 'seed_lime', 'rubber_gloves', 'work_boots', 'oxygen_tank'],
+  tier1: ['ice', 'seed_wheat', 'seed_lime'],        // Supplies (SPEC §4.4.2)
+  gear: ['rubber_gloves', 'work_boots', 'oxygen_tank'], // the Locker's gear shop
+  gearTier2: ['hard_hat', 'padded_vest'],
+  bulkPack: 5, bulkDiscount: 0.8, // Cargo tier 2: ×5 packs at this fraction of the price
   snackSupplies: ['dough', 'salt', 'bun', 'synthmeat', 'cheese'], // after the 1.3a boss
-  tier2: ['hard_hat'],          // coffee and starfruit seeds come from Verdant Botany Lab (SPEC §4.4.2)
+  tier2: [],                    // coffee and starfruit seeds come from Verdant Botany Lab (SPEC §4.4.2)
   crateBuyPrice: 120,
   gravmelonSeedAfter: 'b3.6',
 };

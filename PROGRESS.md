@@ -35,9 +35,9 @@ committed and pushed (see `CLAUDE.md`).
 - [x] Remove selling from Cargo
 
 ### R7: UI
-- [ ] Cargo: Locker (paper doll, owned gear with stars, stat breakdown, full inventory) + gear shop with stat previews + Supplies with Shelving
-- [ ] Gear converted to Mass % / utility; duplicate gear → stars
-- [ ] Inventory shown only where used (Bar shelf, Hydroponics seed packets); right column = Calc + Scratch only
+- [x] Cargo: Locker (paper doll, owned gear with stars, stat breakdown, full inventory) + gear shop with stat previews + Supplies with Shelving
+- [x] Gear converted to Mass % / utility; duplicate gear → stars
+- [x] Inventory shown only where used (Bar shelf, Hydroponics seed packets); right column = Calc + Scratch only
 
 ### R8: Balance pass
 - [ ] Play chapter 1 end to end; tune `balance.js` against the Force targets in SPEC §11; update smoke test
@@ -99,6 +99,14 @@ _Built and pushed before the rework. Chapters 2–3 stay in the code for referen
 Live build: https://midwitreviews.github.io/coolest-math-game/ (GitHub Pages, redeploys on each push to `main`).
 
 ## How to test the latest milestone
+
+**R7 (UI):** the right column has only 🧮 Calc and ✏️ Scratch. 📦 Cargo opens on 👕 Locker: paper doll (head, suit, gloves,
+boots, back, 2 trinkets), your gear as cards with stars and an Equip/Take off button (or drag onto the doll), a Stats
+panel (Force = Mass × Accel with the gear and recipe parts), the gear shop ("+8% Mass · +4.8 kg, +4.8 N, hits to kill 6 →
+5"; owned items say "Owned ★n"), and everything else you own plus the cargo hold. Debug $500 → buy Work Boots: it is
+worn at once. 🧺 Supplies: ice, seeds, snack supplies (after 1.3a) with shelf stock/cap, and Shelving (+5 to every cap,
+$40 × 1.5ⁿ). After "Skip to" 1.6 (1.5 cleared): ×5 packs at 20% off, Hard Hat and Padded Vest. Hydroponics shows seed
+packets: click one to plant it in the first empty tray.
 
 **R6 (Shipping Desk):** debug "Skip to" 1.5 (clears 1.4) → 🚚 Shipping Desk in Supply (Quartermaster is gone). One
 Kepler Mining contract is waiting: it wants produce you can grow (wheat at Hydroponics Lv 1) and shows its offers. Give
@@ -189,6 +197,12 @@ Current Boss → answer 3 problems to beat 1.3a. `node --test tests/` and `node 
 ## Decisions
 
 _(One line per implementation decision, newest first.)_
+
+- R7: buying gear equips it when its slot is empty (or only the jumpsuit is there); otherwise it waits in the Locker.
+  The gear shop never sells an item you own (one copy each). The Grey Jumpsuit can't be taken off.
+- R7: Cargo tier 2 = ×5 packs at `shop.bulkDiscount` (80%) of the price, plus Hard Hat and Padded Vest ($350, +10% Mass).
+- R7: the old right-column inventory (`ui/inventory.js`) is kept for shelved chapters but renders nothing without its pane.
+- R7: Locker icon is 👕 (🧍 is newer than Windows 10).
 
 - R6: contract size: each wanted kind is `shipping.wantBase` (5) × (1 + 12%/level) × 0.75–1.25 (imports ÷4); offers are one
   weighted roll of the outpost table per wanted kind (a rare import wanted by Rigel counts as 3 rolls); Customs ×2 both.
@@ -327,7 +341,6 @@ _(One line per implementation decision, newest first.)_
 
 _(Newest first.)_
 
-- Until R7, gear from shipments is equipped from the old right-column inventory; there is no Locker or stat preview yet.
 
 - Point Defense asteroid waves are still rerolled by a reload (the shield problem is not); the angles are read off the canvas,
   so a reroll gives no easier maths.

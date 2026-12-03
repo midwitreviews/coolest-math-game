@@ -114,7 +114,16 @@ export const hydroView = {
       timers = [];
       const trays = ensureTrays(s);
       const lastHarv = s.hydro.lastResult;
-      mount(body, roadmapStrip('hydro'),
+      const crops = Object.keys(B.crops).filter(c => cropUnlocked(s, c) && (!B.crops[c].advanced || s.unlocks.advancedCrops));
+      const free = trays.findIndex((t, i) => !t && !pending[i]);
+      const packets = h('div.panel', h('h3', '🌱 Seed packets'), h('div.seedpackets', crops.map(c => {
+        const seeds = s.inv[CROPS[c].seed] ?? 0, prod = CROPS[c].produce, can = seeds > 0 && free >= 0;
+        return h('div.packet' + (seeds ? '' : '.empty'), { 'data-packet': c, title: can ? `Plant in tray ${free + 1}` : seeds ? 'No empty tray' : 'No seeds: Cargo sells wheat and lime seeds; harvests give seeds back.',
+          on: { click: () => { if (can) choose(free, c); } } },
+          h('div', `${itemDef(prod).icon} ${CROPS[c].name}`, isNew(s, 'crop:' + c) ? newTag() : null), h('div.n', `${seeds} seed${seeds === 1 ? '' : 's'}`),
+          h('div.small', `shelf ${s.inv[prod] ?? 0}/${shelfCap(s, prod)}`));
+      })), h('p.small.dim', free >= 0 ? `Click a packet to plant it in tray ${free + 1}, or pick a seed on any empty tray.` : 'All trays are busy.'));
+      mount(body, roadmapStrip('hydro'), packets,
         h('div.panel', h('p.small.dim', bandText(s) + ` ${trays.length} trays.`),
           lastHarv ? h('div.result', lastHarv) : null,
           h('div.grid2', trays.map(trayEl))));

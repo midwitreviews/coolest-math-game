@@ -1,10 +1,10 @@
-// Right-column tools: Gear (paper doll + inventory), Calculator and Scratchpad.
+// Right-column tools: Calculator and Scratchpad (gear lives in Cargo's Locker, SPEC §9).
 // The calculator's "→ Answer" sends its result to the answer box you used last.
 import { h, mount, btn } from './dom.js';
 import { G, save } from '../game.js';
 import { evaluate, fmtCalc } from '../systems/calc.js';
 
-let panes = null, active = 'gear';
+let panes = null, active = 'calc';
 
 // --- which answer box receives "→ Answer" --------------------------------------
 let lastAnswer = null;
@@ -28,26 +28,24 @@ export function sendToAnswer(text) {
 
 export function initTools() {
   const root = document.getElementById('right');
-  const gear = h('div.pane#gear-pane');
   const calc = calculator();
   const scratch = scratchpad();
-  panes = { gear, calc: calc.el, scratch: scratch.el };
-  const tabs = h('div.tool-tabs', [['gear', '🎒 Gear'], ['calc', '🧮 Calc'], ['scratch', '✏️ Scratch']].map(([id, label]) =>
+  panes = { calc: calc.el, scratch: scratch.el };
+  const tabs = h('div.tool-tabs', [['calc', '🧮 Calc'], ['scratch', '✏️ Scratch']].map(([id, label]) =>
     h('button.tool-tab', { 'data-tool': id, on: { click: () => showTool(id) } }, label)));
-  mount(root, tabs, gear, calc.el, scratch.el);
+  mount(root, tabs, calc.el, scratch.el);
   panes.onShow = { scratch: scratch.resize, calc: calc.focus };
-  showTool(G.state?.settings?.tool ?? 'gear', false);
+  showTool(G.state?.settings?.tool ?? 'calc', false);
   window.addEventListener('resize', () => { if (active === 'scratch') scratch.resize(); });
 }
 export function showTool(id, remember = true) {
-  if (!panes?.[id]) id = 'gear';
+  if (!panes?.[id]) id = 'calc';
   active = id;
-  for (const k of ['gear', 'calc', 'scratch']) panes[k].style.display = k === id ? '' : 'none';
+  for (const k of ['calc', 'scratch']) panes[k].style.display = k === id ? '' : 'none';
   for (const b of document.querySelectorAll('.tool-tab')) b.classList.toggle('active', b.dataset.tool === id);
   panes.onShow?.[id]?.();
   if (remember && G.state) { G.state.settings.tool = id; save(); }
 }
-export function gearPane() { return document.getElementById('gear-pane'); }
 
 // --- calculator -------------------------------------------------------------------
 function calculator() {

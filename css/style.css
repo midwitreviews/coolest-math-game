@@ -362,3 +362,17 @@ p.big { font-size: 20px; font-weight: bold; text-align: center; }
 #levelup.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; cursor: pointer; }
 #levelup .lvl-title { font: 30px var(--chunky); color: #ffe83d; text-shadow: var(--outline), 0 0 18px #ff9a00; letter-spacing: 2px; animation: popin .5s cubic-bezier(.3,1.8,.5,1); }
 #levelup ul { list-style: none; padding: 0; margin: 8px 0; font-weight: bold; }
+
+/* Cargo (rework R7) */
+.subtabs { display: flex; gap: 8px; margin: 0 0 10px; }
+.gearcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.gearcard { background: rgba(8,5,28,.45); border: 3px solid var(--line); border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.gearcard.on { border-color: #7dff7a; }
+.gearcard .stars, .slot .q { color: #ffe83d; }
+pre.breakdown { white-space: pre-wrap; font: 14px/1.45 ui-monospace, Consolas, monospace; margin: 0; }
+.doll.ch1 { grid-template-columns: repeat(4, 1fr); }
+.seedpackets { display: flex; flex-wrap: wrap; gap: 8px; }
+.packet { background: #fffbe0; color: #1a1046; border: 3px solid var(--line); border-radius: 10px; padding: 6px 10px; cursor: pointer; text-align: center; min-width: 110px; }
+.packet.empty { opacity: .5; cursor: default; }
+.packet .n { font-weight: bold; }
+.chips.inv .chip { color: #1a1046; }

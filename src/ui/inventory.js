@@ -32,6 +32,7 @@ function doAct(fn) { fn(); markDirty('inv', 'stats', 'side'); save(); }
 
 export function renderInventory() {
   const s = G.state, root = document.getElementById('gear-pane');
+  if (!root) return; // chapter 1: no general inventory panel (SPEC §9); the Locker is in Cargo
   if (selected && !(s.inv[selected] > 0)) selected = null;
   const st = computeStats(s, now());
   const doll = h('div.doll', SLOTS.map(slot => {
