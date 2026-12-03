@@ -58,6 +58,17 @@ Live build: https://midwitreviews.github.io/coolest-math-game/ (GitHub Pages, re
 
 ## How to test the latest milestone
 
+**Owner feedback 2026-12-03 (bugs + bar/calculator/maths):** start a new game (Settings → reset, or a private window).
+- A "📏 New units" card appears at the top of the right column explaining N, kg, m/s² and the first Bar order's units. "Got it" closes it.
+  Every later new unit gets its own card once. Training Manuals → 📏 Units lists them all.
+- Prompts, worked steps and manual formulas render as real maths (fractions, vectors, superscripts).
+- Bar: orders arrive at random (open "Order mix" to see the odds shift as you serve). There are no ingredients to buy and nothing
+  goes into the inventory; you are paid when you serve. Kitchen: same.
+- Reload on any problem (boss, Bar mid-order, Fermi, Pod, Refinery pour, Hydroponics, Shield, jams): the numbers stay the same.
+- 🧮 Calc tab: type `1.5 × 29.5735`, Enter, then press the yellow "→ Put result in the answer box". ✏️ Scratch draws.
+  The number pad sits next to every typed answer box (hide it in Settings).
+- `$` for spacebucks; the boss tab is first in the sidebar; no scrollbar or outline overlaps on hover/focus.
+
 **Restyle:** open any tab; text should be large and readable, buttons glossy and bouncy. Point Defense canvas labels are
 readable and flip left near the right edge. `node --test tests/` includes the Windows 10 emoji check.
 
@@ -89,6 +100,22 @@ Current Boss → answer 3 problems to beat 1.3a. `node --test tests/` and `node 
 ## Decisions
 
 _(One line per implementation decision, newest first.)_
+
+- Maths: own TeX-subset → MathML converter (`src/tex.js`) instead of KaTeX/MathJax (no runtime deps, no network; MathML is native
+  in Chrome 109+, Firefox, Safari). `h()` renders any string containing `\( \)` as maths, so views need no changes. Sig figs and
+  Fermi stay plain text (sig-fig strings must read literally; Fermi is prose).
+- Units: the card explains units from a problem's `\unit{}` tags plus its answer unit; compound units not in the glossary are
+  explained by their parts ("cm/h" → cm, h). Seen units live in `state.unitsSeen`. Stat-bar units are introduced on first launch.
+- The "New unit" card sits in the right column's flow (not floating) so it never covers an answer box.
+- Calculator trig is in degrees (the game's convention); "→ answer box" fills the modal's answer box first, else the last one used.
+- Number pad: shown by default, Settings toggle `settings.keypad`.
+- Problems on screen are stored in `state.pending[key]` with a tag (boss phase+attempt, jam step, etc.) and only cleared when
+  answered, so reloading never rerolls. Hydroponics keeps one pending problem per crop.
+- Bar orders: 7 tiers (1–3 ingredients, then 1–2 by mass); a tier's weight ramps up as the tier below is served at ≥70% quality
+  (6 serves to full) and fades (to 10%) as the tier above is served (15 serves). Pay = tier price × quality, tip at 95%.
+- Drink names, customers and ingredients are random from joke lists; densities are the real constraint, names are flavour.
+- A perfect order has an 8% chance to tip a 📝 Cheat Sheet (replaces the old Plasma Punch source).
+- Save v2 migration refunds removed items (ingredients, drinks, food) at their old sell price × quality; the drink buff is dropped.
 
 - Restyle (owner design feedback): Flash-game look per SPEC §9; canvas colours/fonts updated to match (turret labels 19 px
   and flip left near the right edge; pod track labels every 20%). Emoji newer than Win10 swapped: ID cards 💳, Oxygen Tank 🛢️,
@@ -140,6 +167,12 @@ _(One line per implementation decision, newest first.)_
 
 _(Newest first.)_
 
+- Point Defense asteroid waves are still rerolled by a reload (the shield problem is not); the angles are read off the canvas,
+  so a reroll gives no easier maths.
+- Old saves keep any permanent Mass already gained from food; new snacks give money, not Mass.
+- A concept-check popup can be skipped by reloading (it only grants a buff, never a penalty).
+- MathML uses the browser's maths font, which looks a little different across browsers (Chrome vs Firefox).
+
 - Golden Jigger's "+25% tolerance in all ch1 minigames" applies to the Bar, Snack Extruder and Hydroponics accuracy, not to
   Quartermaster's log-scale bands.
 - Balance numbers are first guesses: no real playtest yet.
@@ -148,6 +181,13 @@ _(Newest first.)_
 ## Owner feedback log
 
 _(Paste batched feedback here or in chat, labelled **bug** or **design**. Newest first.)_
+
+- 2026-12-03 **bug**: logo animation restarts (stat bar rebuilt every tick); native scrollbars on hover; yellow outlines clipped or
+  overlapping; `§` reads as a digit; reloading a tab rerolls the problem. **All fixed.**
+- 2026-12-03 **design**: built-in calculator with "send to answer", scratchpad, number pad. **Done.**
+- 2026-12-03 **design**: Bar/Kitchen orders random, weighted toward harder ones as they are solved; served to the customer (not the
+  inventory); no timed drink buffs; funny random drink names and ingredients. **Done** (SPEC §4.1–4.2 updated).
+- 2026-12-03 **design**: render maths with LaTeX or similar; explain units when first introduced; boss at the top of the list. **Done.**
 
 - 2026-12-03 **design**: UI text too small; make it bigger, more colourful, fun, "janky early-2010s Flash game". No emoji
   Windows 10 can't show. Drop the Pages setup steps from the README. **Done** (SPEC §9 updated).

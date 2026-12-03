@@ -555,10 +555,25 @@ prices: each unit sold drops that item's price by 2% (floor 50%), recovering 1% 
   - fixed top stat bar
   - left sidebar of tabs
   - centre panel for the active view
-  - right column with paper doll + inventory, which collapses under the centre on narrow
-    screens
+  - right column with tool tabs (🎒 Gear: paper doll + inventory; 🧮 Calc; ✏️ Scratch), which
+    collapses under the centre on narrow screens
   - bottom Station Log ticker
+- The Current Boss tab (and Incident, while one is active) sits at the top of the sidebar, above
+  the departments.
 - Tab badges (a dot): crop ready, machine jammed, boss killable in one hit, incident active.
+- Money is shown as `$` (spacebucks).
+- **Problem tools (owner request, 2026-12-03):**
+  - Calculator: + − × ÷ ^, brackets, √, trig in degrees, log/ln, π, ×10ⁿ, Ans. A "→ Put result in
+    the answer box" button fills the answer box on screen (or the one used last).
+  - Scratchpad: a canvas to draw on (colours, eraser, undo, clear); not saved.
+  - Number pad next to every typed answer (digits, ., ±, ×10ⁿ, ⌫, C, Enter); can be hidden in Settings.
+- **Maths display:** prompts, worked steps and manual formulas are written in a TeX subset
+  (`\( … \)` inline, `\[ … \]` display) and rendered as MathML by `src/tex.js` (no library, no
+  network). Canvas, log and tooltip text uses its plain-text form.
+- **Units:** the first time a unit appears in a problem (and the stat-bar units N, kg, m/s² on first
+  launch), a "New unit" card explains it. Training Manuals has a Units glossary page. Every unit a
+  generator uses must have a glossary entry (tested).
+- **Problems never reroll on reload:** a problem on screen is saved until it is answered.
 
 ---
 
