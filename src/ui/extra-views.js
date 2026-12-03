@@ -6,5 +6,6 @@ import { turretView } from '../minigames/turret.js';
 import { refineryView } from '../minigames/refinery.js';
 import { fabricatorView } from '../minigames/fabricator.js';
 import { automationView } from './automation.js';
+import { podView } from '../minigames/pod.js';
 export const extraViews = { kitchen: extruderView, hydro: hydroView, quartermaster: fermiView, turret: turretView,
-  refinery: refineryView, fabricator: fabricatorView, automation: automationView };
+  refinery: refineryView, fabricator: fabricatorView, automation: automationView, courier: podView };

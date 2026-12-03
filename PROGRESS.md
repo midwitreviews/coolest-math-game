@@ -38,13 +38,13 @@ ends playable, tested, committed and pushed (see `CLAUDE.md`).
 - [x] Bosses 2.2a, 2.2b, 2.3, 2.4 and the Ch2 Cert; ch2 concept checks; manuals
 
 ### M4: Chapter 3 + demo ending
-- [ ] Generators + tests: `const-velocity`, `avg-velocity`, `inst-velocity`, `kinematics`, `free-fall`, `integrate-accel`
-- [ ] Pod Courier modes A–D, pod engines Mk I–III, v–t graph after Mode B
-- [ ] Ice Ring and Deep Field asteroid fields (pod-range gating), Comet Heart rare
-- [ ] Drop Pods; advanced Hydroponics crops (`integrate-accel`)
-- [ ] Autopilot module
-- [ ] Bosses 3.1, 3.2, 3.4, 3.5, 3.6 and the Ch3 Cert; Calculus Refresher manuals; ch3 concept checks
-- [ ] Demo ending screen
+- [x] Generators + tests: `const-velocity`, `avg-velocity`, `inst-velocity`, `kinematics`, `free-fall`, `integrate-accel`
+- [x] Pod Courier modes A–D, pod engines Mk I–III, v–t graph after Mode B
+- [x] Ice Ring and Deep Field asteroid fields (pod-range gating), Comet Heart rare
+- [x] Drop Pods; advanced Hydroponics crops (`integrate-accel`)
+- [x] Autopilot module
+- [x] Bosses 3.1, 3.2, 3.4, 3.5, 3.6 and the Ch3 Cert; Calculus Refresher manuals; ch3 concept checks
+- [x] Demo ending screen
 
 ### M5: Retention systems and finish
 - [ ] Jams (spaced review schedule), Overclock stacks, manual-reward reduction after automation
@@ -55,6 +55,10 @@ ends playable, tested, committed and pushed (see `CLAUDE.md`).
 - [ ] README: how to play locally and how to enable GitHub Pages
 
 ## How to test the latest milestone
+
+**M4 (Ch3 + ending):** debug "Skip to" 3.1 opens the Pod Courier (Mode A). Skip further to open modes B/C/D,
+Drop Pods (3.5) and advanced crops (3.6: plant the Gravmelon seeds it gives you). Give `engine_mk2` via
+debug and install it in the Courier tab to open the Ice Ring field. Beat The Meteor Shower for the ending.
 
 **M3 (Ch2 + automation):** debug "Skip to" 2.2b (Lost Shuttle) opens Point Defense with Offset mode, the
 Refinery and the Fabricator; skip to 2.4 for Shield Calibration. Turret: click a rock, type the angle, Enter
@@ -74,6 +78,11 @@ Current Boss → answer 3 problems to beat 1.3a. `node --test tests/` and `node 
 ## Decisions
 
 _(One line per implementation decision, newest first.)_
+
+- Pod Mode B: 70% flip-time runs (d = a·t_f²), 30% braking-distance runs (arrive at v₀, enter the distance). Mode A uses km distances at Courier difficulty 3.
+- Pod runs are graded and paid on submit; the canvas animation (3 s) is cosmetic. The v–t graph overlays your run and the ideal.
+- Installing a pod engine swaps it with the current one (Mk I is not returned to the inventory). Mk II/III recipes are always known.
+- The 3.6 boss also gives 2 Gravmelon seeds; Gravmelon seeds are sold at Cargo after 3.6.
 
 - Certification ID cards auto-equip when they have more automation slots than the current card.
 - Turret: the laser hits whichever live rock's window contains the shot; mastery accuracy = clamp(1 − error / 8°) vs the targeted rock. Rocks spawn 1.5 s apart and last 20 s; a new wave starts when all are gone.
