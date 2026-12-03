@@ -107,7 +107,8 @@ Tabs: **Boss**, **Bar**, **Hydroponics**, **Shipping** (after boss 1), **Locker*
 4. **Serve:** a sound and a coin pop. Pay = `price × quality × streak × multipliers`.
    **Streak:** +5% per good serve; only a pour below 70% quality breaks it.
 5. **Recipe stars:** each good serve fills that recipe's star bar. Stars give Accel. At ★5 the
-   recipe is **mastered** (the Bar Manager will run it after the chapter, §9.1).
+   recipe is **mastered**: it gets Muscle Memory (one-click serves at 60% pay, §9.2), and the Bar
+   Manager will run it after the chapter.
 
 The Bar is **fully active** in Chapter 1: nothing happens at the Bar while you're away.
 
@@ -183,7 +184,8 @@ after.
    harvest, so the amount you can earn while away is capped by your number of trays.
 4. **Harvest** by click: produce pops into stock, and 1–2 seeds come back.
 5. **Crop stars:** each Good or Perfect timer fills that crop's star bar. Stars give permanent
-   **Mass** (bigger for slow crops), so planting a variety pays.
+   **Mass** (bigger for slow crops), so planting a variety pays. A ★5 crop gets an Auto-Timer
+   (§9.2): planted with the right minutes, no question asked.
 
 **Crop choice is a timing choice:** short crops pay best per hour if you'll be back soon;
 long crops pay more per harvest and suit leaving overnight.
@@ -346,15 +348,52 @@ Upgrades raise storage a little (more trays, a bigger till), never without limit
 - Staff income is a share of what that recipe earns you actively right now, so it keeps every
   upgrade and milestone and scales without its own curve.
 
-**Keeping old jobs relevant in later chapters:**
-1. **Their outputs are inputs.** New chapters' systems consume drinks, produce and snacks
-   (e.g. crew rations for Chapter 2's mining shifts), so old jobs keep running in soft idle.
-2. **Rush Nights:** every so often an old job asks for an active burst (e.g. 8 VIP orders in a
-   row) using its old concepts, for a big reward in the *new* chapter's currency. This doubles
-   as spaced review.
-3. **Later bosses re-use old concepts** inside their word problems (principle 4), so old skills keep
-   paying off.
-### 9.2 Grades α → ω (the long grind)
+**Keeping old jobs relevant: see §9.2.**
+
+### 9.2 Keeping early systems fun after their bosses are dead
+
+The risk: once you've beaten the 1.3 bosses, converting cL to mL for the 200th Margarita is a
+chore. Cook calls this burnout: a mastered skill is only fun as a tool for something new. Three
+layers deal with it.
+
+**1. Mastery autopilot: mastered maths stops being asked.**
+- A **★5 recipe** gets **Muscle Memory**: serving it is one click (Serve → instant perfect
+  pour) at **60% pay and no XP**. It's quick filler that keeps the streak alive, but a pour you
+  actually work out pays more. So your active Bar time goes to recipes and twists you *haven't*
+  mastered, which is also where XP, stars and Accel are.
+- A **★5 crop** gets an **Auto-Timer**: it's planted with the right minutes, no question asked.
+  Hydroponics then really is soft idle: harvest, replant, leave.
+- Unmastered recipes, new twists (Rounds, shooters, shaken, receipts) and new crops still ask the
+  maths. So the problems you see are always the ones you're still learning.
+
+**2. Lenses: every later chapter retrofits an old job with its new concept.**
+Old jobs become a practice ground for new physics, so their *maths* changes even though the
+station doesn't. Rule: **every chapter adds at least one lens to an older job.** Drafts (not
+built; they belong with their chapters):
+
+| Chapter | Lens on an old job |
+|---|---|
+| 2 Vectors | **Bar delivery drone:** fly drinks to tables at a heading and range (components) |
+| 3 Motion in 1D | **Hydroponics growth spurts:** growth rate that ramps up, so integrate to find the time (as DESIGN.md already planned for 3.6) |
+| 5–6 Newton, friction | **Bar slide:** slide a glass down the counter to a far seat; pick the push speed from μ |
+| 7–8 Energy | **Grow lamps on the power grid:** watts and joules per harvest |
+| 10 Rotation | **Blender and centrifuge juicer:** rpm and angular deceleration |
+| 14 Fluids | **Keg pressure and irrigation:** flow rate and Bernoulli at the taps and trays |
+| 16–17 Waves, sound | **Bar Gig:** tune the house band; a well-tuned band multiplies tips |
+
+A lens adds a new kind of order or crop with better pay, so the old job is worth playing
+actively again, for a while, with new maths.
+
+**3. Progress that isn't maths:**
+- **Grades α → ω** (§9.3) keep old jobs' surplus useful for the whole game.
+- **The Bar Manager** (after the Gala) runs mastered recipes into a capped till.
+- **Outputs are inputs:** later systems consume drinks, produce and snacks (e.g. crew rations
+  for Chapter 2's mining shifts).
+- **Rush Nights:** an occasional short burst of *old* concepts against a timer, for a big reward
+  in the new chapter's currency. This is spaced review, and the timer makes easy maths exciting.
+- **Later bosses re-use old concepts** inside their word problems (principle 4).
+
+### 9.3 Grades α → ω (the long grind)
 
 Each job has a stockpile that grows faster than its normal uses. A **sink** turns that surplus
 into permanent progress. Every sink uses the same 24 **grades**, the lowercase Greek alphabet:
