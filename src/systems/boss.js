@@ -37,7 +37,7 @@ export function isBossDefeated(state, id) { return BOSSES.findIndex(b => b.id ==
 // Apply rewards. Returns a list of reward strings.
 export function grantReward(state, reward) {
   const lines = [];
-  if (reward['§']) { addMoney(state, reward['§']); lines.push(`${reward['§']} §`); }
+  if (reward['§']) { addMoney(state, reward['§']); lines.push(`$${reward['§']}`); }
   for (const [id, n] of Object.entries(reward.items ?? {})) {
     add(state, id, n, { silent: true }); lines.push(`${itemDef(id).icon} ${itemDef(id).name}${n > 1 ? ' ×' + n : ''}`);
     // a better ID card is equipped straight away (it sets automation slots)
@@ -54,7 +54,7 @@ export function grantReward(state, reward) {
 export function grantDrops(state, drops) {
   const lines = [];
   for (const [id, n] of Object.entries(merge(drops))) {
-    if (id === '§') { addMoney(state, n); lines.push(`${n} §`); }
+    if (id === '§') { addMoney(state, n); lines.push(`$${n}`); }
     else { add(state, id, n); lines.push(`${itemDef(id).icon} ${itemDef(id).name}${n > 1 ? ' ×' + n : ''}`); }
   }
   return lines;

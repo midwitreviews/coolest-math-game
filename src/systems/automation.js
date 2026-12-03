@@ -168,7 +168,7 @@ export function clearJam(state, id, rng, now = Date.now()) {
   const lines = [];
   for (const [k, v] of Object.entries(pay)) {
     const n = v * B.automation.jamPayoutMult;
-    if (k === '§') { addMoney(state, n); lines.push(`${Math.round(n)} §`); } else { add(state, k, n, { silent: true }); lines.push(`${itemDef(k).name} ×${n}`); }
+    if (k === '§') { addMoney(state, n); lines.push(`$${Math.round(n)}`); } else { add(state, k, n, { silent: true }); lines.push(`${itemDef(k).name} ×${n}`); }
   }
   const drops = roll('rare_roll', rng, { extraRolls: B.automation.jamRareRolls - 1 });
   lines.push(...grantDrops(state, drops));

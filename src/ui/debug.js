@@ -78,7 +78,7 @@ export function renderDebug() {
     h('div.row', h('b', 'DEBUG'), h('span.dim.small', '(` to close)'), h('span', { style: { marginLeft: 'auto' } }, btn('×', () => { G.debug = false; renderDebug(); }, 'small'))),
     h('h3', 'Current answer'), ansEl,
     h('h3', 'Grant'),
-    h('div.row', money, btn('§', () => { addMoney(s, +money.value); done(); }, 'small')),
+    h('div.row', money, btn('$', () => { addMoney(s, +money.value); done(); }, 'small')),
     h('div.row', itemSel, itemN, btn('Give', () => { add(s, itemSel.value, +itemN.value); done(); }, 'small')),
     h('h3', 'Mastery / levels'),
     h('div.row', typeSel, rankN, btn('Set rank', () => { setRank(typeSel.value, Math.max(0, Math.min(5, +rankN.value))); done(); }, 'small')),

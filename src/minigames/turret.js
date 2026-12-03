@@ -1,6 +1,6 @@
 // Asteroid Turret (SPEC §5.1): canvas grid, type a firing angle; Offset and Shield modes.
 import { h, mount, btn } from '../ui/dom.js';
-import { G, now, markDirty, save, setProblem, difficulty } from '../game.js';
+import { G, now, markDirty, save, setProblem, difficulty, pending, clearPending } from '../game.js';
 import { viewTitle } from '../ui/layout.js';
 import { B } from '../balance.js';
 import { itemDef } from '../content/items.js';
@@ -175,11 +175,12 @@ export const turretView = {
     angIn.addEventListener('keydown', onKey); rngIn.addEventListener('keydown', onKey);
 
     // ---- shield calibration ----
-    function newShield() { shieldP = generate('dot-product', G.rng, 2, { mode: 'proj' }); shieldAt = now(); setProblem(shieldP); }
+    function newShield() { ({ p: shieldP, at: shieldAt } = pending('shield', () => ({ p: generate('dot-product', G.rng, 2, { mode: 'proj' }), at: now() }))); setProblem(shieldP); }
     function shieldSubmit(v) {
       const s = G.state;
       const g = gradeMinigame(shieldP, v);
       if (!g.valid) { toast('Enter a number.', 'bad'); return; }
+      clearPending('shield');
       recordSolve(s, 'dot-product', g.accuracy, (now() - shieldAt) / 1000, now());
       const mm = manualMult(s, 'dot-product');
       let line;

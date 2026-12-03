@@ -3,7 +3,7 @@
 export const BOSSES = [
   { id: 'b1.3a', ch: 1, section: '1.3', name: 'The Health Inspector', types: ['unit-volume'],
     blurb: 'A clipboard-wielding inspector demands proof that your pours match the regulations. Every measurement, in different units.',
-    reward: { '§': 50, unlock: ['kitchen'] }, unlockText: 'Kitchen (Snack Extruder); 50 §' },
+    reward: { '§': 50, unlock: ['kitchen'] }, unlockText: 'Kitchen (Snack Extruder); $50' },
   { id: 'b1.3b', ch: 1, section: '1.3', name: 'The Syrup Smuggler', types: ['density'],
     blurb: 'Someone is watering down the syrup. Weigh it, measure it, and catch them in the act.',
     reward: { items: { rubber_gloves: 1 }, unlock: ['barTier2'] }, unlockText: 'Bar recipes tier 2; Rubber Gloves' },

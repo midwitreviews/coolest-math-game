@@ -32,6 +32,7 @@ export function defaultState(now = Date.now()) {
     incidents: { active: null, lastCheck: now, cleared: 0 },
     rares: [],
     tutorialsSeen: {},
+    pending: {},
     settings: { scientific: false },
     demoEndSeen: false,
     stats: { bossesCleared: 0, drinks: 0, harvests: 0 },
