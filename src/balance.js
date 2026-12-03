@@ -141,16 +141,16 @@ export const B = {
     trays: 4,
     extraTraysLevel: 10,
     extraTrays: 2,
-    yieldBands: [              // by relative error, first match wins
-      { maxErr: 0.02, mult: 1.5, label: 'perfect' },
-      { maxErr: 0.10, mult: 1.0, label: 'good' },
-      { maxErr: 0.25, mult: 0.6, label: 'early/late' },
-      { maxErr: Infinity, mult: 0.25, label: 'withered' },
+    yieldBands: [              // by relative error, first match wins; seeds = [min, max] returned
+      { maxErr: 0.02, mult: 1.5, seeds: [1, 2], label: 'perfect' },
+      { maxErr: 0.10, mult: 1.0, seeds: [1, 2], label: 'good' },
+      { maxErr: 0.25, mult: 0.6, seeds: [1, 1], label: 'early/late' },
+      { maxErr: Infinity, mult: 0, seeds: [0, 0], label: 'withered' },   // nothing at all
     ],
+    maxGrowFactor: 3,          // entered grow time may be at most this × the true time
     tol: 0.25,                 // accuracy tolerance for mastery
     perfectBonusSeedChance: 0.15,
     mutantSeedChance: 0.05,    // on perfect Starfruit harvest
-    seedReturn: [1, 2],
     growJitter: 0.2,           // ± fraction around the crop's grow time
     tier2Level: 8,             // crops at/above this need the 1.3c boss
     autoAccuracy: 0.9,         // Hydro-Timer harvest accuracy

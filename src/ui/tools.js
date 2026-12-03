@@ -3,7 +3,6 @@
 import { h, mount, btn } from './dom.js';
 import { G, save } from '../game.js';
 import { evaluate, fmtCalc } from '../systems/calc.js';
-import { toast } from './modal.js';
 
 let panes = null, active = 'gear';
 
@@ -19,7 +18,7 @@ export function targetAnswerInput() {
 }
 export function sendToAnswer(text) {
   const inp = targetAnswerInput();
-  if (!inp) { toast('No answer box on screen. (Bar and Kitchen orders are poured, not typed.)', 'bad'); return false; }
+  if (!inp) return false; // the button is disabled when there is no answer box (SPEC §9)
   inp.value = text;
   inp.dispatchEvent(new Event('input', { bubbles: true }));
   inp.focus();
@@ -90,7 +89,7 @@ function calculator() {
     b.addEventListener('click', () => { fn(); });
     return b;
   };
-  const send = () => { const v = equals(); if (v !== null) sendToAnswer(fmtCalc(v)); };
+  const send = () => { if (!targetAnswerInput()) return; const v = equals(); if (v !== null) sendToAnswer(fmtCalc(v)); };
   const keys = [
     K('sin', ins('sin('), 'fn', 'degrees'), K('cos', ins('cos('), 'fn', 'degrees'), K('tan', ins('tan('), 'fn', 'degrees'), K('√', ins('sqrt('), 'fn'), K('x²', ins('^2'), 'fn'),
     K('asin', ins('asin('), 'fn', 'answer in degrees'), K('acos', ins('acos('), 'fn', 'answer in degrees'), K('atan', ins('atan('), 'fn', 'answer in degrees'), K('log', ins('log('), 'fn', 'base 10'), K('abs', ins('abs('), 'fn'),
@@ -100,7 +99,19 @@ function calculator() {
     K('0', ins('0')), K('.', ins('.')), K('×10ⁿ', ins('e'), 'fn', 'scientific notation: 3.2×10⁴ is typed 3.2e4'), K('π', ins('π'), 'fn'), K('Ans', ins('ans'), 'fn', 'last result'),
     K('C', () => { input.value = ''; live(); }, 'danger'), K('⌫', back, 'danger'), K('ln', ins('ln('), 'fn'), K('=', equals, 'eq'), K('xʸ', ins('^'), 'fn'),
   ];
-  const el = h('div.pane.panel.calc', h('h3', 'Calculator'), input, out, h('div.calc-keys', keys), K('→ Put result in the answer box', send, 'send wide', 'copy the result into the answer box you used last'),
+  const sendBtn = K('→ Put result in the answer box', send, 'send wide');
+  // Disabled (with a tooltip) whenever no answer box is on screen.
+  const syncSend = () => {
+    const ok = !!targetAnswerInput();
+    if (sendBtn.disabled === !ok) return;
+    sendBtn.disabled = !ok;
+    sendBtn.title = ok ? 'copy the result into the answer box you used last' : 'No answer box on screen right now (Bar orders are poured, not typed).';
+  };
+  sendBtn.disabled = false; syncSend();
+  setInterval(syncSend, 300);
+  // Submitting any answer clears the calculator (SPEC §9).
+  document.addEventListener('answer-submitted', () => { input.value = ''; out.textContent = '0'; out.classList.remove('err'); });
+  const el = h('div.pane.panel.calc', h('h3', 'Calculator'), input, out, h('div.calc-keys', keys), sendBtn,
     h('div.small.dim', 'Trig uses degrees. Type or click; Enter = equals. ', 'The yellow button copies the result into the answer box.'), hist);
   return { el, focus: () => setTimeout(() => input.focus({ preventScroll: true }), 0) };
 }

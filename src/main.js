@@ -1,6 +1,6 @@
 // Boot, game loop (requestAnimationFrame render + 1 s logic tick), autosave.
 import { B } from './balance.js';
-import { G, now, markDirty, save } from './game.js';
+import { G, now, markDirty, save, fastForward } from './game.js';
 import { defaultState, loadLocal } from './state.js';
 import { setScientific, fmtTime, fmtMoney } from './format.js';
 import { setMaxLines, emit } from './events.js';
@@ -96,6 +96,6 @@ function boot() {
 
   // Test/debug handle (used by tests/smoke.mjs).
   window.FS = { G, showTab, save, autoplay: (...a) => G.view?.autoplay?.(...a), renderDebug, cassie,
-    debug: { unlockEverything, skipToBoss, setRank, setLevel, refresh: () => { markDirty('stats', 'side', 'inv'); showTab(G.tab); } } };
+    debug: { unlockEverything, skipToBoss, setRank, setLevel, fastForward: min => fastForward(min * B.time.MIN), refresh: () => { markDirty('stats', 'side', 'inv'); showTab(G.tab); } } };
 }
 boot();

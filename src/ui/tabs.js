@@ -11,7 +11,7 @@ export const TABS = [
   { id: 'bar', name: 'Bar', icon: '🍸', dept: 'Service', job: 'bar', unlocked: () => true },
   { id: 'kitchen', name: 'Snack Extruder', icon: '🌭', dept: 'Service', job: 'kitchen', unlocked: s => !!s.unlocks.kitchen, lock: 'Defeat 1.3a The Health Inspector' },
   { id: 'hydro', name: 'Hydroponics', icon: '🌱', dept: 'Service', job: 'hydro', unlocked: () => true,
-    badge: (s, now) => readyCount(s, now) > 0 || s.hydro.trays.some(t => !t) },
+    badge: (s, now) => readyCount(s, now) > 0 },
   { id: 'shop', name: 'Cargo Shop', icon: '📦', dept: 'Supply', unlocked: () => true },
   { id: 'quartermaster', name: "Quartermaster's Guess", icon: '📋', dept: 'Supply', job: 'quartermaster', unlocked: s => !!s.unlocks.quartermaster, lock: 'Defeat 1.4 The Pedantic Auditor' },
   { id: 'courier', name: 'Pod Courier', icon: '🛰️', dept: 'Supply', job: 'courier', unlocked: s => !!s.unlocks.courier, lock: 'Defeat the Ch2 Cert' },

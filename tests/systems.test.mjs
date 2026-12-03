@@ -10,7 +10,7 @@ import { roll } from '../src/systems/loot.js';
 import { xpForLevel, levelFromXp } from '../src/systems/jobs.js';
 import { parseNumber, countSigFigs, gradeBoss, gradeMinigame, angleDiff } from '../src/systems/grading.js';
 import { catchUp, tick } from '../src/systems/tick.js';
-import { plant } from '../src/systems/hydro.js';
+import { plant, harvest, discard, growTimeProblem, readyCount, isRipe } from '../src/systems/hydro.js';
 import { queueRefine } from '../src/systems/factory.js';
 import { install, ensureSlots, clearJam } from '../src/systems/automation.js';
 import { sellValue, recordSale, priceMult } from '../src/systems/economy.js';
@@ -146,7 +146,8 @@ test('offline catch-up: hydroponics, refinery, automation, capped at 8 h', () =>
   install(s, 'mod_auto_extruder', 0, 0);
   const money0 = s.money;
   const sum = catchUp(s, rng, 20 * B.time.HOUR);
-  assert.ok(sum.items.lime >= 3, 'lime harvested');
+  assert.equal(sum.items.lime, undefined, 'ripe trays wait for a click');
+  assert.ok(isRipe(s.hydro.trays[0], 20 * B.time.HOUR) && readyCount(s, 20 * B.time.HOUR) === 1);
   assert.equal(sum.items.iron_ingot, 1);
   // each serve pays one snack's price × autoQuality (Kitchen levels up along the way, so bound it)
   const served = (s.money - money0) / B.automation.autoQuality;
@@ -267,4 +268,38 @@ test('incidents: spawn only after the Ch2 cert, expire, and drop loot when beate
   let spawned = 0; const s2 = defaultState(0); s2.unlocks.incidents = true; s2.incidents.lastCheck = 0;
   for (let hr = 1; hr <= 2000; hr++) { tickIncidents(s2, rng, hr * B.time.HOUR); if (s2.incidents.active) { spawned++; s2.incidents.active = null; } }
   assert.ok(spawned > 200 && spawned < 400, `spawned ${spawned}`);
+});
+
+test('hydroponics: grow-time limit, harvest by click, withered gives nothing, discard', () => {
+  const s = defaultState(0); const rng = new RNG(3);
+  s.inv.seed_lime = 10; s.inv.lime = 0;
+  const p = { answer: 3, type: 'unit-rate' };
+  // limit: > maxGrowFactor × true time (or ≤ 0) is rejected and keeps the seed
+  assert.ok(growTimeProblem('lime', 3 * B.hydro.maxGrowFactor + 0.01, 3));
+  assert.ok(growTimeProblem('lime', 0, 3)); assert.ok(growTimeProblem('lime', -1, 3));
+  assert.equal(growTimeProblem('lime', 3 * B.hydro.maxGrowFactor, 3), '');
+  assert.equal(plant(s, 0, 'lime', p, 100, 5, 0), false);
+  assert.equal(s.inv.seed_lime, 10);
+  // no auto-harvest: ticking past ripe leaves the tray waiting
+  assert.ok(plant(s, 0, 'lime', p, 3, 5, 0));
+  assert.equal(harvest(s, 0, rng, 60 * 1000), null, 'not ripe yet');
+  tick(s, rng, 10 * B.time.MIN);
+  assert.ok(s.hydro.trays[0], 'still on the tray');
+  const r = harvest(s, 0, rng, 10 * B.time.MIN);
+  assert.equal(r.band, 'perfect'); assert.ok(r.n >= 1 && s.inv.lime === r.n);
+  assert.equal(s.hydro.trays[0], null);
+  // withered (>25% off): no produce, no seeds, no XP
+  const seeds0 = s.inv.seed_lime, xp0 = s.jobs.hydro?.xp ?? 0, lime0 = s.inv.lime;
+  assert.ok(plant(s, 0, 'lime', p, 3 * 1.3, 5, 0));
+  const w = harvest(s, 0, rng, B.time.HOUR);
+  assert.equal(w.band, 'withered'); assert.equal(w.n, 0); assert.equal(w.seeds, 0);
+  assert.equal(s.inv.lime, lime0); assert.equal(s.inv.seed_lime, seeds0 - 1); assert.equal(s.jobs.hydro?.xp ?? 0, xp0);
+  // yield bands: ≤25% gives exactly 1 seed
+  assert.ok(plant(s, 1, 'lime', p, 3 * 1.2, 5, 0));
+  assert.equal(harvest(s, 1, rng, B.time.HOUR).seeds, 1);
+  // discard empties growing and ripe trays; the seed is lost
+  const sd = s.inv.seed_lime;
+  assert.ok(plant(s, 0, 'lime', p, 3, 5, 0));
+  assert.ok(discard(s, 0)); assert.equal(s.hydro.trays[0], null); assert.equal(s.inv.seed_lime, sd - 1);
+  assert.equal(discard(s, 0), false);
 });

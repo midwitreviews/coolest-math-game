@@ -1,14 +1,13 @@
 # Progress
 
-Status of the Chapter 1 rework described in `SPEC.md`. **The owner approved the rework spec on 2026-12-03.
-No rework code yet: start with R1.** Build milestones R1–R8 in order. Each one ends playable, tested,
+Status of the Chapter 1 rework described in `SPEC.md`. **The owner approved the rework spec on 2026-12-03.** Build milestones R1–R8 in order. Each one ends playable, tested,
 committed and pushed (see `CLAUDE.md`).
 
 ## Rework milestones (Chapter 1 only)
 
 ### R1: Bug fixes
-- [ ] Hydroponics: grow-time limit (≤ 3× true time), Discard button, withered (>25% error) gives no produce and no seeds, harvest by click (no auto-harvest)
-- [ ] Calculator: "Put result in the answer box" disabled when no answer box exists (no blank red popup); submitting an answer clears the calculator
+- [x] Hydroponics: grow-time limit (≤ 3× true time), Discard button, withered (>25% error) gives no produce and no seeds, harvest by click (no auto-harvest)
+- [x] Calculator: "Put result in the answer box" disabled when no answer box exists (no blank red popup); submitting an answer clears the calculator
 
 ### R2: Chapter 1 only
 - [ ] `balance.content.maxChapter = 1` hides chapter 2–3 tabs, bosses, items, loot, debug shortcuts and offline simulation
@@ -101,6 +100,14 @@ Live build: https://midwitreviews.github.io/coolest-math-game/ (GitHub Pages, re
 
 ## How to test the latest milestone
 
+**R1 (bug fixes):** start a new game.
+- Hydroponics: pick Wheat, type `9999` → "That's longer than any wheat has ever grown." and the seed is kept. Enter the right
+  time (debug "Current answer"), then debug "Fast-forward 10 min": the tray shows a big **Harvest** button and waits (no
+  auto-harvest; the sidebar dot means a tray is ripe). Click it: "+N 🌾 ★ Perfect!". Plant with a time 30% off and harvest:
+  "withered", no produce, no seeds. **Discard** on any planted tray asks to confirm and empties it.
+- Calculator: on the Bar tab "→ Put result in the answer box" is greyed out with a tooltip. On the boss tab, type `2+3`,
+  Enter, press it, submit: the calculator input clears. Red toasts are readable now (white text).
+
 **Owner feedback 2026-12-03 (bugs + bar/calculator/maths):** start a new game (Settings → reset, or a private window).
 - A "📏 New units" card appears at the top of the right column explaining N, kg, m/s² and the first Bar order's units. "Got it" closes it.
   Every later new unit gets its own card once. Training Manuals → 📏 Units lists them all.
@@ -144,6 +151,9 @@ Current Boss → answer 3 problems to beat 1.3a. `node --test tests/` and `node 
 ## Decisions
 
 _(One line per implementation decision, newest first.)_
+
+- R1: the "blank red popup" was a red toast with red text; toasts now use white text. Withered harvests give no XP either.
+  Hydro-Timer (shelved) trays still self-harvest. Calculator clears on any `answerBox` submit (a DOM `answer-submitted` event).
 
 - **Rework design (2026-12-03, agreed with the owner in chat; full rules in SPEC):** Force = (60 + food Mass) × (1 + Σ gear %) ×
   (1 + Σ recipe Accel bonuses); gear gives Mass % or utility only, duplicates add stars; recipes fill their own Accel bonus;

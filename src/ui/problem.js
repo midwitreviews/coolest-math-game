@@ -12,6 +12,7 @@ export function answerBox(problem, onSubmit, opts = {}) {
     const v = input.value.trim();
     if (parseNumber(v) === null) { msg.textContent = 'Enter a number (decimals, negatives and 3.2e4 are fine).'; return; }
     msg.textContent = '';
+    document.dispatchEvent(new CustomEvent('answer-submitted'));
     onSubmit(v, input);
   };
   input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); submit(); } });

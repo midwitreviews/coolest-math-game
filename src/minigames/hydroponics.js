@@ -1,17 +1,17 @@
-// Hydroponics (SPEC §4.4): enter minutes until harvest; trays auto-harvest at that time.
+// Hydroponics (SPEC §4.2): enter minutes until harvest; ripe trays wait for a Harvest click.
 import { h, mount, btn, bar } from '../ui/dom.js';
 import { G, now, markDirty, save, setProblem, difficulty, pending as keep, clearPending } from '../game.js';
 import { viewTitle } from '../ui/layout.js';
 import { B } from '../balance.js';
 import { CROPS } from '../content/crops.js';
 import { itemDef } from '../content/items.js';
-import { ensureTrays, cropUnlocked, cropLockText, plant, problemTypeFor } from '../systems/hydro.js';
+import { ensureTrays, cropUnlocked, cropLockText, plant, problemTypeFor, growTimeProblem, harvest, discard, isRipe } from '../systems/hydro.js';
 import { generate } from '../problems/registry.js';
 import { parseNumber } from '../systems/grading.js';
 import { fmtTime } from '../format.js';
 import { masteryPanel } from '../ui/widgets.js';
 import { answerBox } from '../ui/problem.js';
-import { toast } from '../ui/modal.js';
+import { toast, modal } from '../ui/modal.js';
 import { on } from '../events.js';
 import { maybeConcept } from '../ui/concept.js';
 import { openManualModal } from '../ui/boss.js';
@@ -37,7 +37,8 @@ export const hydroView = {
     function doPlant(i, v) {
       const pd = pending[i]; if (!pd) return;
       const m = parseNumber(v);
-      if (!(m > 0) || m > 600) { toast('Enter a positive number of minutes (max 600).', 'bad'); return; }
+      const why = growTimeProblem(pd.crop, m, pd.problem.answer);
+      if (why) { toast(why, 'bad'); return; }
       if (plant(G.state, i, pd.crop, pd.problem, m, (now() - pd.shownAt) / 1000, now())) {
         clearPending('hydro:' + pd.crop); delete pending[i]; setProblem(null); markDirty('inv', 'side'); save(); draw();
         maybeConcept('hydro');
@@ -46,11 +47,17 @@ export const hydroView = {
     function trayEl(t, i) {
       const s = G.state;
       if (t) {
+        const title = h('b', `Tray ${i + 1}: ${itemDef(CROPS[t.crop].produce).icon} ${CROPS[t.crop].name}${t.auto ? ' (Hydro-Timer)' : ''}`);
+        const discardBtn = btn('Discard', () => confirmDiscard(i), 'small danger', { 'data-discard': i });
+        if (isRipe(t, now())) {
+          return h('div.tray.ripe', title, h('div.small.dim', t.prompt),
+            h('div.small', `You entered ${+t.enteredMin.toFixed(3)} min. Ripe and waiting.`),
+            h('div.row', btn('🌾 Harvest', () => doHarvest(i), 'primary big', { 'data-harvest': i }), discardBtn));
+        }
         const txt = h('span'), barWrap = h('div');
         timers.push({ t, txt, barWrap });
-        return h('div.tray', h('b', `Tray ${i + 1}: ${itemDef(CROPS[t.crop].produce).icon} ${CROPS[t.crop].name}${t.auto ? ' (Hydro-Timer)' : ''}`),
-          h('div.small.dim', t.prompt),
-          h('div.small', `You entered ${+t.enteredMin.toFixed(3)} min. Auto-harvest in `, txt, '.'), barWrap);
+        return h('div.tray', title, h('div.small.dim', t.prompt),
+          h('div.small', `You entered ${+t.enteredMin.toFixed(3)} min. Ripe in `, txt, '.'), barWrap, h('div.row', discardBtn));
       }
       const pd = pending[i];
       if (pd) {
@@ -64,8 +71,21 @@ export const hydroView = {
         return btn(`${itemDef(CROPS[c].produce).icon} ${CROPS[c].name} (${seeds})`, () => choose(i, c), 'small', { disabled: !ok || !seeds, title: ok ? `~${B.crops[c].growMin} min` : cropLockText(s, c), 'data-crop': c });
       })), h('div.small.dim', 'Seeds: Cargo Shop. Pick a seed to see its growth rate.'));
     }
+    function doHarvest(i) {
+      const r = harvest(G.state, i, G.rng, now());
+      if (!r) return;
+      toast(r.n ? `+${r.n} ${itemDef(CROPS[r.crop].produce).icon}${r.band === 'perfect' ? ' ★ Perfect!' : ''}` : 'Withered. Nothing to harvest.', r.n ? 'good' : 'bad');
+      markDirty('inv', 'side', 'stats'); save(); draw();
+    }
+    function confirmDiscard(i) {
+      const t = G.state.hydro.trays[i]; if (!t) return;
+      modal('Discard this tray?', h('p', `The ${CROPS[t.crop].name.toLowerCase()} in tray ${i + 1} is thrown out and its seed is lost.`), [
+        { label: 'Keep it' },
+        { label: 'Discard', cls: 'danger', onClick: () => { discard(G.state, i); markDirty('side'); save(); draw(); } },
+      ]);
+    }
     let timers = [], sig = '';
-    const signature = () => G.state.hydro.trays.map(t => t ? t.harvestAt : '-').join(',') + '|' + Object.keys(pending).join(',');
+    const signature = () => G.state.hydro.trays.map(t => t ? t.harvestAt + (isRipe(t, now()) ? 'r' : '') : '-').join(',') + '|' + Object.keys(pending).join(',');
     function updateTimers() {
       for (const { t, txt, barWrap } of timers) {
         const left = t.harvestAt - now();
@@ -79,7 +99,7 @@ export const hydroView = {
       const trays = ensureTrays(s);
       const lastHarv = s.hydro.lastResult;
       mount(body,
-        h('div.panel', h('p.small.dim', `Yield by timing error: ≤2% ×1.5 (+15% bonus seed) · ≤10% ×1.0 · ≤25% ×0.6 · worse ×0.25 (withered). ${trays.length} trays${trays.length < B.hydro.trays + B.hydro.extraTrays ? ` (+${B.hydro.extraTrays} at level ${B.hydro.extraTraysLevel})` : ''}.`),
+        h('div.panel', h('p.small.dim', `Yield by timing error: ≤2% ×1.5 (+15% bonus seed) · ≤10% ×1.0 · ≤25% ×0.6 · worse: withered (nothing, no seeds). ${trays.length} trays${trays.length < B.hydro.trays + B.hydro.extraTrays ? ` (+${B.hydro.extraTrays} at level ${B.hydro.extraTraysLevel})` : ''}.`),
           lastHarv ? h('div.result', lastHarv) : null,
           h('div.grid2', trays.map(trayEl))),
         masteryPanel(s.unlocks.advancedCrops ? ['unit-rate', 'integrate-accel'] : ['unit-rate'], 'hydro'));
@@ -97,7 +117,10 @@ export const hydroView = {
         const crop = Object.keys(B.crops).find(c => cropUnlocked(s, c) && (s.inv[CROPS[c].seed] ?? 0) > 0);
         if (!crop) return false;
         choose(i, crop); doPlant(i, String(pending[i].problem.answer));
-        return !!s.hydro.trays[i];
+        if (!s.hydro.trays[i]) return false;
+        s.hydro.trays[i].harvestAt = now(); draw();   // smoke test: ripen at once, then click Harvest
+        const hb = document.querySelector(`[data-harvest="${i}"]`); hb?.click();
+        return !!hb && !s.hydro.trays[i];
       },
     };
   },
