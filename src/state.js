@@ -18,6 +18,7 @@ export function defaultState(now = Date.now()) {
     equip: { head: null, suit: null, gloves: null, boots: null, back: null, tool: null, id: null, trinket1: null, trinket2: null, ...B.start.equip },
     permMass: { food: 0, exotic: 0 },
     gearStars: {},
+    storage: { shelving: 0, hold: {} },
     buffs: { drink: null, concept: {} },
     jobs,
     mastery: {},

@@ -75,7 +75,8 @@ export const hydroView = {
     function doHarvest(i) {
       const r = harvest(G.state, i, G.rng, now());
       if (!r) return;
-      toast(r.n ? `+${r.n} ${itemDef(CROPS[r.crop].produce).icon}${r.band === 'perfect' ? ' ★ Perfect!' : ''}` : 'Withered. Nothing to harvest.', r.n ? 'good' : 'bad');
+      const ic = itemDef(CROPS[r.crop].produce).icon;
+      toast(r.n ? `+${r.n} ${ic}${r.band === 'perfect' ? ' ★ Perfect!' : ''}${r.hold ? ` (${r.hold} to the hold)` : ''}${r.compost ? ` (${r.compost} composted: no room)` : ''}` : 'Withered. Nothing to harvest.', r.n ? 'good' : 'bad');
       markDirty('inv', 'side', 'stats'); save(); draw();
     }
     function confirmDiscard(i) {

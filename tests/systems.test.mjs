@@ -14,7 +14,6 @@ import { plant, harvest, discard, growTimeProblem, readyCount, isRipe } from '..
 import { queueRefine } from '../src/systems/factory.js';
 import { install, ensureSlots, clearJam } from '../src/systems/automation.js';
 import { sellValue, recordSale, priceMult } from '../src/systems/economy.js';
-import { tierWeights, recordServed, tierUnlocked, makeOrder } from '../src/systems/bar.js';
 import { equip, add } from '../src/systems/inventory.js';
 import { initHooks } from '../src/systems/hooks.js';
 import { BOSSES } from '../src/content/bosses.js';
@@ -204,28 +203,7 @@ test('dynamic sell prices drop 2%/unit with a 50% floor and recover 1%/min', () 
   assert.equal(priceMult(s, 'gold_leaf', 0), 0.5);
   assert.ok(Math.abs(priceMult(s, 'gold_leaf', 10 * B.time.MIN) - 0.6) < 1e-9);
 });
-test('bar orders: tiers unlock by level/boss; harder tiers take over as easier ones are served', () => {
-  const s = defaultState(0); const rng = new RNG(9);
-  let w = tierWeights(s);
-  assert.equal(w[0], 1); assert.equal(w[1], B.bar.weights.minWeight); assert.ok(w.slice(2).every(x => x === 0));
-  for (let i = 0; i < 40; i++) recordServed(s, 1, 1);
-  for (let i = 0; i < 40; i++) recordServed(s, 0, 1);
-  w = tierWeights(s);
-  assert.equal(w[1], 1); assert.ok(w[0] <= B.bar.weights.fadeFloor + 1e-12);
-  recordServed(s, 0, B.bar.goodQuality - 0.01); // poor drinks don't count
-  assert.equal(s.bar.served[0], 40);
-  s.jobs.bar.xp = 1e9; // max level, but tiers with a boss flag stay locked without it
-  assert.ok(!tierUnlocked(s, 3)); s.unlocks.barTier2 = true; assert.ok(tierUnlocked(s, 6));
-  for (let i = 0; i < 200; i++) {
-    const o = makeOrder(s, rng);
-    const t = B.bar.tiers[o.tier];
-    assert.ok(o.ings.length >= t.ings[0] && o.ings.length <= t.ings[1]);
-    const dense = o.ings.filter(x => x.p.type === 'density').length;
-    assert.ok(dense >= Math.min(o.ings.length, t.dense[0]) && dense <= t.dense[1]);
-    for (const x of o.ings) assert.ok(x.p.answer > 0 && x.p.answer < B.bar.gaugeMaxML, `${x.name}: ${x.p.answer} mL`);
-    assert.equal(new Set(o.ings.map(x => x.name)).size, o.ings.length);
-  }
-});
+
 test('equipment: equip swaps the previous item back to inventory', () => {
   const s = defaultState(0); add(s, 'work_boots', 1); add(s, 'mag_boots', 1);
   assert.ok(equip(s, 'work_boots')); assert.ok(equip(s, 'mag_boots'));

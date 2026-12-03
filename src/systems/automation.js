@@ -10,8 +10,6 @@ import { overclockMult, overclockStacks } from './modifiers.js';
 import { roll } from './loot.js';
 import { grantDrops } from './boss.js';
 import { emit } from '../events.js';
-import { pickTier } from './bar.js';
-import { snackAvailable } from './snacks.js';
 import { ensureTrays, plant, cropUnlocked } from './hydro.js';
 import { generate } from '../problems/registry.js';
 
@@ -62,13 +60,13 @@ export function nextJamAt(state, id) {
 // --- module actions: return true if it produced something ---
 const ACTIONS = {
   mod_auto_dispenser(state, rng) {
-    const t = B.bar.tiers[pickTier(state, rng)];
+    const t = B.recipes[rng.pick(Object.keys(B.recipes).filter(r => !B.recipes[r].rare))];
     addMoney(state, t.price * B.automation.autoQuality);
-    addXp(state, 'bar', t.xp * B.automation.autoQuality * B.jobs.automatedXpMult);
+    addXp(state, 'bar', t.xp * B.bar.xpPerServe * B.automation.autoQuality * B.jobs.automatedXpMult);
     return true;
   },
   mod_auto_extruder(state, rng) {
-    const sn = rng.pick(Object.keys(B.snacks).filter(x => snackAvailable(state, x)));
+    const sn = rng.pick(Object.keys(B.snacks).filter(x => !B.snacks[x].rare));
     addMoney(state, B.snacks[sn].price * B.automation.autoQuality);
     addXp(state, 'kitchen', B.extruder.xpPerSnack * B.automation.autoQuality * B.jobs.automatedXpMult);
     return true;
@@ -103,7 +101,7 @@ const ACTIONS = {
 // One normal round's payout, for jam clears (×8).
 function roundPayout(state, id, rng) {
   switch (id) {
-    case 'mod_auto_dispenser': return { '§': B.bar.tiers[pickTier(state, rng)].price };
+    case 'mod_auto_dispenser': return { '§': B.recipes.margarita.price };
     case 'mod_auto_extruder': return { '§': B.snacks.sandwich.price };
     case 'mod_hydro_timer': return { lime: 3 };
     case 'mod_targeting': return { [rng.weighted(Object.entries((B.fields[state.turret.field] ?? B.fields.near).ore))[0]]: 1 };

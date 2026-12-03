@@ -318,3 +318,27 @@ table.units td.usym { background: none; text-align: left; width: 76px; }
 .unlocked-banner { font: 34px var(--chunky); color: #ffe83d; text-shadow: var(--outline), 0 0 18px #ff9a00; text-align: center; letter-spacing: 3px;
   animation: popin .5s cubic-bezier(.3,1.8,.5,1); }
 p.big { font-size: 20px; font-weight: bold; text-align: center; }
+
+/* Bar (rework R4) */
+.seats { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.seat { background: #fffbe0; color: #1a1046; border: 4px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 5px; }
+.seat.empty { background: rgba(255,255,255,.06); color: var(--dim); border-style: dashed; }
+.seat .want { font-size: 18px; font-weight: bold; }
+.seat .dim, .seat .small.dim { color: #5a4fa0; }
+.seat .good { color: #1d8a00; } .seat .stars { color: #b86a00; font-weight: bold; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { font-size: 13px; background: #dff5d0; border: 2px solid #1d8a00; border-radius: 10px; padding: 1px 7px; }
+.chip.missing { background: #ffd6dd; border-color: #c8102e; color: #8a0018; }
+.tag { font-size: 13px; font-weight: bold; background: #ffe36e; border: 2px solid var(--line); border-radius: 8px; padding: 0 6px; align-self: flex-start; }
+.tag.tourist { background: #9fd8ff; }
+.streak { font-weight: bold; font-size: 18px; margin-left: auto; color: var(--dim); }
+.streak.on { color: #ffb21f; text-shadow: 0 0 10px #ff6a00; }
+.shelf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px 12px; }
+.shelf-item { display: grid; grid-template-columns: auto 1fr; gap: 0 6px; align-items: center; }
+.shelf-item .bar { grid-column: 1 / -1; height: 18px; } .shelf-item .bar > span { line-height: 12px; font-size: 12px; }
+.shelf-ic { font-size: 20px; }
+.bar.full > i { background-color: var(--supply); }
+.glass .layers { position: absolute; inset: 0; display: flex; flex-direction: column-reverse; overflow: hidden; border-radius: 6px 6px 18px 18px; }
+.glass .layer { flex: none; height: 0; box-shadow: inset 0 2px 0 rgba(255,255,255,.35); }
+.swatch-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line); margin-right: 6px; vertical-align: -1px; }
+.seat.empty .small.dim { color: var(--dim); }

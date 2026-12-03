@@ -20,12 +20,12 @@ export default {
   id: 'unit-volume', title: 'Volume unit conversion', section: '1.3',
   openstax: OS + '1-3-unit-conversion', par: 20,
   generate(rng, difficulty = 1, opts = {}) {
-    const pool = POOLS[Math.min(3, Math.max(1, difficulty))];
+    const pool = opts.units ?? POOLS[Math.min(3, Math.max(1, difficulty))]; // opts.units: a recipe's unit list
     let from, to, value;
     if (opts.targetML) {
       to = 'mL';
       const choices = pool.filter(u => u !== 'mL' && opts.targetML / VOL_ML[u] >= 0.25 && opts.targetML / VOL_ML[u] <= 500);
-      from = choices.length ? rng.pick(choices) : 'cL';
+      from = choices.length ? rng.pick(choices) : opts.units ? pool[pool.length - 1] : 'cL';
       value = niceAmount(opts.targetML / VOL_ML[from], from);
     } else {
       from = rng.pick(pool);

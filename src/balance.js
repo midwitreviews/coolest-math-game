@@ -90,49 +90,59 @@ export const B = {
     buffMs: 10 * MIN,
   },
 
-  // ---- Bar (SPEC §4.1) --------------------------------------------------------
+  // ---- Bar (SPEC §4.1): drinks and snacks, one job -----------------------------
   bar: {
     recipePoints: 10,          // points to fill a recipe's Accel bonus (SPEC §4.1.5); a serve adds its quality
+    // seats and customers
+    seatsAtLevel: { 1: 1, 3: 2, 7: 3 }, // Bar level → seats (highest reached applies)
+    arrivalSec: 40,            // an empty seat fills with a new customer every this many seconds (also offline)
+    touristChance: 0.25,       // after the 1.3b boss: share of drink customers who are Earth tourists (US units)
+    touristTipMult: 2,
+    regularsLevel: 9,          // Bar level: 1 in 5 customers is a Regular who tips double
+    regularChance: 0.2,
+    regularTipMult: 2,
+    snackShare: 0.4,           // once snacks are unlocked: chance a customer orders a snack (else a drink)
+    // the pour
     pourRate: 25,              // mL/s
     trickleRate: 4,            // mL/s
-    gaugeMaxML: 300,
+    glassMl: 300,              // glass capacity; pouring stops at the brim
+    glassFill: 0.85,           // a recipe's target volumes sum to at most this fraction of the glass
     tol: 0.15,
+    // rewards and streak
     tipQuality: 0.9,
-    tipFrac: 0.25,             // tip = price × this
-    goodQuality: 0.7,          // a drink this good counts as "served well" for order weighting
-    goldenJiggerChance: 1 / 400, // per perfect drink
+    tipFrac: 0.25,             // tip = price × this (× tourist/regular multipliers)
+    streakQuality: 0.7,        // serves at or above this extend the streak and fill recipe bonuses
+    streakStep: 0.05,
+    streakCap: 1.25,
+    streakCapHigh: 1.5,        // from streakCapLevel
+    streakCapLevel: 5,
     cheatSheetTipChance: 0.08, // per perfect drink: the customer tips a Cheat Sheet
     rubberGlovesTolMult: 1.05,
-    goldenJiggerTolMult: 1.25, // all ch1 minigames
-    // Order complexity tiers. Orders arrive at random; see `weights`.
-    // ings: [min, max] ingredients; dense: [min, max] of them given by mass (density);
-    // diff: generator difficulty (unit pool: 1 mL/cL/L, 2 + fl oz, 3 + cup/tbsp/tsp);
-    // boss: unlock flag also needed; price: $ for a quality-1 drink.
-    tiers: [
-      { level: 1, ings: [1, 1], dense: [0, 0], diff: 1, price: 4, xp: 6 },
-      { level: 1, ings: [2, 2], dense: [0, 0], diff: 1, price: 8, xp: 10 },
-      { level: 3, ings: [2, 3], dense: [1, 1], diff: 1, price: 13, xp: 14 },
-      { level: 5, ings: [3, 3], dense: [1, 1], diff: 2, price: 20, xp: 20, boss: 'barTier2' },
-      { level: 8, ings: [3, 4], dense: [1, 1], diff: 2, price: 26, xp: 25, boss: 'barTier2' },
-      { level: 12, ings: [3, 4], dense: [1, 2], diff: 3, price: 34, xp: 32, boss: 'barTier2' },
-      { level: 15, ings: [4, 4], dense: [2, 2], diff: 3, price: 45, xp: 40, boss: 'barTier2' },
-    ],
-    // Order weighting: a tier's weight ramps from minWeight to 1 as you serve good drinks of the
-    // tier below (rampServes), and fades toward fadeFloor as you serve the tier above (fadeServes).
-    weights: { minWeight: 0.15, rampServes: 6, fadeServes: 15, fadeFloor: 0.1 },
-    liquidML: [15, 120],       // target mL range for a liquid ingredient
-    denseML: [8, 40],          // target mL range for an ingredient given by mass
+    goldenJiggerTolMult: 1.25,
+    xpPerServe: 10,            // base XP for a quality-1 serve (× recipe xpMult)
+    // shelved first-build tiers: still read by the chapter 2 Auto-Dispenser
+    tiers: [{ level: 1, ings: [1, 1], dense: [0, 0], diff: 1, price: 4, xp: 6 }],
   },
 
-  // ---- Snack Extruder (SPEC §4.2) ---------------------------------------------
+  // ---- Storage (SPEC §2.6) -----------------------------------------------------
+  storage: {
+    shelfBase: 10,             // starting cap per Bar ingredient
+    shelvingStep: 5,           // each Shelving bought adds this to every cap
+    shelvingPrice: 40,         // × 1.5^n
+    shelvingGrowth: 1.5,
+    holdBase: 40,              // Cargo hold total capacity (produce overflow; export only)
+    // roadmap shelf bonuses (SPEC §4.1.7 Bar Lv 4; §4.2.1 Hydroponics Lv 9, produce only)
+    roadmapBonuses: [{ job: 'bar', level: 4, add: 5 }, { job: 'hydro', level: 9, add: 5, types: ['produce'] }],
+    holdBonuses: [{ job: 'shipping', level: 7, mult: 1.5 }], // SPEC §4.3.3 Lv 7: hold +50%
+  },
+
+  // ---- Snack extruder (SPEC §4.1.3) ---------------------------------------------
   extruder: {
     tol: 0.12,
     startSpeed: 4,             // cm/s when the hold starts
     accel: 6,                  // cm/s² while held
     rulerMaxCm: 120,
-    xpPerSnack: 12,            // × accuracy × (1 + 0.5 × (difficulty − 1))
-    tipQuality: 0.9,
-    tipFrac: 0.25,
+    xpPerSnack: 12,            // shelved Auto-Extruder only
   },
 
   // ---- Quartermaster (SPEC §4.3) ----------------------------------------------
@@ -268,19 +278,42 @@ B.bossRequires = {
   'b1.5': { job: 'shipping', level: 2 },
 };
 
-// Drink recipes (SPEC §4.1.6). accel: full Accel bonus (m/s²) once the recipe is filled; price: $ per serve.
-// lock: unlock flag also needed; rare: unlocked by receiving `rareItem` from a contract.
+// Drink recipes (SPEC §4.1.6). accel: full Accel bonus (m/s²) once filled; price: $ per quality-1 serve;
+// xp: × B.bar.xpPerServe. ingredients: stock units used (water is free). lines: what gets poured, each from
+// one ingredient: by 'vol' (unit-volume) or 'mass' (density, ρ in g/mL), ml: target range in mL, opt: line
+// appears half the time. massLines: [min, max] of the `canMass` lines given by mass. units: volume units.
+// lock: extra unlock flag. rare: rare ingredient that unlocks it and must be held for it to be ordered.
+const VOL1 = ['mL', 'cL', 'L'];
 B.recipes = {
-  wheat_beer: { level: 1, accel: 0.02, price: 4, ingredients: ['wheat', 'water'] },
-  margarita: { level: 2, accel: 0.03, price: 7, ingredients: ['lime', 'ice', 'water'] },
-  berry_smash: { level: 4, accel: 0.04, price: 10, ingredients: ['berries', 'lime', 'ice'] },
-  sugar_rush: { level: 6, lock: 'greenhouse', accel: 0.04, price: 13, ingredients: ['sugarcane', 'lime', 'water'] },
-  irish_coffee: { level: 8, accel: 0.05, price: 18, ingredients: ['coffee_beans', 'sugarcane', 'whiskey_essence'] },
-  starfruit_sling: { level: 10, accel: 0.06, price: 25, ingredients: ['starfruit', 'vacuum_vanilla', 'ice'] },
-  comet_cooler: { rare: 'comet_ice', accel: 0.06, price: 30, ingredients: ['comet_ice', 'lime', 'ice'] },
-  nebula_nectar: { rare: 'nebula_syrup', accel: 0.07, price: 35, ingredients: ['nebula_syrup', 'berries', 'water'] },
-  void_float: { rare: 'vacuum_vanilla', rareCount: 2, lock: 'tourists', accel: 0.07, price: 35, ingredients: ['vacuum_vanilla', 'vacuum_vanilla', 'ice'] },
+  wheat_beer: { level: 1, accel: 0.02, price: 4, xp: 1, ingredients: ['wheat', 'water'], units: VOL1,
+    lines: [{ ing: 'wheat', name: 'wheat mash', by: 'vol', ml: [60, 140] }, { ing: 'water', name: 'station water', by: 'vol', ml: [40, 100] }] },
+  margarita: { level: 2, accel: 0.03, price: 7, xp: 1.3, ingredients: ['lime', 'ice', 'water'], units: VOL1,
+    lines: [{ ing: 'lime', name: 'lime juice', by: 'vol', ml: [30, 90] }, { ing: 'water', name: 'station water', by: 'vol', ml: [40, 100] },
+      { ing: 'ice', name: 'crushed ice', by: 'vol', ml: [20, 60], opt: true }] },
+  berry_smash: { level: 4, accel: 0.04, price: 10, xp: 1.6, ingredients: ['berries', 'lime', 'ice'], units: VOL1,
+    lines: [{ ing: 'berries', name: 'berry purée', by: 'mass', rho: 1.05, ml: [40, 100] }, { ing: 'lime', name: 'lime juice', by: 'vol', ml: [20, 60] },
+      { ing: 'ice', name: 'crushed ice', by: 'vol', ml: [20, 60] }] },
+  sugar_rush: { level: 6, lock: 'greenhouse', accel: 0.04, price: 13, xp: 1.9, ingredients: ['sugarcane', 'lime', 'water'], units: VOL1, rhoUnits: ['kg/m³'],
+    lines: [{ ing: 'sugarcane', name: 'cane syrup', by: 'mass', rho: 1.33, ml: [30, 80] }, { ing: 'lime', name: 'lime juice', by: 'vol', ml: [20, 60] },
+      { ing: 'water', name: 'station water', by: 'vol', ml: [40, 100] }] },
+  irish_coffee: { level: 8, accel: 0.05, price: 18, xp: 2.2, ingredients: ['coffee_beans', 'sugarcane', 'whiskey_essence'], units: VOL1, massLines: [1, 2],
+    lines: [{ ing: 'coffee_beans', name: 'cold brew', by: 'vol', canMass: { name: 'ground coffee', rho: 0.40 }, ml: [60, 120] },
+      { ing: 'sugarcane', name: 'cane syrup', by: 'mass', rho: 1.33, ml: [15, 40] },
+      { ing: 'whiskey_essence', name: 'whiskey essence', by: 'vol', ml: [20, 50] }] },
+  starfruit_sling: { level: 10, accel: 0.06, price: 25, xp: 2.6, ingredients: ['starfruit', 'vacuum_vanilla', 'ice'], units: VOL1,
+    lines: [{ ing: 'starfruit', name: 'starfruit pulp', by: 'mass', rho: 1.08, ml: [40, 90] }, { ing: 'vacuum_vanilla', name: 'vanilla cream', by: 'mass', rho: 1.02, ml: [15, 40] },
+      { ing: 'ice', name: 'crushed ice', by: 'vol', ml: [20, 50] }, { ing: 'water', name: 'station water', by: 'vol', ml: [20, 60], opt: true }] },
+  comet_cooler: { rare: 'comet_ice', accel: 0.06, price: 30, xp: 2.8, ingredients: ['comet_ice', 'lime', 'ice'], units: VOL1,
+    lines: [{ ing: 'comet_ice', name: 'comet meltwater', by: 'vol', ml: [50, 110] }, { ing: 'lime', name: 'lime juice', by: 'vol', ml: [20, 60] },
+      { ing: 'ice', name: 'crushed ice', by: 'vol', ml: [20, 60] }] },
+  nebula_nectar: { rare: 'nebula_syrup', accel: 0.07, price: 35, xp: 3, ingredients: ['nebula_syrup', 'berries', 'water'], units: VOL1,
+    lines: [{ ing: 'nebula_syrup', name: 'nebula syrup', by: 'mass', rho: 1.6, ml: [25, 70] }, { ing: 'berries', name: 'berry juice', by: 'vol', ml: [30, 80] },
+      { ing: 'water', name: 'station water', by: 'vol', ml: [40, 90] }] },
+  void_float: { rare: 'vacuum_vanilla', rareCount: 2, lock: 'tourists', accel: 0.07, price: 35, xp: 3, ingredients: ['vacuum_vanilla', 'vacuum_vanilla', 'ice'], units: ['tbsp', 'tsp'],
+    lines: [{ ing: 'vacuum_vanilla', name: 'vanilla extract', by: 'vol', ml: [10, 45] }, { ing: 'vacuum_vanilla', name: 'vacuum cream', by: 'vol', ml: [30, 90] },
+      { ing: 'ice', name: 'crushed ice', by: 'vol', ml: [15, 45] }] },
 };
+B.touristUnits = ['fl oz', 'cup', 'tbsp', 'tsp']; // Earth tourists order any drink in these
 
 // Item prices: buy (shop) and base sell value.
 B.prices = {
@@ -290,7 +323,9 @@ B.prices = {
   seed_coffee: { buy: 10, sell: 3 }, seed_starfruit: { buy: 16, sell: 5 },
   seed_mutant_starfruit: { sell: 40 }, seed_gravmelon: { buy: 40, sell: 10 },
   cheat_sheet: { sell: 10 },
-  rubber_gloves: { buy: 60, sell: 20 }, work_boots: { buy: 120, sell: 40 }, oxygen_tank: { buy: 90, sell: 30 },
+  rubber_gloves: { buy: 60, sell: 20 }, work_boots: { buy: 60, sell: 20 }, oxygen_tank: { buy: 150, sell: 50 }, hard_hat: { buy: 120 },
+  // Bar supplies (SPEC §4.4.2): snack prices roughly break even against these
+  ice: { buy: 1, sell: 3 }, dough: { buy: 2 }, salt: { buy: 1 }, bun: { buy: 2 }, synthmeat: { buy: 3 }, cheese: { buy: 3 },
   salvage_crate: { sell: 15 },
   iron_ore: { sell: 2 }, copper_ore: { sell: 3 }, silicate: { sell: 2 }, ice: { sell: 3 },
   gold_ore: { sell: 8 }, exotic_matter: { sell: 50 },
@@ -310,14 +345,15 @@ B.crops = {
   gravmelon: { level: 1, growMin: 12, yield: 1, xp: 80, advanced: true },
 };
 
-// Snacks (SPEC §4.2): length range (cm), Kitchen level needed, $ for a perfect snack.
-// Orders arrive at random from the unlocked snacks. The Gravmelon Tart needs the 3.6 boss.
+// Snacks (SPEC §4.1.6): all need the 1.3a boss. cm: ordered length range; mass: kg of permanent food Mass for a
+// quality-1 serve (× streak); price: $; xp: × B.bar.xpPerServe; diff: unit-length pool (1 mm/cm/m, 2 + in/ft, 3 + yd);
+// rare: held ingredient needed for it to be ordered.
 B.snacks = {
-  pretzel: { cm: [20, 45], level: 1, price: 5 },
-  hotdog: { cm: [15, 40], level: 1, price: 7 },
-  sandwich: { cm: [20, 80], level: 4, price: 10 },
-  sub: { cm: [40, 100], level: 8, price: 15 },
-  gravmelon_tart: { cm: [10, 30], level: 1, price: 40, unlock: 'advancedCrops' },
+  pretzel: { level: 1, ingredients: ['dough', 'salt'], cm: [20, 45], mass: 0.15, price: 4, xp: 1, diff: 1 },
+  hotdog: { level: 3, ingredients: ['synthmeat', 'bun'], cm: [15, 40], mass: 0.25, price: 6, xp: 1.2, diff: 2 },
+  sandwich: { level: 5, ingredients: ['wheat', 'cheese', 'synthmeat'], cm: [20, 80], mass: 0.4, price: 9, xp: 1.5, diff: 3 },
+  sub: { level: 8, ingredients: ['bun', 'synthmeat', 'cheese', 'lime'], cm: [40, 100], mass: 0.6, price: 13, xp: 1.8, diff: 3 },
+  lunar_pretzel: { rare: 'moon_salt', ingredients: ['dough', 'moon_salt'], cm: [20, 60], mass: 1.0, price: 20, xp: 2.5, diff: 3 },
 };
 
 // Refinery recipes (SPEC §4.5).
@@ -391,7 +427,8 @@ B.fabRecipes = {
 
 // Cargo Shop stock: tier 1 at start, tier 2 after boss 1.5.
 B.shop = {
-  tier1: ['seed_lime', 'seed_wheat', 'seed_berries', 'rubber_gloves', 'work_boots', 'oxygen_tank'],
+  tier1: ['ice', 'seed_wheat', 'seed_lime', 'rubber_gloves', 'work_boots', 'oxygen_tank'],
+  snackSupplies: ['dough', 'salt', 'bun', 'synthmeat', 'cheese'], // after the 1.3a boss
   tier2: ['seed_coffee', 'seed_starfruit', 'salvage_crate_buy'],
   crateBuyPrice: 120,
   gravmelonSeedAfter: 'b3.6',
@@ -403,5 +440,6 @@ B.start = {
   inv: { wheat: 5, seed_wheat: 3 },
   equip: { suit: 'grey_jumpsuit' },
   firstCrop: 'wheat',
-  firstGrowMin: 1,             // the pre-planted tray's grow time (its answer is filled in by CASSIE)
+  firstGrowMin: 1,
+  firstRecipe: 'wheat_beer',   // the customer already seated             // the pre-planted tray's grow time (its answer is filled in by CASSIE)
 };

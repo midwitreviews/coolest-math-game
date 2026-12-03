@@ -20,10 +20,10 @@ committed and pushed (see `CLAUDE.md`).
 - [x] Boss strip on every tab: HP bar, yellow Force bar, hits to kill, live pops
 
 ### R4: Bar rework
-- [ ] Bar + Kitchen merged into one Bar tab and job
-- [ ] Seats, arrivals (online and offline), Accept / Turn away, ingredient shelf with caps, overflow to the cargo hold
-- [ ] Recipes and snacks tables (SPEC §4.1.6), stacked coloured pour layers, glass-capacity guarantee
-- [ ] Streak, recipe Accel bonuses with stars, snack Mass, Earth tourists (after 1.3b)
+- [x] Bar + Kitchen merged into one Bar tab and job
+- [x] Seats, arrivals (online and offline), Accept / Turn away, ingredient shelf with caps, overflow to the cargo hold
+- [x] Recipes and snacks tables (SPEC §4.1.6), stacked coloured pour layers, glass-capacity guarantee
+- [x] Streak, recipe Accel bonuses with stars, snack Mass, Earth tourists (after 1.3b)
 
 ### R5: Levels and roadmaps
 - [ ] XP tables, levels 1–10 for Bar, Hydroponics, Shipping Desk
@@ -100,6 +100,14 @@ Live build: https://midwitreviews.github.io/coolest-math-game/ (GitHub Pages, re
 
 ## How to test the latest milestone
 
+**R4 (Bar rework):** new game → Bar: one customer wants a Wheat Beer (★☆☆☆☆ +0 / 0.02 m/s²), ingredients shown (wheat ✓,
+water free). Accept → pour each line as its own coloured layer (hold POUR/TRICKLE or Space/Shift, Enter for the next line;
+debug "Current answer" shows the mL). Serve: money, XP, "+0.0018 m/s²" pop in the stat bar, streak ×1.05. Turn away resets
+the streak. A new customer sits down every 40 s (also offline: fast-forward fills every seat). Snacks: debug "Skip to" 1.3b
+(beats 1.3a: +5 dough, 5 salt), a Pretzel customer appears → hold Extrude (Space), Enter: permanent Mass. Cargo sells ice
+from the start and dough/salt/bun/synthmeat/cheese after 1.3a, only up to the shelf cap. Hydroponics harvests overflow to the
+Cargo hold (shown under the shelf), then compost. The Snack Extruder tab is gone (merged).
+
 **R3 (stats and bosses):** new game: Force 60 N = 60 kg × 1 m/s². Hover Mass/Accel in the stat bar for the breakdown.
 The strip under the stat bar (every tab) shows the boss HP, a yellow "one hit" bar at the same scale and "hits to kill: 6";
 clicking it opens the boss tab. Answer one (debug "Current answer"): hits drop to 5. Buy Work Boots at Cargo: Mass +5% with
@@ -165,6 +173,19 @@ Current Boss → answer 3 problems to beat 1.3a. `node --test tests/` and `node 
 ## Decisions
 
 _(One line per implementation decision, newest first.)_
+
+- R4: a serve pays at the streak built so far, then the streak steps up; a serve below 0.7 pays ×1 and resets it.
+  Tips (quality ≥ 0.9) are multiplied by the streak too. Tourist and Regular tip multipliers stack (×4 for both).
+- R4: snack customers appear with probability `bar.snackShare` (0.4) once snacks unlock; within drinks/snacks it's uniform.
+- R4: each drink recipe defines its pour lines in `B.recipes[id].lines` (name, by vol/mass, ρ, target mL range, optional
+  lines). Ice is poured as "crushed ice" by volume. Glass guarantee: targets are scaled to ≤ 92% of the 255 mL budget and the
+  order is regenerated until the exact answers fit (tested on 500 orders per recipe, tourists too).
+- R4: snack unit pools: Pretzel mm/cm/m, Hotdog adds in/ft, the rest add yd (`B.snacks[id].diff`).
+- R4: shelf/hold live in `systems/storage.js`; roadmap shelf bonuses (Bar Lv 4, Hydroponics Lv 9) and the Shipping Lv 7 hold
+  bonus are already applied from `B.storage`. Salt costs $1 (prices are whole dollars).
+- R4: the Golden Jigger no longer drops from perfect drinks (SPEC: it comes from Cantina Rigel). Concept checks still give the
+  old buff until R5.
+- R4: `tests/syntax.test.mjs` parses every `src` file as a module, so UI-only syntax errors fail `node --test`.
 
 - R3: boss rewards set both the new flag and the old one the current views read (`snacks`+`kitchen`, `shipping`+`quartermaster`,
   `greenhouse`+`hydroTier2`, `tourists`+`barTier2`, `cargoTier2`+`shopTier2`) until R4–R7 replace those views. Overkill loot removed.
@@ -265,7 +286,7 @@ _(One line per implementation decision, newest first.)_
 _(Newest first.)_
 
 - Until R6, the 1.5 boss waits for Shipping Desk Lv 2, which doesn't exist yet (use debug "Set level" shipping 2).
-- Until R4, snacks don't give Mass and drinks don't fill recipe bonuses, so Force stays at 60 N plus gear.
+- Until R5, crop and recipe unlock levels still use the old tables (lime is plantable at Hydroponics Lv 1; sugarcane has no crop).
 
 - Point Defense asteroid waves are still rerolled by a reload (the shield problem is not); the angles are read off the canvas,
   so a reroll gives no easier maths.

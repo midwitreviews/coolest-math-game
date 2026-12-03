@@ -9,8 +9,8 @@ const ALL_TABS = [
   // pinned: shown above the department groups
   { id: 'boss', name: 'Current Boss', icon: '💀', dept: 'Command', pinned: true, unlocked: () => true, badge: (s, now, force) => { const b = currentBoss(s); return !!b && !bossWaiting(s) && s.boss.hp !== null && damageFor(force, bossMaxHP(b)) >= s.boss.hp - 1e-9; } },
   { id: 'incident', ch: 2, name: 'Incident', icon: '🚨', dept: 'Command', pinned: true, hideLocked: true, unlocked: s => !!s.incidents.active, lock: 'Incidents appear after the Ch2 Cert', badge: s => !!s.incidents.active, badgeRed: true },
-  { id: 'bar', name: 'Bar', icon: '🍸', dept: 'Service', job: 'bar', unlocked: () => true },
-  { id: 'kitchen', name: 'Snack Extruder', icon: '🌭', dept: 'Service', job: 'kitchen', unlocked: s => !!s.unlocks.kitchen, lock: 'Defeat 1.3a The Health Inspector' },
+  { id: 'bar', name: 'Bar', icon: '🍸', dept: 'Service', job: 'bar', unlocked: () => true, badge: s => (s.bar?.seats ?? []).some(Boolean) && !s.bar?.order },
+  { id: 'kitchen', off: true, name: 'Snack Extruder', icon: '🌭', dept: 'Service', job: 'kitchen', unlocked: s => !!s.unlocks.kitchen, lock: 'Defeat 1.3a The Health Inspector' },
   { id: 'hydro', name: 'Hydroponics', icon: '🌱', dept: 'Service', job: 'hydro', unlocked: () => true,
     badge: (s, now) => readyCount(s, now) > 0 },
   { id: 'shop', name: 'Cargo Shop', icon: '📦', dept: 'Supply', unlocked: () => true },

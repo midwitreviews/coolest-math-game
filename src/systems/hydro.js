@@ -3,6 +3,7 @@ import { B } from '../balance.js';
 import { CROPS } from '../content/crops.js';
 import { jobLevel, addXp } from './jobs.js';
 import { add, remove, count } from './inventory.js';
+import { store } from './storage.js';
 import { recordSolve } from './mastery.js';
 import { conceptBuff } from './buffs.js';
 import { emit } from '../events.js';
@@ -68,7 +69,7 @@ export function harvest(state, idx, rng, now = Date.now()) {
   const mm = t.auto ? { reward: 1, xp: B.jobs.automatedXpMult } : manualMult(state, t.type);
   const boost = (1 + conceptBuff(state, 'hydro', now)) * (t.auto ? overclockMult(state, t.type, now) : 1);
   const n = band.mult > 0 ? Math.max(1, Math.round(c.yield * band.mult * boost * mm.reward)) : 0;
-  if (n) add(state, meta.produce, n);
+  const put = n ? store(state, meta.produce, n) : { shelf: 0, hold: 0, compost: 0 }; // shelf, then hold, then compost
   let seeds = rng.int(band.seeds[0], band.seeds[1]);
   const perfect = band.label === 'perfect' && !t.auto;
   if (perfect && rng.chance(B.hydro.perfectBonusSeedChance)) seeds += 1;
@@ -81,7 +82,7 @@ export function harvest(state, idx, rng, now = Date.now()) {
   state.hydro.trays[idx] = null;
   state.hydro.lastCrop = state.hydro.lastCrop || {};
   state.hydro.lastCrop[idx] = t.crop;
-  const res = { crop: t.crop, n, seeds, band: band.label, err, auto: t.auto };
+  const res = { crop: t.crop, n, seeds, band: band.label, err, auto: t.auto, ...put };
   emit('harvest', n
     ? `${t.auto ? '[Hydro-Timer] ' : ''}Harvested ${n} ${meta.name} (${band.label}, ${(err * 100).toFixed(1)}% off) +${seeds} seed${seeds > 1 ? 's' : ''}.`
     : `The ${meta.name.toLowerCase()} withered (${(err * 100).toFixed(1)}% off). Nothing to harvest, no seeds.`);

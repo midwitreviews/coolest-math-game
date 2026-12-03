@@ -6,6 +6,7 @@ import { generate } from '../problems/registry.js';
 import { CROPS } from '../content/crops.js';
 import { add } from './inventory.js';
 import { plant, ensureTrays } from './hydro.js';
+import { tickBar, newCustomer, barState } from './bar.js';
 
 export function newGame(now, rng) {
   const s = defaultState(now);
@@ -15,5 +16,7 @@ export function newGame(now, rng) {
   add(s, CROPS[crop].seed, 1, { silent: true });  // the planted seed is extra to the starting packet
   plant(s, 0, crop, p, p.answer, 0, now);
   s.hydro.trays[0].tutorial = true;
+  tickBar(s, rng, now);
+  barState(s).seats[0] = newCustomer(s, rng, B.start.firstRecipe); // one customer already seated
   return s;
 }

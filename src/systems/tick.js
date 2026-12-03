@@ -1,6 +1,7 @@
 // The 1 s logic tick and offline catch-up. Pure logic: runs in Node for tests.
 import { B } from '../balance.js';
 import { tickHydro } from './hydro.js';
+import { tickBar } from './bar.js';
 import { tickRefinery, tickFab } from './factory.js';
 import { simulate } from './automation.js';
 import { tickIncidents } from './incidents.js';
@@ -10,6 +11,7 @@ import { chapterOn } from './content.js';
 export function tick(state, rng, now = Date.now()) {
   const last = state.lastTick ?? now;
   tickHydro(state, rng, now);
+  tickBar(state, rng, now);
   if (chapterOn(2)) { // shelved: refinery, fabricator, automation, incidents (SPEC §1.1)
     tickRefinery(state, now);
     tickFab(state, now);

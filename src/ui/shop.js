@@ -10,9 +10,11 @@ import { sellItem, itemTip } from './inventory.js';
 import { fmtMoney } from '../format.js';
 import { toast, tooltip } from './modal.js';
 import { itemOn } from '../systems/content.js';
+import { isShelfItem, shelfRoom, shelfCap } from '../systems/storage.js';
 
 function stock(s) {
   const ids = [...B.shop.tier1];
+  if (s.unlocks.snacks) ids.push(...B.shop.snackSupplies);
   if (s.unlocks.shopTier2) ids.push(...B.shop.tier2);
   if (s.unlocks.advancedCrops) ids.push('seed_gravmelon');
   return ids.filter(id => id === 'salvage_crate_buy' || itemOn(id));
@@ -28,10 +30,11 @@ export const shopView = {
         const iid = crate ? 'salvage_crate' : id;
         const price = crate ? B.shop.crateBuyPrice : itemDef(id).buy;
         const d = itemDef(iid);
-        const buy = n => { if (s.money < price * n) { toast('Not enough spacebucks.', 'bad'); return; } addMoney(s, -price * n); add(s, iid, n); markDirty('inv', 'stats'); save(); draw(); };
+        const room = isShelfItem(iid) ? shelfRoom(s, iid) : Infinity; // Cargo won't sell more than fits on the shelf
+        const buy = n => { if (s.money < price * n || n > room) return; addMoney(s, -price * n); add(s, iid, n); markDirty('inv', 'stats'); save(); draw(); };
         const nameCell = h('td', `${d.icon} ${d.name}`); tooltip(nameCell, () => itemTip(iid));
-        return h('tr', nameCell, h('td', fmtMoney(price)), h('td.dim', String(s.inv[iid] ?? 0)),
-          h('td', btn('Buy 1', () => buy(1), 'small', { disabled: s.money < price }), ' ', btn('×5', () => buy(5), 'small', { disabled: s.money < price * 5 })));
+        return h('tr', nameCell, h('td', fmtMoney(price)), h('td.dim', isShelfItem(iid) ? `${s.inv[iid] ?? 0}/${shelfCap(s, iid)}` : String(s.inv[iid] ?? 0)),
+          h('td', btn('Buy 1', () => buy(1), 'small', { disabled: s.money < price || room < 1, 'data-buy': iid }), ' ', btn('×5', () => buy(5), 'small', { disabled: s.money < price * 5 || room < 5 })));
       });
       const sellIds = Object.keys(s.inv).filter(id => s.inv[id] > 0 && itemDef(id).sell > 0).sort((a, b) => itemDef(a).name.localeCompare(itemDef(b).name));
       const sellRows = sellIds.map(id => {
