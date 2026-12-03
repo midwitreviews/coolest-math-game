@@ -1,7 +1,7 @@
 # Progress
 
-Status of the Chapter 1 rework described in `SPEC.md`. **The rework spec is drafted and waiting for owner review
-(2026-12-03). No rework code yet.** Build milestones R1–R8 in order once approved. Each one ends playable, tested,
+Status of the Chapter 1 rework described in `SPEC.md`. **The owner approved the rework spec on 2026-12-03.
+No rework code yet: start with R1.** Build milestones R1–R8 in order. Each one ends playable, tested,
 committed and pushed (see `CLAUDE.md`).
 
 ## Rework milestones (Chapter 1 only)
@@ -246,7 +246,7 @@ _(Paste batched feedback here or in chat, labelled **bug** or **design**. Newest
   do nothing; Force and bosses feel disconnected; levels don't feel like anything; the Snack Extruder has no purpose.
   Requests: merge Bar and snacks; hydroponics feeds drinks, Cargo feeds snacks; snacks give Mass, drinks give Accel;
   Force shown as a yellow bar under the boss HP; remove maxSolves; stacked pour layers. Discussed at length; result is the
-  Chapter 1 rework in SPEC. **Spec drafted, awaiting review.**
+  Chapter 1 rework in SPEC. **Spec approved 2026-12-03.**
 
 - 2026-12-03 **bug**: logo animation restarts (stat bar rebuilt every tick); native scrollbars on hover; yellow outlines clipped or
   overlapping; `§` reads as a digit; reloading a tab rerolls the problem. **All fixed.**
