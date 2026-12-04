@@ -1,9 +1,35 @@
 # Progress
 
-Status of the Chapter 1 rework described in `SPEC.md`. **The owner approved the rework spec on 2026-12-03.** Build milestones R1–R8 in order. Each one ends playable, tested,
-committed and pushed (see `CLAUDE.md`).
+**The owner approved `REDESIGN.md` on 2026-12-04.** It replaces `SPEC.md`. Build milestones N1–N7 in order
+(REDESIGN §11; the restyle moved into N1 so new screens are built once, in the new look). Each one ends playable,
+tested, committed and pushed (see `CLAUDE.md`).
 
-## Rework milestones (Chapter 1 only)
+## Redesign milestones (Chapter 1 only)
+
+### N1: Cleanup and the new look
+- [ ] Delete all Chapter 2–3 code (minigames, generators, items, bosses, tests) and the §10 cut list
+- [ ] New save version (wipe + notice)
+- [ ] Space-station look from `docs/mockups/station.css`: bundled OFL fonts, stroke outlines, plates, LCD stat bar
+
+### N2: Bosses
+- [ ] Template framework, mistake diagnosis, the 7 bosses' templates with independent answer tests, hit juice
+
+### N3: Bar
+- [ ] Seats with customer types and Dismiss, mise en place, fixtures and the Lounge renovation, Signature milestones, new levels
+
+### N4: Hydroponics
+- [ ] Instant grading, real-time growth, new crops and levels, trays as the offline cap, Greenhouse fixtures and Wing, Strains
+
+### N5: Shipping and crates
+- [ ] Order board, Fermi forms, crates, gear tables, pity, Locker, Tempering, Dock fixtures
+
+### N6: New concepts
+- [ ] Kitchen and snacks, Nutrient Lab (1.4), receipts and the Precision Scale (1.6)
+
+### N7: Sound, juice and balance
+- [ ] Synthesized sounds with mute, feedback juice, balance pass against REDESIGN §9
+
+## Rework milestones (previous spec, done)
 
 ### R1: Bug fixes
 - [x] Hydroponics: grow-time limit (≤ 3× true time), Discard button, withered (>25% error) gives no produce and no seeds, harvest by click (no auto-harvest)
