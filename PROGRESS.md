@@ -111,6 +111,9 @@ _(Newest first.)_
 
 _(Paste batched feedback here or in chat, labelled **bug** or **design**. Newest first.)_
 
+- 2026-12-04 **bug**: hovering the Tip Jar didn't preview the bigger tip (the preview compared rounded totals).
+  **Fixed:** the preview shows pay and tip apart, e.g. "$4 + up to $1.20 → $1.72 tip".
+
 - 2026-12-04 **design**: tips from a mix of accuracy and speed, multiplied by the customer multipliers; things with
   Greek-letter grades get their name coloured ROYGBIV with a glow that grows. **Done:** tip = 30% of price × customer
   pay × customer tip × Tip Jar/gear × streak × accuracy × speed (SPEC §4.1); fixture names in grade colour with growing

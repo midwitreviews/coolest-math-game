@@ -373,13 +373,16 @@ export const barView = {
     function preview(fid) {
       const b = st();
       for (const { el, c } of seatPays) {
-        const before = quote(G.state, c).total;
-        if (!fid) { el.textContent = payText(quote(G.state, c)); el.classList.remove('preview'); continue; }
+        const q0 = quote(G.state, c);
+        if (!fid) { el.textContent = payText(q0); el.classList.remove('preview'); continue; }
         b.fixtures[fid]++;
-        const after = quote(G.state, c).total;
+        const q1 = quote(G.state, c);
         b.fixtures[fid]--;
-        if (Math.abs(after - before) < 0.005) continue;
-        el.textContent = `${fmtMoney(before)} → ${fmtMoney(after)}`; el.classList.add('preview');
+        // show pay and tip apart, so a small change (a tip in cents) isn't lost in a rounded total
+        const payPart = Math.abs(q1.pay - q0.pay) < 0.005 ? fmtMoney(q0.pay) : `${fmtMoney(q0.pay)} → ${fmtMoney(q1.pay)}`;
+        const tipPart = Math.abs(q1.tip - q0.tip) < 0.005 ? fmtTip(q0.tip) : `${fmtTip(q0.tip)} → ${fmtTip(q1.tip)}`;
+        if (payPart === fmtMoney(q0.pay) && tipPart === fmtTip(q0.tip)) continue;
+        el.textContent = `${payPart} + up to ${tipPart} tip`; el.classList.add('preview');
       }
     }
     function fixtureEl(id) {
