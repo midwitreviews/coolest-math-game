@@ -96,7 +96,8 @@ the values differ. This is what keeps balance extensible.
 
 Each department has:
 
-1. **One main resource**, produced at a rate.
+1. **One or more resources.** Not necessarily one resource at one rate: Botany produces a
+   separate resource for each plant (§8), and each plant has its own quality.
 2. **A shop** priced in that resource, selling upgrades for itself and for other departments.
 3. **Inputs** from other departments (at least one), so it's never a closed loop.
 4. **Two or three favorite drinks** at the Bar, unlocked with its own resource (§7.4).
@@ -119,10 +120,14 @@ Shared parameters per department (values live in `src/balance.js`):
 
 ## 5. Currencies and shops
 
-### 5.1 One resource per department
+### 5.1 Resources belong to departments
 
-**Decided.** Each department produces its own resource. Money comes from the Bar, produce comes
-from Botany, and so on.
+**Decided.** Each department produces its own resources. Money comes from the Bar, produce comes
+from Botany, and so on. A department may produce several resources: each plant Botany grows is
+its own resource.
+
+**Decided.** When produce is spent as a currency (to buy an upgrade), only the **quantity**
+counts. Quality only matters when produce is used as an ingredient.
 
 **Proposed.** If two resources can be freely converted into each other, they're really one
 resource. Avoid conversions that make everything fungible.
@@ -238,7 +243,11 @@ and ingredient cost.
 **Decided.** A department's favorites are unlocked with **that department's own resource**
 (Engineering's parts build the espresso machine for Engineering's coffee).
 
-**Proposed.** Stacking rule: boosts **add within a department** (two +50% favorites give +100%)
+**Open: boost size.** +50% and +100% per favorite are far too strong. Favorite sizes should come
+out of the department's power budget (§11) and be weighed against its own upgrades, so the
+menu matters without dwarfing everything else. Numbers to be set during balancing (§14).
+
+**Proposed.** Stacking rule: boosts **add within a department** (two +10% favorites give +20%)
 and **multiply across departments**. Each extra drink for one department adds a smaller share of
 the total. That makes spreading boosts the default and stacking the right call when one
 department is the bottleneck, without anything like fatigue.
@@ -256,14 +265,41 @@ day". The Bar's interaction comes from the menu and from favorites.
 
 **Decided.** The game opens with serving water in paper cups.
 
-**Open:** what is the manual act of making a drink? The working idea: a recipe lists its
-ingredients in mixed units, and the player pours the right amounts (unit conversion). Earlier
-ideas that are still open: tips for correct ratios and speed, and choosing who to serve first
-when there are several seats.
+**Decided: the pour mechanic is carried over from the earlier prototype.** It worked and taught
+unit conversion. What didn't work was everything around it: how often you poured, and why.
 
-**Proposed.** Mastering a recipe (e.g. N accurate pours) automates it (§6). The existing Chapter 1
-generators (`src/problems/`) cover this: volume conversions, density (pour by mass), significant
-figures, percent uncertainty, dimensional analysis and Fermi estimates.
+How a pour works:
+
+- A recipe has several **lines** (ingredients). Each line gives its amount in some unit: cL, L,
+  fl oz, or a mass in g with a density (so the player works out the volume, V = m ÷ ρ).
+- The player pours into a **vessel** whose readout and tick marks are in mL. Two hold-buttons:
+  **pour** (fast) and **trickle** (slow, for fine control). Pouring stops at the brim.
+- When the player moves to the next line, the poured amount is graded against the converted
+  target. Accuracy runs from 1 (perfect) to 0 (outside tolerance).
+- The drink's quality is the average accuracy of its lines.
+- Variants from the old version that can come back as recipes unlock: rounds (a pitcher read in
+  L), shaken drinks (meltwater adds volume), layered shots (pour densest first), and recipes in
+  US kitchen units.
+
+The calculator stays available beside the pour.
+
+**Open: the cadence, which is the real problem to solve.** When and why does the player pour?
+Working idea, consistent with §6: pouring is how a recipe is *learned*. Each new recipe has to be
+poured by hand until it's mastered, and then it runs on the menu automatically. Pouring is then
+driven by discovery (new recipes, new favorites), not by a constant queue of customers.
+Questions this leaves:
+
+- How many accurate pours count as mastery?
+- Is there any reason to pour a mastered recipe again (e.g. a higher accuracy ceiling raising its
+  automated value), or is it done for good?
+- Does a hand-poured drink pay more than an automated one? Pillar 4 says it shouldn't by much.
+
+**Open:** earlier ideas that may not fit the cadence above: tips for accuracy and speed, and seat
+triage (choosing who to serve first).
+
+The existing Chapter 1 generators (`src/problems/`) already produce the pour lines and the extra
+Chapter 1 problems: volume conversions, density, significant figures, percent uncertainty,
+dimensional analysis and Fermi estimates.
 
 ---
 
@@ -283,12 +319,38 @@ requires something fresh).
 **Decided.** **Each plant is upgraded individually.** Which plants you invest in is a choice
 about which departments you want to feed, since different departments need different plants.
 
-### 8.2 Seed saving
+### 8.2 Trays, plants and quality
 
-**Proposed.** Plants can be upgraded with their own harvest: hold back part of a crop as seed
-stock to improve the strain, or send it where it's needed now. Reinvest or spend, every time.
-This self-upgrade loop works because the plants are contested (other departments want them).
-Once automated, it's a per-crop setting ("keep 20% of lavender as seed stock").
+**Decided.**
+
+- **No seeds.** Any unlocked plant can be grown in any hydroponics tray.
+- A plant always grows at the **highest quality you've upgraded it to**.
+- **Upgrading a plant's quality costs an increasing amount of that same plant.** That's a
+  reinvest-or-spend choice every time, because other departments want the same produce.
+
+**Decided: quality uses Greek-letter grades**, styled like the earlier prototype: α through ω
+(24 grades). Badges are coloured along the spectrum, red at α to violet at ψ, and ω is gold with
+a glow. A plant's name is shown in its grade's colour and glows more as the grade climbs.
+
+**Proposed: quality belongs to the plant, not to each harvested item.** Stock is just a count per
+plant. Drinks use the plant's current grade. That avoids an inventory split by grade, and
+upgrading a plant instantly improves every drink that uses it.
+
+**Proposed: cost and benefit curves** (the earlier prototype's curve, to be checked in balancing):
+
+```
+cost of grade n    = base × growth^n                 (growth ≈ 1.3)
+benefit at grade n = A × ln(1 + n) / ln(1 + 24)      (A = benefit at ω)
+```
+
+Costs grow exponentially while benefits grow logarithmically, so each grade costs more and adds
+less. Whether that's the right shape depends on how quality feeds drink value (§7.2): if drink
+value has to keep up with later costs (§11 rule 2), the benefit side may need to grow faster.
+
+**Proposed: tier breakpoints.** Plain self-cost upgrades never involve another department. One
+fix: grades come in tiers (e.g. α–ζ, η–μ, ν–σ, τ–ω), and crossing into a new tier also costs
+something from another department (a better lamp from the Bar's shop, a nutrient Cargo
+requisitions). Tier caps could also be tied to station landmarks (§10), like other shop tiers.
 
 ### 8.3 The garden as the idle half
 
@@ -297,29 +359,42 @@ leave, harvest when you're back. "What will I serve tomorrow?" becomes "what do 
 
 ### 8.4 Ideas still loose
 
-**Open:** crossbreeding to discover new plants (which open new recipes); compost from the Bar
-feeding Botany back; whether plots are a limited resource.
+**Open:** how many trays, and whether more trays are an upgrade; how new plants are unlocked;
+compost from the Bar feeding Botany back. (Crossbreeding is dropped along with seeds, unless it
+comes back as a way to unlock plants.)
+
+**Open: what's the manual act in Botany?** With no seeds and trays that grow at max quality,
+there's no obvious hands-on step yet. See §8.5.
 
 ### 8.5 Problems
 
-**Open:** there are no Chapter 3 problem generators yet. Candidates: time to reach a target
-height at constant rate; with constant acceleration; reading growth graphs; average vs
-instantaneous rate.
+**Open:** there are no Chapter 3 problem generators yet (see §14.1 for where problems come from).
+Candidates: time to reach a target height at constant rate; with constant acceleration; reading
+growth graphs; average vs instantaneous rate. Whichever act Botany ends up with, these problems
+should be its mechanic, the way unit conversion is the Bar's.
 
 ---
 
-## 9. The third department (vertical slice)
+## 9. Cargo, the third department (vertical slice)
 
-**Proposed.** The first playable build should have **three** departments, not two. With only the
-Bar and Botany, produce has one consumer, so the central allocation decision (Bar drink or
-something more important?) doesn't exist yet, and neither do cross-department boosts or shops
-serving several departments.
+**Decided.** The first playable build has **three** departments: Bar, Botany and **Cargo**.
+With only two, produce has one consumer, so the central allocation decision doesn't exist yet,
+and neither do cross-department boosts or shops serving several departments.
 
-The third department should be deliberately simple: it consumes plants, has favorites at the
-Bar, and sells upgrades to the other two.
+**Decided.** Cargo is chapters 2 and 4 (Vectors; Motion in Two and Three Dimensions), which sit
+on either side of Botany's chapter 3.
 
-**Open:** which department? Candidate: **Cargo** (chapters 2 and 4, Vectors and 2D motion). It
-can ship produce off-station, which makes it a natural competitor with the Bar for plants.
+**Decided.** Cargo **requisitions ingredients for the Bar that Botany can't grow** (spirits,
+syrups, ice, whatever doesn't come from a plant).
+
+**Open:**
+
+- What does Cargo produce as its own resource, and what's its shop currency?
+- What does it consume? To make the allocation decision exist, it should want some of Botany's
+  produce (e.g. trading produce off-station for requisitions), so plants have two consumers.
+- What's its manual act? Ideas from the roadmap: routing shipments (vector addition), docking
+  approaches, launching supply pods (projectile motion).
+- Its favorite drinks at the Bar.
 
 ---
 
@@ -396,7 +471,7 @@ order roughly sets the unlock order. Department names are generic station roles.
 |---|---|---|---|
 | 1 | **Bar** | Vol. 1 Ch 1: Units and Measurement | Mixed-unit recipes; conversion is the pouring skill *(Decided)* |
 | 1 | **Botany** | Vol. 1 Ch 3: Motion Along a Straight Line | Height, growth rate, fertilizer as position, velocity, acceleration |
-| 1 | Cargo | Vol. 1 Ch 2 & 4: Vectors, Motion in 2D/3D | Routing shipments, docking, launching supply pods |
+| 1 | **Cargo** | Vol. 1 Ch 2 & 4: Vectors, Motion in 2D/3D | Requisitions Bar ingredients Botany can't grow; routing, docking, supply pods *(department Decided)* |
 | 1 | Janitorial | Vol. 1 Ch 6: Applications of Newton's Laws | Friction and drag: wet floors, traction |
 | 2 | Mining | Vol. 1 Ch 7–9: Work, Energy, Momentum | Drilling and hauling as work; breaking asteroids as collisions |
 | 2 | Construction | Vol. 1 Ch 12: Static Equilibrium and Elasticity | Hull repair and load limits. Natural home for restoration itself |
@@ -437,36 +512,58 @@ Notes:
    department is added.
 4. Tune with the simulation, then confirm by playing.
 
+### 14.1 Where problems come from
+
+**Decided.** Problem generators for each chapter are lightly adapted from the **Problems** section
+of that OpenStax University Physics chapter. OpenStax publishes under CC BY 4.0, which allows
+adapting with **attribution**: each generator links to its source section (as the existing ones
+already do), and the game credits OpenStax.
+
+Every generator keeps the existing rule: its answer is rechecked by an independent path in the
+tests.
+
 ---
 
 ## 15. Open questions
 
-Grouped by what they block.
+Grouped by what they block, most important first.
 
-**Blocks the Bar and Botany design**
+**Blocks everything: the core loop**
 
-1. What exactly is the manual act of making a drink, and how do problems fit into it? (§7.6)
-2. How much of play is solving problems vs managing the station? The earlier prototype wasn't
-   fun. Worth writing down what specifically felt unfun so this design avoids it.
-3. Tips for ratio accuracy and speed: still in, or out? (§7.6)
-4. Seat triage (choosing who to serve first): still in, or out? (§7.6)
-5. What happens when a menu ingredient runs out? (§7.3)
-6. Favorite boost: on while stocked, or proportional to amount served? (§7.4)
-7. Botany: crossbreeding, compost, plot limits? (§8.4)
+1. **Cadence.** When and why does the player do the manual act (pour, tend, ship)? This is
+   what made the earlier prototype unfun. Working idea: the manual act is how something new is
+   learned, and mastery automates it. (§7.6)
+2. **After mastery.** Is a mastered recipe done for good, or is there a reason to come back to it?
+   (§7.6)
+3. **Idle vs active.** What does the station do while the player is away, and how much of play
+   is solving problems vs managing? (§3.3, §6)
+
+**Blocks the three departments**
+
+4. **Botany's manual act.** With no seeds, what does the player do by hand, and how does the
+   Chapter 3 kinematics come in? (§8.4, §8.5)
+5. **Cargo's resource, inputs and manual act.** Does it consume produce, so plants have two
+   consumers? (§9)
+6. **How quality reaches drink value.** How are several ingredients' grades combined (average,
+   lowest, weighted by amount)? Does pour accuracy multiply in? (§7.2, §8.2)
+7. **Plant tiers.** Self-cost only, or tier breakpoints that need another department? (§8.2)
+8. Trays: how many, and are more trays an upgrade? How are plants unlocked? (§8.4)
+9. Menu: what happens when an ingredient runs out? (§7.3)
+10. Favorites: on while stocked, or proportional to amount served? (§7.4)
+11. Tips and seat triage: in or out? (§7.6)
 
 **Blocks balancing**
 
-8. Total game length, and active vs idle share. (§3.3)
-9. Money track: hard cap or taper? (§7.2)
-
-**Blocks the vertical slice**
-
-10. Which third department? (§9)
+12. Total game length, and active vs idle share. (§3.3)
+13. Power budget size per department, and favorite boost sizes within it. (§7.4, §11)
+14. Quality benefit curve: logarithmic (each grade adds less) or steeper, so drink value keeps
+    up with later costs? (§8.2, §11)
+15. Money track: hard cap or taper? (§7.2)
 
 **Can wait**
 
-11. The station's final scene. (§10)
-12. Which departments are in the game, and their order. (§13)
+16. The station's final scene. (§10)
+17. Which departments are in the game after Cargo, and their order. (§13)
 
 ---
 
@@ -486,3 +583,10 @@ Grouped by what they block.
 | 2026-12-04 | Shop lists are short and curated, with new tiers gated by station landmarks. |
 | 2026-12-04 | Unlocking a department is the meta-progression and costs resources from every department. |
 | 2026-12-04 | Work out the design in this document before building a prototype. |
+| 2026-12-04 | A department can produce several resources: each plant is its own resource. Produce spent as currency counts by quantity only. |
+| 2026-12-04 | Cargo (chapters 2 and 4) is the third department of the vertical slice. It requisitions Bar ingredients Botany can't grow. |
+| 2026-12-04 | No seeds: any unlocked plant grows in any tray at its highest upgraded quality. Upgrading a plant costs more of the same plant. |
+| 2026-12-04 | Plant quality uses Greek-letter grades α–ω, styled like the earlier prototype. |
+| 2026-12-04 | The Bar's pour mechanic is carried over from the earlier prototype. |
+| 2026-12-04 | Favorite boosts of +50% / +100% are too strong; sizes come from balancing. |
+| 2026-12-04 | Problem generators are lightly adapted from each OpenStax chapter's Problems section (CC BY 4.0, with attribution). |
