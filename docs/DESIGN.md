@@ -786,7 +786,7 @@ units. Fill the nutrient reservoir to an exact volume from tanks labelled in lit
 cubic feet; set the nutrient dose by mass using the solution's density; size a replacement pipe
 from a spec in millimetres and inches. Grow lamps come on one tray at a time.
 
-*Note:* in the opening (§14), the hydroponics bay opens after about 5 minutes. This first repair
+*Note:* in the opening (§13), the hydroponics bay opens after about 5 minutes. This first repair
 job has to be a tutorial-sized one: two or three gentle steps that teach how repair jobs work.
 The walls get serious from the second one.
 
