@@ -1,0 +1,30 @@
+// Boot: load (or start) a game, catch up on offline time, then run the live tick.
+import { B } from './balance.js';
+import { newState, load, save } from './game/state.js';
+import { simulate } from './game/bar.js';
+import { G } from './game/context.js';
+import { initApp, refresh, awayNote } from './ui/app.js';
+
+function boot() {
+  G.s = load() ?? newState();
+  const away = (Date.now() - G.s.savedAt) / 1000;
+  if (away > 5) {
+    const before = { money: G.s.money, drinks: G.s.stats.menuServed };
+    simulate(G.s, away, G.rng);
+    awayNote(away, G.s.money - before.money, G.s.stats.menuServed - before.drinks);
+  }
+  simulate(G.s, 0, G.rng);
+  initApp();
+  let last = performance.now(), lastSave = Date.now();
+  setInterval(() => {
+    const t = performance.now();
+    simulate(G.s, (t - last) / 1000, G.rng);
+    last = t;
+    if (Date.now() - lastSave > B.save.everySec * 1000) { save(G.s); lastSave = Date.now(); }
+    refresh();
+  }, B.tickMs);
+  addEventListener('pagehide', () => save(G.s));
+  addEventListener('visibilitychange', () => { if (document.hidden) save(G.s); });
+}
+
+boot();

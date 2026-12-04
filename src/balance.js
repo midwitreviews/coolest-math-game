@@ -1,7 +1,60 @@
 // Every tunable number lives here. No magic numbers in game code.
-// For now this only holds what the reused problem/grading code needs. Game numbers get
-// added as the design doc (docs/DESIGN.md) settles them.
+// Game numbers are first guesses for the milestone 2 prototype: tune them by playing.
 export const B = {
+  save: { key: 'station-save-v1', everySec: 5 },
+  tickMs: 250,                 // live simulation step
+
+  // ---- The Bar (DESIGN.md §7) ----------------------------------------
+  bar: {
+    startMoney: 0,
+    vessel: { ml: 300, pour: 25, trickle: 4, tick: 10, major: 50 }, // mL, mL/s, mL/s, mL, mL
+    fillMax: 0.85,             // an order's lines add up to at most this share of the vessel
+    tipMax: 0.25,              // best possible tip, as a share of the drink's value
+    tipParSecPerLine: 9,       // at or under this many seconds per line, the speed part of the tip is full
+    tipSlowFloor: 0.4,         // a slow but accurate pour still earns this share of the tip
+    tipSlowAtPar: 3,           // ...reached at this many × par
+    calibrateRuns: 5,          // N: hand-made runs a machine needs before it runs (DESIGN.md §6.2)
+    calibrateMinAccuracy: 0,   // a run counts toward calibration at this accuracy or better
+    customerDelaySec: 2,       // pause between one customer leaving and the next sitting down
+    machineSec: 6,             // a machine makes one drink every this many seconds
+    startSlots: 2,             // menu slots at the start
+  },
+
+  // Recipes. value: $ per drink (hand-made drinks add a tip); unlock: $ for the recipe card
+  // (0 = known from the start); machine: $ for its machine. lines: [ingredient, min mL, max mL,
+  // units the recipe may write that line in]. Names and colours live in src/content/bar.js.
+  recipes: {
+    water: { value: 1, unlock: 0, machine: 12, lines: [['water', 150, 250, ['mL']]] },
+    coffee: { value: 3, unlock: 20, needs: 'glasses', machine: 45,
+      lines: [['hot water', 140, 200, ['cL']], ['coffee concentrate', 20, 40, ['mL', 'cL']]] },
+    juice: { value: 5, unlock: 60, machine: 120,
+      lines: [['juice concentrate', 30, 60, ['cL', 'mL']], ['water', 100, 180, ['L']]] },
+    fizz: { value: 8, unlock: 150, machine: 300,
+      lines: [['ration syrup', 30, 60, ['fl oz']], ['soda water', 110, 170, ['fl oz', 'cup']]] },
+  },
+  // Ingredient stock: what a drink uses up (water is free). pack: servings per purchase, cost: $,
+  // starter: free servings that come with learning the recipe.
+  stock: {
+    coffee: { starter: 10, item: 'coffee concentrate', pack: 20, cost: 8 },
+    juice: { starter: 10, item: 'juice concentrate', pack: 20, cost: 15 },
+    fizz: { starter: 10, item: 'ration syrup', pack: 20, cost: 25 },
+  },
+  // Other shop items. cost: $.
+  shop: {
+    glasses: { cost: 8 },      // real glasses: needed before any recipe beyond water
+    slot3: { cost: 60 },       // a third menu slot (permits replace this in milestone 5)
+    slot4: { cost: 250, needs: 'slot3' },
+  },
+
+  // ---- Crises (DESIGN.md §6.3, CRISES.md) -----------------------------
+  crisis: {
+    firstAfterSec: 120,        // game seconds of having a machine on the menu before the first crisis
+    gapSec: [180, 360],        // then a random gap in this range...
+    gapGrowth: 1.5,            // ...that grows by this factor after each crisis
+    firmwareSpeedup: 0.85,     // Firmware Update reward: that machine's period × this
+    puristTipMult: 8,          // The Purist pays this many drinks' worth on top
+  },
+
   // ---- Answer grading -----------------------------------------------
   grading: {
     perfectThreshold: 0.02,    // relative error ≤ 2% counts as "perfect"

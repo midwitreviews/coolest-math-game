@@ -3,17 +3,23 @@
 An incremental/idle game: restore a derelict space station one department at a time. Each
 department is an idle minigame built on a chapter of OpenStax University Physics.
 
-**Status:** design phase. See [`docs/DESIGN.md`](docs/DESIGN.md).
+**Status:** early prototype of the first department (the bar). Design: [`docs/DESIGN.md`](docs/DESIGN.md). Build plan: [`docs/PLAN.md`](docs/PLAN.md).
 
 ## What's here
 
 | Path | What it is |
 |---|---|
 | `docs/DESIGN.md` | The design document |
+| `docs/CRISES.md` | The crisis list |
+| `docs/PLAN.md` | Milestones and checklists |
+| `index.html`, `src/main.js` | The game |
+| `src/game/` | Game state and rules (pure, tested; `simulate` runs both live and offline time) |
+| `src/content/` | Names and wording |
+| `src/balance.js` | Every tunable number |
 | `src/lib/` | TeX-subset → MathML renderer, safe calculator, answer grading, seeded RNG, number formatting |
 | `src/problems/` | Problem generators (Chapter 1: units, conversions, density, sig figs, uncertainty, dimensional analysis, Fermi estimates) and the unit glossary |
 | `src/ui/` | Answer box + on-screen keypad, calculator + scratchpad panel, "new unit" card |
-| `index.html` | Component sandbox to try the pieces above (not the game) |
+| `sandbox.html` | Component sandbox to try the reused pieces (not the game) |
 | `tests/` | Unit tests; every generator's answer is rechecked independently |
 
 ## Running
@@ -22,10 +28,16 @@ department is an idle minigame built on a chapter of OpenStax University Physics
 python3 -m http.server
 ```
 
-Then open http://localhost:8000.
+Then open http://localhost:8000. Press `` ` `` (or the 🛠 button) for the debug panel: time skips, money, perfect pour, crisis trigger, reset.
 
 ## Tests
 
 ```bash
 node --test tests/
+```
+
+Browser smoke test (headless Chromium via Playwright, no server needed):
+
+```bash
+node tests/smoke.mjs [screenshot-dir]
 ```
