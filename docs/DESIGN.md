@@ -27,6 +27,9 @@ of OpenStax University Physics, chosen so the physics *is* the mechanic, not a q
 
 These are the tests every system gets checked against.
 
+0. **Fun first, physics second.** The game has to be a fun incremental game on its own. The
+   physics is the vegetables, mixed in. Balance decisions are never made to force learning. That
+   was a core problem with the earlier prototype. *(Decided)*
 1. **Every upgrade opens a door, creates a tradeoff, or combines with something.** An upgrade
    that only makes a number bigger gets cut or happens automatically in the background.
    No "tin cup +10%" lists. *(Decided)*
@@ -35,7 +38,8 @@ These are the tests every system gets checked against.
 3. **The numbers mean something.** Growth shows up in the station itself: lights come on, rooms
    open, crew arrive. *(Decided)*
 4. **Automation replaces actions, not decisions.** Each time something gets automated, the
-   player's decisions move up a level. *(Proposed)*
+   player's decisions move up a level. Automation is bought, and never feels like a loss
+   (§6). *(Decided that it's bought; the rest Proposed)*
 5. **Absence is never punished.** No decay, no expiring rewards, no login streaks. Coming back
    is always good. *(Proposed)*
 6. **The game ends.** The station is fully restored, and there's a final scene. *(Proposed)*
@@ -46,11 +50,14 @@ These are the tests every system gets checked against.
 
 | Term | Meaning |
 |---|---|
-| **Department** | A self-contained idle minigame (Bar, Botany, …). Produces one main resource. |
+| **Department** | A self-contained idle minigame (Bar, Botany, …). Produces one or more resources. |
 | **Resource** | What a department produces. Also the currency of that department's shop. |
 | **Shop** | Each department's upgrade list, priced in *its own* resource. It sells upgrades for *other* departments too (see §5). |
 | **Menu** | The Bar's list of drinks on offer. Decides which ingredients get drained and which departments get boosted. |
 | **Favorite** | A drink a department's crew likes. Serving it boosts that department. |
+| **Machine** | An upgrade that automates one task (a recipe, a plant's harvest, a launch). |
+| **Special** | An optional one-off request to do an automated task by hand again (§6.3). |
+| **Crate** | Cargo's reward for filling an order: random materials and other loot (§9). |
 | **Restoration** | Repairing a station section. Costs resources from every department and unlocks the next department. The meta-progression. |
 | **Landmark** | A restoration milestone. Opens new upgrade tiers across all shops. |
 
@@ -127,7 +134,8 @@ from Botany, and so on. A department may produce several resources: each plant B
 its own resource.
 
 **Decided.** When produce is spent as a currency (to buy an upgrade), only the **quantity**
-counts. Quality only matters when produce is used as an ingredient.
+counts. Quality matters when produce is used: it makes drinks more profitable, and it raises the
+rarity of Cargo's crates when produce goes into an order.
 
 **Proposed.** If two resources can be freely converted into each other, they're really one
 resource. Avoid conversions that make everything fungible.
@@ -160,31 +168,106 @@ other departments.
 
 ---
 
-## 6. Automation
+## 6. The core loop: by hand, automated, coming back
 
-**Proposed.** Four stages. Each one moves the player's decisions up a level.
+**Decided.** This is the most delicate part of the design and gets most of the attention. The
+earlier prototype failed here: not because pouring was unfun, but because of how often the
+player had to do it and why.
 
-| Stage | The player… | Example |
+**Decided.** Automation is **bought**, as an upgrade, not earned by doing a task enough times.
+It makes more sense in the world: you buy the machine that makes the drink.
+
+**Decided.** Every manual minigame needs satisfying visuals and simple input that still teaches
+its concept, and it must **retire itself** (or move to occasional callbacks) before it overstays
+its welcome.
+
+**Decided.** Tips are the obvious bonus for doing something by hand, but they must stay small
+enough that the player is never uncomfortable letting automation take over.
+
+**Open:** the exact numbers (how many manual runs before automation, tip size) need playtesting.
+Prototype this loop first, before anything else, and tune it by playing.
+
+### 6.1 The task lifecycle
+
+**Proposed.** Every repeatable task (a recipe, a plant, a cargo order type) goes through the same
+four stages:
+
+| Stage | What happens | Player feeling |
 |---|---|---|
-| **Hands** | does each task | Pour each drink, plant and harvest each plot |
-| **Habits** | has mastered single tasks, which now run on their own | A mastered recipe makes itself; a tended plot replants itself |
-| **Staff** | writes rules instead of acting | "Keep these five drinks on the menu", "replant mint in plots 1–4" |
-| **Network** | allocates resources between departments | "60% of mint to the Bar, 40% to Medical" |
+| **1. New** | Just unlocked. Only doable by hand. | "Ooh, what's this one?" |
+| **2. By hand** | Each run pays its value plus a small tip for accuracy and speed. The money mostly goes toward the machine for this task. | "Getting good at this." |
+| **3. Automated** | The machine is bought. The task runs idle: drinks on the menu, plants on auto-harvest, launches on autopilot. | "Never doing that again, nice." |
+| **4. Callbacks** | Occasionally comes back as an optional **special** (§6.3). | "Oh, this one again. Quick, easy reward." |
 
-Rules:
+A department's minigame doesn't retire as a whole. **Each task retires**, and the next unlock
+brings the minigame back with a new twist (a new unit, density, rounds, a moving target…). The
+player keeps doing the minigame, but never the same version for long.
 
-- **Automation is earned by mastery, not bought**, one task at a time (one recipe, one plot).
-  *(Proposed)*
-- **Automation is on or off per task, never a percentage.** "Auto-pour 50%" would just be a
-  percentage upgrade in disguise. *(Proposed)*
-- **Automated output equals the player's mastery.** Presence lets you steer, not earn more.
-  *(Proposed)*
+### 6.2 What makes the player stop on their own
+
+**Proposed.** The player should stop doing a task by hand at the moment it stops being *new*, and
+it should also stop being *worth it* at about the same time. Three rules line those up:
+
+1. **The machine costs about N manual runs' worth of that task's income** (N to be tuned,
+   maybe 5 to 15). Playing the minigame pays for its own retirement.
+2. **By hand pays a bit more per drink, automation pays far more per hour.** A hand-made drink
+   is worth the automated value plus a small tip. But a machine runs nonstop, and several machines
+   run at once, so idle income soon dwarfs hand income. Nobody feels they're losing out by
+   automating.
+3. **Automated output is full value.** The machine doesn't make worse drinks than the player, so
+   there's never a reason to keep a task manual "for quality".
+
+**Open: can a task be automated without ever doing it by hand?** Late in the game, idle income
+may make a new recipe's machine instantly affordable, skipping the minigame. Options:
+(a) allow it, it's the player's choice; (b) the machine needs the task done by hand once ("you
+have to write the recipe card first"); (c) machine prices scale with the stage so they always
+take a little while. Recommendation: (b), possibly with (c).
+
+### 6.3 Specials: callbacks without obligation
+
+**Proposed.** After a task is automated, it occasionally comes back as a **special**: a short,
+optional, one-off request to do it by hand. For example, a department head wants a hand-made
+favorite, or Cargo has a tricky one-off launch.
+
+- **Spaced out.** Each task's specials come back at growing intervals, like spaced repetition: a
+  task you automated recently comes up sooner than one you automated long ago.
+- **Never expire.** A special waits on the board until the player takes it (pillar 5). Only a
+  few can be waiting at once, so they don't pile up.
+- **Reward with things, not income**: a crate (§9), a rare ingredient, a plant unlock, a cosmetic,
+  a bit of station story. Skipping one never slows the station down. Taking one is a nice bonus.
+- **Can combine concepts.** A special can mix an old twist with a newer one, which keeps it from
+  being a plain repeat.
+
+### 6.4 The return session
+
+**Proposed.** Design what the player does when they come back, explicitly. There should always be
+a handful of short, meaningful things waiting, each taking a minute or two:
+
+1. See what the station earned while away.
+2. Open crates from Cargo.
+3. Spend: shop upgrades, a machine for the newest task.
+4. Fix the menu: stock has changed, some drinks may have run dry.
+5. Set the trays.
+6. Launch a Cargo order if one is saved up.
+7. Take a waiting special.
+8. Play the newest manual task.
+
+### 6.5 Automation stages beyond single tasks
+
+**Proposed.** Once single tasks are automated, decisions move up a level:
+
+| Level | The player… | Example |
+|---|---|---|
+| **Tasks** | buys a machine per task | Water dispenser, auto-harvester for mint |
+| **Rules** | sets policies | Menu slots, which plant goes in which tray |
+| **Network** | allocates between departments | Produce for the Bar's menu, or saved for a Cargo order |
+
+Rules that still apply:
+
+- **Automation is on or off per task, never a percentage.** *(Proposed)*
 - **Automation runs fully offline.** *(Proposed)*
-- **Discovery never automates.** New recipes, new plant strains and the first time anything is
-  done stay manual. That's what sends players back to old departments when new ones need
-  something. *(Proposed)*
 - **Policies must be readable.** When income drops, the player can see why ("the Bar ran out
-  of lime because Medical takes 70%"). *(Proposed)*
+  of lime"). *(Proposed)*
 
 ---
 
@@ -225,12 +308,20 @@ an ingredient Botany isn't replenishing needs action.
 **Decided.** The central tradeoff: use an ingredient in the most efficient Bar drink, or save it
 for something more important in another department.
 
-**Proposed.** The menu has a limited number of **slots**. Slots are the main constraint on how
-many departments you can boost at once, and more slots are a natural upgrade.
+**Decided.** The menu is the Bar's **idle** feature. Only drinks that have been automated (their
+machine is bought, §6) can go on it. Drinks on the menu are made automatically, like a factory
+machine: ingredients in, money out.
 
-**Open:** what happens when an ingredient runs out? Options: (a) that drink stops being served
-until restocked, (b) it's served at lower value, (c) the menu falls back to a substitute.
-Recommendation: (a), simplest and easiest to read.
+**Decided.** If a menu drink runs out of an ingredient, it simply can't be made until restocked.
+
+**Decided.** The menu has a limited number of **slots**. The tradeoff between income and
+department boosts is made through which drinks get the slots. More slots are a natural upgrade.
+
+**Decided.** The Bar starts with **one seat**.
+
+**Open:** how seats and menu slots relate. One reading: seats are where hand-made drinks are
+served (customers order your newest, not-yet-automated recipes), and menu slots are the
+automated side. Then the seat is where the frontier is, and the menu is where income comes from.
 
 ### 7.4 Department favorites
 
@@ -252,9 +343,8 @@ and **multiply across departments**. Each extra drink for one department adds a 
 the total. That makes spreading boosts the default and stacking the right call when one
 department is the bottleneck, without anything like fatigue.
 
-**Open:** does a favorite's boost depend on how much of it is served, or is it simply on while
-the drink is on the menu and in stock? Recommendation: on while stocked, with the size set by
-the drink's tier. Easier to read and plan.
+**Decided.** A favorite's boost applies while the drink is on the menu and in stock. It doesn't
+depend on how much is served.
 
 ### 7.5 Rejected
 
@@ -283,19 +373,16 @@ How a pour works:
 
 The calculator stays available beside the pour.
 
-**Open: the cadence, which is the real problem to solve.** When and why does the player pour?
-Working idea, consistent with §6: pouring is how a recipe is *learned*. Each new recipe has to be
-poured by hand until it's mastered, and then it runs on the menu automatically. Pouring is then
-driven by discovery (new recipes, new favorites), not by a constant queue of customers.
-Questions this leaves:
+**Cadence: see §6.** Each new recipe is poured by hand at first, pays a small tip for accuracy
+and speed, and earns the money for its own machine. Once the machine is bought, the recipe can go
+on the menu and the player stops pouring it, apart from occasional specials.
 
-- How many accurate pours count as mastery?
-- Is there any reason to pour a mastered recipe again (e.g. a higher accuracy ceiling raising its
-  automated value), or is it done for good?
-- Does a hand-poured drink pay more than an automated one? Pillar 4 says it shouldn't by much.
+**Proposed: ingredient quality and pour accuracy.** Ingredient quality sets the drink's value
+(§7.2). Pour accuracy only affects the tip. That keeps the tip as the whole reward for good
+pouring, and means automation never makes worse drinks.
 
-**Open:** earlier ideas that may not fit the cadence above: tips for accuracy and speed, and seat
-triage (choosing who to serve first).
+**Open:** seat triage (choosing who to serve first) only makes sense with several seats and
+several hand-made recipes at once. Probably out for now.
 
 The existing Chapter 1 generators (`src/problems/`) already produce the pour lines and the extra
 Chapter 1 problems: volume conversions, density, significant figures, percent uncertainty,
@@ -343,6 +430,9 @@ cost of grade n    = base × growth^n                 (growth ≈ 1.3)
 benefit at grade n = A × ln(1 + n) / ln(1 + 24)      (A = benefit at ω)
 ```
 
+**Decided: what quality does.** It makes drinks more profitable (§7.2) and raises the rarity of
+Cargo's crates (§9).
+
 Costs grow exponentially while benefits grow logarithmically, so each grade costs more and adds
 less. Whether that's the right shape depends on how quality feeds drink value (§7.2): if drink
 value has to keep up with later costs (§11 rule 2), the benefit side may need to grow faster.
@@ -359,14 +449,40 @@ leave, harvest when you're back. "What will I serve tomorrow?" becomes "what do 
 
 ### 8.4 Ideas still loose
 
-**Open:** how many trays, and whether more trays are an upgrade; how new plants are unlocked;
-compost from the Bar feeding Botany back. (Crossbreeding is dropped along with seeds, unless it
-comes back as a way to unlock plants.)
+**Decided.** Botany starts with **one tray**. More trays are an upgrade.
 
-**Open: what's the manual act in Botany?** With no seeds and trays that grow at max quality,
-there's no obvious hands-on step yet. See §8.5.
+**Open:** how new plants are unlocked. Candidates: bought through the Bar's shop (money), or
+requisitioned through Cargo (an order reward, or a crate drop). Cargo fits the "requisition"
+idea and gives crates something exciting to contain.
 
-### 8.5 Problems
+**Open:** compost from the Bar feeding Botany back.
+
+### 8.5 The manual act: harvest timing
+
+**Decided.** Working out how long a plant takes to grow, from growth rates in various units, was a
+decent idea in the earlier prototype. It needs simplifying and more "sauce" to become a minigame
+loop like the Bar's pours.
+
+**Proposed sketch:**
+
+- A tray shows the plant growing beside a ruler. The plant's tag gives its growth rate (e.g.
+  "4 cm/min", later "0.5 in/s" or "2 m/day") and its harvest height.
+- The player sets the harvest timer: the time to reach the harvest height. That's the Chapter 3
+  problem (t = Δx ÷ v, later with acceleration from fertilizer).
+- The plant grows visibly, sped up so a manual harvest takes seconds, not minutes. When the timer
+  rings, the harvest happens at that height.
+- Harvesting at the right height gives the "tip": bonus yield. Too early or too late, the
+  harvest is normal. Never a loss, so the minigame can't punish.
+- The plant's **auto-harvester** is its machine (§6). Once bought, that plant grows and harvests
+  idle in its tray at its normal yield.
+- New plants bring new twists: unit mixes, then fertilizer (acceleration), then plants whose rate
+  changes partway (a growth graph).
+
+**Open:** does a manual harvest grow faster than an automated one (so the minigame is quick), or
+is the minigame a separate quick "sample" harvest? The sketch above assumes the manual grow is
+sped up.
+
+### 8.6 Problems
 
 **Open:** there are no Chapter 3 problem generators yet (see §14.1 for where problems come from).
 Candidates: time to reach a target height at constant rate; with constant acceleration; reading
@@ -384,17 +500,63 @@ and neither do cross-department boosts or shops serving several departments.
 **Decided.** Cargo is chapters 2 and 4 (Vectors; Motion in Two and Three Dimensions), which sit
 on either side of Botany's chapter 3.
 
-**Decided.** Cargo **requisitions ingredients for the Bar that Botany can't grow** (spirits,
-syrups, ice, whatever doesn't come from a plant).
+**Decided.** Cargo's first job is a **bulk sink** for produce and money. The Bar takes a steady
+stream of ingredients; Cargo takes them in big lumps. The player **saves up** to fill an order.
+That gives produce two consumers that pull in different ways: steady drain vs saving up.
+
+**Decided.** Filling an order earns **crates**: a "favor" from the Cargo department. The crates
+are implied to be stolen, since Cargo has a reputation for revolutionary, anarchist sentiment.
+
+**Decided.** Crates contain random **materials** used to buy **mechanical upgrades for other
+departments**, sold in Cargo's shop. Later they may also contain ingredients for future
+departments.
+
+**Decided.** Ingredient quality raises crate **rarity**: better produce in an order, better odds.
+
+**Decided: the manual act is launching packages into space.**
+
+- **Chapter 2 (vectors):** the player sets the launch **angle** to reach the receiving ship.
+- **Chapter 4 (motion in 2D/3D), later:** the player works out the **kinematics**, not just the
+  angle (launch speed, flight time, leading a moving target).
+
+### 9.1 Proposed details
+
+**Orders**
+
+- An order asks for a bundle of produce and/or money (e.g. 40 lime + 25 mint + $200).
+- Two or three orders are offered at a time, and they **don't expire** (pillar 5). Filling one
+  brings a new one.
+- Order size scales with the stage, so filling one always takes saving up.
+- Order quality (the average grade of the produce in it) shifts the crate's rarity odds.
+
+**The launch minigame, by twist**
+
+| Twist | Chapter | The player… |
+|---|---|---|
+| Fixed target | 2 | sets the angle to a ship at a given (x, y) offset: θ = atan2(y, x) |
+| Relay | 2 | adds displacement vectors: the package goes via a relay buoy, so the angle comes from a vector sum |
+| Drift | 2 | corrects for the station's own velocity: aim = target vector − drift vector |
+| Moving target | 4 | leads a ship moving at a known velocity: when and where will they meet? |
+| Thrust | 4 | the package accelerates for a while, then coasts: kinematics in 2D |
+
+Visuals: the package arcing (or flying straight) through space toward the ship, a satisfying
+catch on a hit, the crate tumbling into the hold. A near miss still delivers (the ship moves to
+catch it), just with no tip. The tip here is a better crate.
+
+**Automation.** An autopilot launcher is Cargo's machine for each order type, like the Bar's
+drink machines (§6).
+
+**Cargo's shop.** Priced in crate materials. Sells mechanical upgrades for the Bar (a faster
+dispenser, more menu slots?) and Botany (more trays, better lamps?), and later for other
+departments.
 
 **Open:**
 
-- What does Cargo produce as its own resource, and what's its shop currency?
-- What does it consume? To make the allocation decision exist, it should want some of Botany's
-  produce (e.g. trading produce off-station for requisitions), so plants have two consumers.
-- What's its manual act? Ideas from the roadmap: routing shipments (vector addition), docking
-  approaches, launching supply pods (projectile motion).
-- Its favorite drinks at the Bar.
+- Does Cargo also requisition Bar ingredients Botany can't grow (spirits, syrups, ice)? That was
+  the earlier idea. Crates could contain them, or orders could offer them as an alternative
+  reward.
+- Cargo's favorite drinks at the Bar, and what their boost does (bigger crates? more orders?).
+- Rarity tiers and what each contains.
 
 ---
 
@@ -447,13 +609,17 @@ still need *tuning* as content grows, but not *rethinking*.
 **Decided:** start with water and a few quick upgrades for an early dopamine boost, then unlock
 Botany.
 
-**Proposed** minute-by-minute (numbers are placeholders):
+**Decided.** One bar seat and, once Botany opens, one tray.
+
+**Proposed** minute-by-minute (numbers are placeholders). The opening also teaches the core loop
+(§6) in miniature: do it by hand, buy the machine, watch it run.
 
 | Time | What happens |
 |---|---|
-| 0:00 | Dark station. A water recycler behind the bar. Serve water in paper cups, one click each, pennies per serve. |
-| 0:00–3:00 | An upgrade every 20–60 s: a second tap, a counter, real cups, a stool. Each one visible and immediate. |
-| ~3:00 | A second drink from station rations (instant coffee, synthetic juice). The menu now has two lines. |
+| 0:00 | Dark station. A water recycler behind the bar. One seat. Pour water into paper cups by hand, pennies per serve. |
+| 0:00–2:00 | An upgrade every 20–60 s: real cups, a counter, a stool. Each one visible and immediate. |
+| ~2:00 | The first machine: a **water dispenser**. Water goes on the menu and earns while the player does something else. The core loop, taught in two minutes. |
+| ~3:00 | A second drink from station rations (instant coffee, synthetic juice). Poured by hand at the seat, then its machine. |
 | ~5:00 | The wall: a drink you want needs something fresh (lime, mint). Nothing on the station has it. |
 | ~5:00 | Restoring the hydroponics bay unlocks Botany. From here the menu drains the garden and the garden limits the menu. |
 
@@ -502,6 +668,10 @@ Notes:
 
 ## 14. Balancing method
 
+**Decided.** Balance for fun first. It's primarily an incremental game, and balance decisions are
+never made to force learning (pillar 0). For example: progress never requires a perfect answer,
+since automation is bought with money and a rough answer still delivers.
+
 **Proposed.**
 
 1. Fix the pacing curve (§3) and power budgets (§11) before writing content numbers.
@@ -528,42 +698,34 @@ tests.
 
 Grouped by what they block, most important first.
 
-**Blocks everything: the core loop**
+**The core loop (§6): settle by prototyping**
 
-1. **Cadence.** When and why does the player do the manual act (pour, tend, ship)? This is
-   what made the earlier prototype unfun. Working idea: the manual act is how something new is
-   learned, and mastery automates it. (§7.6)
-2. **After mastery.** Is a mastered recipe done for good, or is there a reason to come back to it?
-   (§7.6)
-3. **Idle vs active.** What does the station do while the player is away, and how much of play
-   is solving problems vs managing? (§3.3, §6)
+1. How many manual runs should a task's machine cost (N)? How big are tips? Needs playtesting.
+2. Can a task be automated without ever doing it by hand? (§6.2) Recommendation: it must be done
+   by hand once.
+3. Specials: how often, how many can wait at once, and what they reward. (§6.3)
+4. Seats vs menu slots: are seats where hand-made drinks are served, and the menu the automated
+   side? (§7.3)
 
-**Blocks the three departments**
+**The three departments**
 
-4. **Botany's manual act.** With no seeds, what does the player do by hand, and how does the
-   Chapter 3 kinematics come in? (§8.4, §8.5)
-5. **Cargo's resource, inputs and manual act.** Does it consume produce, so plants have two
-   consumers? (§9)
-6. **How quality reaches drink value.** How are several ingredients' grades combined (average,
-   lowest, weighted by amount)? Does pour accuracy multiply in? (§7.2, §8.2)
-7. **Plant tiers.** Self-cost only, or tier breakpoints that need another department? (§8.2)
-8. Trays: how many, and are more trays an upgrade? How are plants unlocked? (§8.4)
-9. Menu: what happens when an ingredient runs out? (§7.3)
-10. Favorites: on while stocked, or proportional to amount served? (§7.4)
-11. Tips and seat triage: in or out? (§7.6)
+5. Botany's harvest minigame: is the manual grow sped up, or a separate quick sample? (§8.5)
+6. How new plants are unlocked: Bar shop, or Cargo? (§8.4)
+7. Does Cargo also supply Bar ingredients Botany can't grow? (§9.1)
+8. Crate rarity tiers and contents; Cargo's favorite drinks. (§9.1)
+9. Plant tiers: self-cost only, or tier breakpoints that need another department? (§8.2)
 
-**Blocks balancing**
+**Balancing**
 
-12. Total game length, and active vs idle share. (§3.3)
-13. Power budget size per department, and favorite boost sizes within it. (§7.4, §11)
-14. Quality benefit curve: logarithmic (each grade adds less) or steeper, so drink value keeps
-    up with later costs? (§8.2, §11)
-15. Money track: hard cap or taper? (§7.2)
+10. Total game length, and active vs idle share. (§3.3)
+11. Power budget per department, and favorite boost sizes within it. (§7.4, §11)
+12. Quality benefit curve: logarithmic (each grade adds less) or steeper? (§8.2, §11)
+13. Money track: hard cap or taper? (§7.2)
 
 **Can wait**
 
-16. The station's final scene. (§10)
-17. Which departments are in the game after Cargo, and their order. (§13)
+14. The station's final scene. (§10)
+15. Which departments come after Cargo, and their order. (§13)
 
 ---
 
@@ -590,3 +752,13 @@ Grouped by what they block, most important first.
 | 2026-12-04 | The Bar's pour mechanic is carried over from the earlier prototype. |
 | 2026-12-04 | Favorite boosts of +50% / +100% are too strong; sizes come from balancing. |
 | 2026-12-04 | Problem generators are lightly adapted from each OpenStax chapter's Problems section (CC BY 4.0, with attribution). |
+| 2026-12-04 | Pillar 0: fun first, physics second. Balance is never used to force learning. |
+| 2026-12-04 | Automation is bought as an upgrade, not earned through mastery. |
+| 2026-12-04 | Manual minigames need satisfying visuals and simple input, and retire (or move to occasional callbacks) before overstaying. Tips stay small. |
+| 2026-12-04 | The core loop (by hand, automated, coming back) gets most of the design attention. |
+| 2026-12-04 | Menu: only automated drinks can go on it; they run like factory machines. A drink with a missing ingredient can't be made. |
+| 2026-12-04 | Favorite boosts apply while the drink is on the menu and in stock. |
+| 2026-12-04 | Start with one bar seat and one tray. |
+| 2026-12-04 | Botany's manual act: working out growth time from rates in various units, simplified. |
+| 2026-12-04 | Cargo: a bulk sink for produce and money; filling orders earns (stolen) crates with materials for mechanical upgrades. Launch minigame: angle (Ch 2), then kinematics (Ch 4). |
+| 2026-12-04 | Ingredient quality makes drinks more profitable and raises crate rarity. |
