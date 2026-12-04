@@ -1,0 +1,38 @@
+/* Neutral styles for the reused widgets. The game's look is not designed yet. */
+:root { --bg: #14171c; --panel: #1d2128; --line: #2e343e; --text: #e6e9ee; --dim: #8b93a1; --accent: #ffd447; --good: #63d471; --bad: #ff6b6b; }
+* { box-sizing: border-box; }
+body { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; padding: 16px; min-height: 100vh;
+  background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
+@media (max-width: 800px) { body { grid-template-columns: 1fr; } }
+h1 { font-size: 1.4rem; margin: 0 0 4px; } h3 { margin: 0 0 8px; font-size: 1rem; }
+.dim { color: var(--dim); } .small { font-size: 0.85em; } .bad { color: var(--bad); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin-top: 12px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+select, input { background: #0f1216; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: inherit; }
+.btn, .key, .tool-tab { background: #2a303a; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font: inherit; cursor: pointer; }
+.btn:hover, .key:hover { border-color: var(--dim); }
+.btn.primary, .key.eq, .key.send { background: var(--accent); color: #1a1a1a; border-color: var(--accent); }
+.btn.small { padding: 2px 8px; font-size: 0.85em; }
+.key.fn { color: #9fd3ff; } .key.op { color: var(--accent); } .key.danger, .btn.danger { color: var(--bad); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+input.ans { width: 10em; font-family: ui-monospace, monospace; }
+input.ans.flash { animation: flash 0.5s; } @keyframes flash { from { background: #5a4c10; } }
+.unit { color: var(--dim); }
+.prompt { font-size: 1.05rem; }
+.keypad { display: grid; grid-template-columns: repeat(4, 3.2em); gap: 4px; margin-top: 8px; }
+.steps li { margin: 4px 0; }
+math { font-size: 1.05em; } mtext.u { color: #b6e3ff; }
+.tool-tabs { display: flex; gap: 4px; }
+.tool-tab.active { border-color: var(--accent); }
+.calc-in { width: 100%; font-family: ui-monospace, monospace; }
+.calc-out { font-family: ui-monospace, monospace; font-size: 1.2rem; text-align: right; margin: 6px 0; }
+.calc-out.err { color: var(--bad); font-size: 0.9rem; }
+.calc-keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.calc-keys .key { padding: 6px 0; }
+.key.wide { width: 100%; margin-top: 6px; }
+.calc-row { cursor: pointer; font-family: ui-monospace, monospace; font-size: 0.85em; }
+canvas.scratch { width: 100%; height: 360px; background: #0f1216; border: 1px solid var(--line); border-radius: 6px; touch-action: none; margin: 8px 0; }
+.swatch { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+.swatch.on, .btn.on { border-color: var(--accent); }
+.unit-entry { display: flex; gap: 10px; margin: 8px 0; } .usym { min-width: 3em; font-size: 1.1em; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
