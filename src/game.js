@@ -6,7 +6,6 @@ import { saveLocal } from './state.js';
 import { emit } from './events.js';
 import { addXp, difficultyFor } from './systems/jobs.js';
 import { recordSolve } from './systems/mastery.js';
-import { manualMult } from './systems/modifiers.js';
 
 export const G = {
   state: null, rng: new RNG(Date.now()), tab: 'bar', view: null, currentProblem: null,
@@ -21,7 +20,7 @@ export function fastForward(ms) { advance(ms); G.ui.onFastForward?.(ms); }
 // Standard bookkeeping for a manual minigame solve.
 export function manualSolve(type, job, accuracy, seconds, baseXp) {
   const st = G.state;
-  const mm = manualMult(st, type);
+  const mm = { reward: 1, xp: 1 };
   recordSolve(st, type, accuracy, seconds, now());
   if (baseXp) addXp(st, job, Math.round(baseXp * mm.xp));
   markDirty('stats', 'side');

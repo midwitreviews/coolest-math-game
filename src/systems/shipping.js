@@ -9,7 +9,6 @@ import { store, available, takeForExport, storage, isShelfItem } from './storage
 import { add } from './inventory.js';
 import { barState } from './bar.js';
 import { gearBonus, gearStars } from './stats.js';
-import { itemOn } from './content.js';
 import { generate } from '../problems/registry.js';
 import { recordSolve } from './mastery.js';
 import { emit } from '../events.js';
@@ -63,7 +62,7 @@ export function newContract(state, rng, now, outpost = null) {
   if (customs) rolls *= S.customsMult;
   const offers = {}, upgrades = {};
   for (let r = 0; r < rolls; r++) {
-    const pick = rollOffer(rng, o.offers.filter(x => !x.id || itemOn(x.id)));
+    const pick = rollOffer(rng, o.offers);
     if (pick.upgrade) upgrades[pick.upgrade] = (upgrades[pick.upgrade] ?? 0) + 1;
     else if (pick.bundle) for (const [b, n] of Object.entries(pick.bundle)) offers[b] = (offers[b] ?? 0) + n;
     else offers[pick.id] = (offers[pick.id] ?? 0) + rng.int(pick.n[0], pick.n[1]);

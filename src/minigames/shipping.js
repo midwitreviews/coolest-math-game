@@ -8,7 +8,6 @@ import { parseNumber } from '../systems/grading.js';
 import { fmtNum, fmtTime } from '../format.js';
 import { roadmapStrip, newTag } from '../ui/widgets.js';
 import { answerBox } from '../ui/problem.js';
-import { maybeConcept } from '../ui/concept.js';
 import { jobLevel } from '../systems/jobs.js';
 import { available } from '../systems/storage.js';
 import { isNew, clearNew } from '../systems/roadmap.js';
@@ -38,7 +37,6 @@ export const shippingView = {
       clearNew(G.state, 'outpost:' + c.outpost);
       result = r; open = null; setProblem(null);
       markDirty('inv', 'stats', 'side'); save(); draw();
-      maybeConcept('shipping');
     }
     function contractCard(c, i) {
       const s = G.state, sh = shipState(s);

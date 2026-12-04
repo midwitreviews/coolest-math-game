@@ -6,5 +6,4 @@ export const CROPS = {
   coffee: { name: 'Coffee', produce: 'coffee_beans', seed: 'seed_coffee' },
   starfruit: { name: 'Starfruit', produce: 'starfruit', seed: 'seed_starfruit' },
   mutant_starfruit: { name: 'Mutant Starfruit', produce: 'mutant_starfruit', seed: 'seed_mutant_starfruit' },
-  gravmelon: { name: 'Gravmelon', produce: 'gravmelon', seed: 'seed_gravmelon', advanced: true },
 };

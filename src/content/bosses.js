@@ -1,5 +1,5 @@
 // Boss list in order (SPEC §4.6, §5.3, §6.3). `types` alternate per roll; certs have phases.
-// reward: { '§': n, items: {id: n}, unlock: [flags], blueprints: [recipeIds] }. Chapter 1 bosses unlock systems,
+// reward: { '§': n, items: {id: n}, unlock: [flags] }. Chapter 1 bosses unlock systems,
 // never stats (SPEC §2.3); a starter gift is allowed. Some wait for a job level: B.bossRequires.
 export const BOSSES = [
   { id: 'b1.3a', ch: 1, section: '1.3', name: 'The Health Inspector', types: ['unit-volume'],
@@ -23,40 +23,5 @@ export const BOSSES = [
   { id: 'cert1', ch: 1, section: 'Ch1', name: 'The Gala', cert: true, phases: ['unit-volume', 'density', 'unit-length', 'sigfigs'],
     blurb: 'The Station Gala: Meridian executives are aboard. Serve, weigh, cut and report flawlessly, in four rounds.',
     reward: { unlock: ['chapterEnd'] }, unlockText: 'Chapter 2 (coming soon)' },
-
-  { id: 'b2.2a', ch: 2, section: '2.2', name: 'The Misaligned Satellite', types: ['vec-angle'],
-    blurb: 'A relay satellite is pointing at nothing. Give it the correct heading.',
-    reward: { unlock: ['refinery', 'fabricator', 'offsetTurret'] }, unlockText: 'Refinery, Fabricator, Offset Turret' },
-  { id: 'b2.2b', ch: 2, section: '2.2', name: 'The Lost Shuttle', types: ['vec-components'],
-    blurb: 'A shuttle broadcasts its position as a bearing and range. Break it into components to find it.',
-    reward: { blueprints: ['mining_laser'] }, unlockText: 'Blueprint: Mining Laser' },
-  { id: 'b2.3', ch: 2, section: '2.3', name: 'The Tangled Tether', types: ['vec-add'],
-    blurb: 'Two tethers pull a cargo pod in different directions. Find the net pull before it snaps.',
-    reward: { unlock: ['shield'] }, unlockText: 'Shield Calibration mode' },
-  { id: 'b2.4', ch: 2, section: '2.4', name: 'The Rogue Welder', types: ['dot-product'],
-    blurb: 'A welding drone is drawing power at odd angles. Work out how much of each push actually does work.',
-    reward: { blueprints: ['welding_visor'] }, unlockText: 'Blueprint: Welding Visor' },
-  { id: 'cert2', ch: 2, section: 'Ch2', name: 'The Rogue Mining Drone', cert: true, phases: ['vec-angle', 'vec-add', 'dot-product'],
-    blurb: 'A mining drone has gone rogue in the Near Belt. Track it, intercept it and out-shield it.',
-    reward: { items: { id_engineer: 1, drone_core: 1 }, unlock: ['ch3', 'courier', 'incidents'] }, unlockText: 'Engineer ID (3 slots), Drone Core, Chapter 3' },
-
-  { id: 'b3.1', ch: 3, section: '3.1', name: 'The Late Courier', types: ['const-velocity', 'avg-velocity'],
-    blurb: 'The courier swears they were on time. Audit their trip logs.',
-    reward: { unlock: ['podB', 'podC'] }, unlockText: 'Pod modes B (Burn-Flip-Brake) and C (Route Audit)' },
-  { id: 'b3.2', ch: 3, section: '3.2', name: 'The Jittery Docking Ring', types: ['inst-velocity'],
-    blurb: 'The docking ring wobbles along a polynomial. Match its speed or bounce off.',
-    reward: { unlock: ['podD', 'calcDeriv'] }, unlockText: 'Mode D (Telemetry); Calculus Refresher: Derivatives' },
-  { id: 'b3.4', ch: 3, section: '3.4', name: 'The Runaway Cargo Train', types: ['kinematics'],
-    blurb: 'A cargo train is accelerating down the spine corridor. Predict where it will be.',
-    reward: { blueprints: ['jetpack'] }, unlockText: 'Blueprint: Jetpack' },
-  { id: 'b3.5', ch: 3, section: '3.5', name: 'The Falling Crate', types: ['free-fall'],
-    blurb: 'A crate is tumbling toward a planet full of very litigious colonists. Time it.',
-    reward: { unlock: ['dropPods'] }, unlockText: 'Drop Pods' },
-  { id: 'b3.6', ch: 3, section: '3.6', name: 'The Overclocked Grow-Lamp', types: ['integrate-accel'],
-    blurb: 'A grow-lamp is ramping up its output every minute. Integrate before the plants hit the ceiling.',
-    reward: { unlock: ['advancedCrops', 'calcInteg'], items: { seed_gravmelon: 2 } }, unlockText: 'Advanced crops; Calculus Refresher: Integrals' },
-  { id: 'cert3', ch: 3, section: 'Ch3', name: 'The Meteor Shower', cert: true, phases: ['kinematics', 'free-fall', 'inst-velocity', 'integrate-accel'],
-    blurb: 'A meteor shower is inbound. Brake, drop, match and integrate your way through it.',
-    reward: { items: { id_quartermaster: 1, couriers_medal: 1 }, unlock: ['demoEnd'] }, unlockText: "Quartermaster ID (4 slots), Courier's Medal (Force ×1.15), demo ending" },
 ];
 export function bossById(id) { return BOSSES.find(b => b.id === id); }

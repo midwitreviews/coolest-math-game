@@ -16,7 +16,6 @@ import { jobLevel } from '../systems/jobs.js';
 import { answerBox } from '../ui/problem.js';
 import { toast, modal } from '../ui/modal.js';
 import { on } from '../events.js';
-import { maybeConcept } from '../ui/concept.js';
 import { openManualModal } from '../ui/boss.js';
 
 const pct = x => `${Math.round(x * 100)}%`;
@@ -30,7 +29,7 @@ export const hydroView = {
   render(root) {
     const pending = {}; // tray idx → { crop, problem, shownAt }
     const body = h('div');
-    root.append(viewTitle('hydro', '🌱 Hydroponics', h('span.small.dim', 'Service · unit-rate' + (G.state.unlocks.advancedCrops ? ', integrate-accel' : ''))), body);
+    root.append(viewTitle('hydro', '🌱 Hydroponics', h('span.small.dim', 'Service · unit-rate')), body);
     function choose(i, crop) {
       clearNew(G.state, 'crop:' + crop);
       const type = problemTypeFor(crop);
@@ -52,13 +51,12 @@ export const hydroView = {
       if (why) { toast(why, 'bad'); return; }
       if (plant(G.state, i, pd.crop, pd.problem, m, (now() - pd.shownAt) / 1000, now())) {
         clearPending('hydro:' + pd.crop); delete pending[i]; setProblem(null); markDirty('inv', 'side'); save(); draw();
-        maybeConcept('hydro');
       } else toast('No seed!', 'bad');
     }
     function trayEl(t, i) {
       const s = G.state;
       if (t) {
-        const title = h('b', `Tray ${i + 1}: ${itemDef(CROPS[t.crop].produce).icon} ${CROPS[t.crop].name}${t.auto ? ' (Hydro-Timer)' : ''}`);
+        const title = h('b', `Tray ${i + 1}: ${itemDef(CROPS[t.crop].produce).icon} ${CROPS[t.crop].name}`);
         const discardBtn = btn('Discard', () => confirmDiscard(i), 'small danger', { 'data-discard': i });
         if (isRipe(t, now())) {
           return h('div.tray.ripe', title, h('div.small.dim', t.prompt),
@@ -78,7 +76,7 @@ export const hydroView = {
           h('div.row', btn('Cancel', () => { delete pending[i]; draw(); }, 'small'), btn('📚 Manual', () => openManualModal(pd.problem.type), 'small')));
       }
       // Locked crops are hidden (SPEC §2.5): the roadmap shows what's coming.
-      const crops = Object.keys(B.crops).filter(c => cropUnlocked(s, c) && (!B.crops[c].advanced || s.unlocks.advancedCrops));
+      const crops = Object.keys(B.crops).filter(c => cropUnlocked(s, c));
       return h('div.tray', h('b', `Tray ${i + 1}: empty`), h('div.seedrow', crops.map(c => {
         const seeds = s.inv[CROPS[c].seed] ?? 0, prod = CROPS[c].produce;
         return h('div.seedpick', btn(`${itemDef(prod).icon} ${CROPS[c].name} (${seeds} seeds)`, () => choose(i, c), 'small', { disabled: !seeds, title: `~${B.crops[c].growMin} min`, 'data-crop': c }),
@@ -114,7 +112,7 @@ export const hydroView = {
       timers = [];
       const trays = ensureTrays(s);
       const lastHarv = s.hydro.lastResult;
-      const crops = Object.keys(B.crops).filter(c => cropUnlocked(s, c) && (!B.crops[c].advanced || s.unlocks.advancedCrops));
+      const crops = Object.keys(B.crops).filter(c => cropUnlocked(s, c));
       const free = trays.findIndex((t, i) => !t && !pending[i]);
       const packets = h('div.panel', h('h3', '🌱 Seed packets'), h('div.seedpackets', crops.map(c => {
         const seeds = s.inv[CROPS[c].seed] ?? 0, prod = CROPS[c].produce, can = seeds > 0 && free >= 0;

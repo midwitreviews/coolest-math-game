@@ -11,9 +11,6 @@ import { QTY } from '../src/problems/dimensional.js';
 
 const N = 500;
 const close = (a, b, rel = 1e-9) => Math.abs(a - b) <= rel * Math.max(1, Math.abs(a), Math.abs(b));
-const D2R = Math.PI / 180;
-// Independent angle: via acos instead of atan2.
-function angleAcos(x, y) { const r = Math.hypot(x, y); let t = Math.acos(x / r) / D2R; if (y < 0) t = 360 - t; return t % 360; }
 function angClose(a, b, tol = 1e-7) { let d = Math.abs(a - b) % 360; if (d > 180) d = 360 - d; return d < tol; }
 
 // Independent unit tables (re-typed on purpose, from NIST definitions).
@@ -109,95 +106,6 @@ const CHECKS = {
     assert.equal(countSF(p.answerStr), p.sigfigs);
     assert.ok(p.steps.at(-1).includes(p.answerStr));
   },
-  'vec-angle': (p) => {
-    assert.ok(angClose(p.answer, angleAcos(p.params.x, p.params.y)));
-    assert.ok(p.answer >= 0 && p.answer < 360);
-  },
-  'vec-components': (p) => {
-    const q = p.params;
-    if (q.mode === 'mag') assert.ok(close(p.answer, Math.sqrt(q.x ** 2 + q.y ** 2)));
-    else if (q.mode === 'x') assert.ok(close(p.answer, q.A * Math.sin((90 - q.th) * D2R), 1e-9));
-    else assert.ok(close(p.answer, q.A * Math.cos((90 - q.th) * D2R), 1e-9));
-  },
-  'vec-add': (p) => {
-    const q = p.params;
-    if (q.mode === 'aim') { assert.ok(angClose(p.answer, angleAcos(q.T.x - q.P.x, q.T.y - q.P.y))); return; }
-    if (q.polar && q.mode !== 'angle') { // law of cosines
-      const s = q.mode === 'diffmag' ? -1 : 1;
-      const m2 = q.A ** 2 + q.B ** 2 + 2 * s * q.A * q.B * Math.cos((q.tb - q.ta) * D2R);
-      assert.ok(close(p.answer, Math.sqrt(m2), 1e-9));
-      return;
-    }
-    const s = q.mode === 'diffmag' ? -1 : 1;
-    const rx = q.ax + s * q.bx, ry = q.ay + s * q.by;
-    if (q.mode === 'angle') assert.ok(angClose(p.answer, angleAcos(rx, ry)));
-    else assert.ok(close(p.answer, Math.sqrt(rx * rx + ry * ry)));
-  },
-  'dot-product': (p) => {
-    const q = p.params;
-    if (q.mode === 'comp') { // polar path
-      const A = Math.hypot(q.ax, q.ay), Bm = Math.hypot(q.bx, q.by);
-      const phi = Math.atan2(q.ay, q.ax) - Math.atan2(q.by, q.bx);
-      assert.ok(close(p.answer, A * Bm * Math.cos(phi), 1e-9));
-    } else if (q.mode === 'polar') { // component path: A on x-axis, B at phi
-      assert.ok(close(p.answer, q.A * q.B * Math.cos(q.phi * D2R) * 1 + 0, 1e-12));
-      const bx = q.B * Math.cos(q.phi * D2R), by = q.B * Math.sin(q.phi * D2R);
-      assert.ok(close(p.answer, q.A * bx + 0 * by, 1e-9));
-    } else if (q.mode === 'proj') { // rotate frame by -th, take x-component
-      const c = Math.cos(-q.th * D2R), s = Math.sin(-q.th * D2R);
-      assert.ok(close(p.answer, q.vx * c - q.vy * s, 1e-9));
-    } else { // angle via atan2(cross, dot)
-      const cross = q.ax * q.by - q.ay * q.bx, dot = q.ax * q.bx + q.ay * q.by;
-      assert.ok(Math.abs(p.answer - Math.abs(Math.atan2(cross, dot)) / D2R) < 1e-7);
-    }
-    assert.ok(Math.abs(p.answer) > 1e-6);
-  },
-  'const-velocity': (p) => {
-    const q = p.params;
-    const dm = q.dUnit === 'km' ? q.dist * 1000 : q.dist;
-    const vms = q.vUnit === 'km/h' ? q.v * 1000 / 3600 : q.v;
-    assert.ok(close(p.answer, dm / vms, 1e-9));
-    assert.ok(p.answer > 0 && p.answer < 1e6);
-  },
-  'avg-velocity': (p) => {
-    const q = p.params; let x = 0, dist = 0, t = 0;
-    for (const l of q.legs) { const nx = x + l.dx; dist += Math.abs(nx - x); x = nx; t += l.dt; }
-    assert.ok(close(p.answer, (q.mode === 'vel' ? x : dist) / t, 1e-12));
-  },
-  'inst-velocity': (p) => {
-    const [c3, c2, c1, c0] = p.params.c, t = p.params.t;
-    const x = s => c3 * s ** 3 + c2 * s ** 2 + c1 * s + c0;
-    const h = 1e-4, num = (x(t + h) - x(t - h)) / (2 * h);
-    assert.ok(Math.abs(p.answer - num) < 1e-5 * Math.max(1, Math.abs(num)), `${p.answer} vs ${num}`);
-  },
-  kinematics: (p) => {
-    const q = p.params;
-    if (q.variant === 'flip') { // simulate the burn-flip-brake profile numerically
-      const tf = p.answer; let x = 0, v = 0; const n = 20000, dt = 2 * tf / n;
-      for (let i = 0; i < n; i++) { const tm = (i + 0.5) * dt; const acc = tm < tf ? q.a : -q.a; x += v * dt + 0.5 * acc * dt * dt; v += acc * dt; }
-      assert.ok(Math.abs(x - q.d) < 1e-6 * q.d && Math.abs(v) < 1e-6 * q.a * tf);
-    } else if (q.variant === 'brake') { const t = q.v0 / q.a; assert.ok(close(p.answer, q.v0 * t - 0.5 * q.a * t * t, 1e-9)); }
-    else if (q.variant === 'distance') { const vf = q.a * q.t; assert.ok(close(p.answer, vf * q.t / 2, 1e-12)); }
-    else { const t = (-q.v0 + Math.sqrt(q.v0 ** 2 + 2 * q.a * q.x)) / q.a; assert.ok(close(p.answer, q.v0 + q.a * t, 1e-9)); }
-    assert.ok(p.answer > 0);
-  },
-  'free-fall': (p) => {
-    const q = p.params; const g = q.gUnit === 'ft/s²' ? q.g * 12 * 0.0254 : q.g;
-    if (q.variant === 'height') assert.ok(close(p.answer, g * q.t * q.t / 2, 1e-12));
-    else {
-      const tf = q.variant === 'time' ? p.answer : q.T - p.answer;
-      assert.ok(close(0.5 * g * tf * tf, q.h, 1e-9), 'fall height check');
-      if (q.variant === 'delay') assert.ok(p.answer > 0);
-    }
-  },
-  'integrate-accel': (p) => {
-    const q = p.params;
-    const simpson = (f, a, b, n = 200) => { const h = (b - a) / n; let s = f(a) + f(b); for (let i = 1; i < n; i++) s += (i % 2 ? 4 : 2) * f(a + i * h); return s * h / 3; };
-    if (q.variant === 'grow') assert.ok(Math.abs(simpson(t => q.a + q.b * t, 0, p.answer) - q.H) < 1e-7 * q.H);
-    else if (q.variant === 'vel') assert.ok(close(p.answer, q.v0 + simpson(t => q.a0 + q.j * t, 0, q.T), 1e-9));
-    else assert.ok(close(p.answer, simpson(s => simpson(t => q.a0 + q.j * t, 0, s, 20), 0, q.T, 40), 1e-6));
-    assert.ok(p.answer > 0);
-  },
 };
 
 const hasBad = s => typeof s !== 'string' || /NaN|undefined|Infinity|\[object/.test(s);
@@ -245,11 +153,6 @@ test('generator options used by minigames produce consistent answers', () => {
     const l = PROBLEMS['unit-length'].generate(r, 3, { targetCm: r.float(15, 100) }); CHECKS['unit-length'](l); assert.equal(l.unit, 'cm');
     const ur = PROBLEMS['unit-rate'].generate(r, 3, { targetMin: 3 }); CHECKS['unit-rate'](ur);
     assert.ok(Math.abs(ur.answer - 3) / 3 < 0.05, 'rounding keeps the crop near its grow time');
-    const k = PROBLEMS.kinematics.generate(r, 2, { variant: 'flip', a: 6, d: 1200 }); CHECKS.kinematics(k);
-    const ff = PROBLEMS['free-fall'].generate(r, 2, { variant: 'delay' }); CHECKS['free-fall'](ff);
-    const g = PROBLEMS['integrate-accel'].generate(r, 2, { variant: 'grow', targetMin: 12 }); CHECKS['integrate-accel'](g);
-    const aim = PROBLEMS['vec-add'].generate(r, 2, { mode: 'aim', turret: { x: 100, y: -50 }, target: { x: -300, y: 200 } }); CHECKS['vec-add'](aim);
-    const pr = PROBLEMS['dot-product'].generate(r, 2, { mode: 'proj' }); CHECKS['dot-product'](pr);
   }
 });
 

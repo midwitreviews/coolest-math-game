@@ -9,11 +9,6 @@ const DAY = 24 * HOUR;
 export const B = {
   time: { SEC, MIN, HOUR, DAY },
 
-  // ---- Content (SPEC §1.1) ---------------------------------------------------
-  content: {
-    maxChapter: 1,             // chapters above this are shelved: no tabs, bosses, items, loot, debug, offline sim
-  },
-
   // ---- Core loop -------------------------------------------------------------
   loop: {
     logicTickMs: 1 * SEC,      // 1 s logic tick
@@ -71,7 +66,6 @@ export const B = {
       { minSolves: 20, meanAcc: 0.88, speed: 1.0 }, // median ≤ 1.0 × par
       { minSolves: 20, meanAcc: 0.95, speed: 0.7 }, // median ≤ 0.7 × par
     ],
-    blueprintRank: 3,
   },
 
   // ---- Job levels (SPEC §2.5) -------------------------------------------------
@@ -83,10 +77,6 @@ export const B = {
       hydro: [0, 35, 85, 160, 260, 390, 550, 750, 1000, 1300],
       shipping: [0, 50, 120, 210, 320, 450, 600, 780, 1000, 1250],
     },
-    // shelved chapter 2–3 jobs keep the old curve
-    maxLevel: 50,
-    xpScale: 0.4,              // RuneScape curve × this
-    automatedXpMult: 0.25,
     // generator difficulty by job level: [minLevel, difficulty]
     difficultyByLevel: [[1, 1], [4, 2], [8, 3]],
   },
@@ -94,14 +84,6 @@ export const B = {
   // ---- Roadmaps (SPEC §2.5, §4.1.7, §4.2.1, §4.3.3) ------------------------------
   // Starters given when a node unlocks (SPEC §2.5).
   starter: { seeds: 3, supplies: 3 },
-
-  // ---- Concept checks (SPEC §2.8) ---------------------------------------------
-  concepts: {
-    chancePerRound: 0.04,
-    xp: 25,                    // job XP for a right answer (SPEC §2.8)
-    buffMult: 0.10,            // +10% output for that job
-    buffMs: 10 * MIN,
-  },
 
   // ---- Bar (SPEC §4.1): drinks and snacks, one job -----------------------------
   bar: {
@@ -188,53 +170,6 @@ export const B = {
     perfectBonusSeedChance: 0.15,
     mutantSeedChance: 0.05,    // on perfect Starfruit harvest
     growJitter: 0.2,           // ± fraction around the crop's grow time
-    autoAccuracy: 0.9,         // Hydro-Timer harvest accuracy
-  },
-
-  // ---- Refinery (SPEC §4.5) ---------------------------------------------------
-  refinery: {
-    pourDoubleAt: 0.9,         // Precision Pour accuracy that doubles output
-    pourTol: 0.10,
-    hardHatSpeed: 0.10,
-    xpPerBatch: 10,
-    secondQueueLevel: 10,      // Refinery level for 2nd fabricator queue
-  },
-
-  // ---- Turret (SPEC §5.1) -----------------------------------------------------
-  turret: {
-    asteroidsPerWave: 5,
-    lifetimeMs: 20 * SEC,
-    fieldRadius: 500,          // m, half-width of the grid
-    minDist: 120,
-    rockRadius: [12, 40],      // m
-    tolDeg: 8,                 // mastery accuracy tolerance (degrees)
-    rangeTol: 0.05,            // range focus within 5% doubles ore
-    fastHitMs: 6 * SEC,        // hit within this of spawn → time bonus
-    fastHitBonus: 1,           // +1 ore
-    oreBase: 1,
-    xpPerHit: 8, xpPerMiss: 1,
-    deepDriftSpeed: 6,         // m/s while targeted in Deep Field
-    cometHeartChance: 1 / 300,
-    shieldTol: 0.05,
-    shieldCoolant: 1,
-    shieldCrateChance: 0.08,
-    shieldXp: 12,
-    visorWindowMult: 1.10,
-    miningLaserOre: 0.15,
-  },
-
-  // ---- Fabricator (SPEC §5.2) -------------------------------------------------
-  fabricator: { craftMsDefault: 20 * SEC, xpPerCraft: 8 },
-
-  // ---- Pod Courier (SPEC §6.1, §6.2) ------------------------------------------
-  pod: {
-    tolA: 0.10, tolB: 0.10, tolC: 0.05, tolD: 0.05, tolDrop: 0.10,
-    payA: 20, payB: 35, payC: 12, payD: 25, payDrop: 60, // § at accuracy 1, × engine tier pay
-    engineTierPay: [1, 1.6, 2.5],
-    xp: { A: 14, B: 20, C: 8, D: 16, drop: 30 },
-    crateChance: 0.04,
-    dropCrateChance: 0.05,
-    animMs: 3 * SEC,           // a run's animation length (scaled)
   },
 
   // ---- Economy (SPEC §7) ------------------------------------------------------
@@ -245,46 +180,14 @@ export const B = {
     buyMarkup: 1.0,
   },
 
-  // ---- Automation (SPEC §2.6) -------------------------------------------------
-  automation: {
-    rankBase: 0.6, rankStep: 0.08, rankFrom: 3,
-    manualRewardMult: 0.2,
-    manualXpMult: 0.5,
-    overclock: { streak: 5, minAcc: 0.8, bonus: 0.05, durMs: 60 * MIN, maxStacks: 5 },
-    jamIntervals: [1 * DAY, 3 * DAY, 7 * DAY, 14 * DAY],
-    jamPayoutMult: 8,
-    jamRareRolls: 3,
-    autoQuality: 0.8,          // Auto-Dispenser / Auto-Extruder quality
-    slotsByCard: { id_assistant: 1, id_technician: 2, id_engineer: 3, id_quartermaster: 4 },
-  },
-
-  // ---- Incidents (SPEC §6.4) --------------------------------------------------
-  incidents: {
-    chancePerHour: 0.15,
-    visibleMs: 45 * MIN,
-    hpMult: 2,
-    lootRolls: 3,
-  },
-
   // ---- Cheat sheet ------------------------------------------------------------
   cheatSheet: { },
-};
-
-// Module base rates (actions per minute) and their job.
-B.modules = {
-  mod_auto_dispenser: { baseRate: 2, job: 'bar', type: 'unit-volume' },
-  mod_auto_extruder: { baseRate: 2, job: 'kitchen', type: 'unit-length' },
-  mod_hydro_timer: { baseRate: 1, job: 'hydro', type: 'unit-rate' },
-  mod_targeting: { baseRate: 4, job: 'turret', type: 'vec-angle' },
-  mod_autopilot: { baseRate: 1.5, job: 'courier', type: 'kinematics' },
 };
 
 // Boss HP (N). Certification bosses list HP per phase.
 B.bossHP = {
   'b1.3a': 325, 'b1.3b': 400, 'b1.3c': 450, 'b1.4': 500, 'b1.5': 600, 'b1.6': 700,
   'cert1': 550,                // per phase (R8: 650 → 550, learners reach the Gala at ~110 N)
-  'b2.2a': 400, 'b2.2b': 460, 'b2.3': 520, 'b2.4': 580, 'cert2': 650,
-  'b3.1': 750, 'b3.2': 850, 'b3.4': 950, 'b3.5': 1050, 'b3.6': 1150, 'cert3': 1250,
 };
 
 // Bosses that wait for practice (SPEC §2.3, §4.6): the boss appears once the job level is reached.
@@ -334,20 +237,15 @@ B.touristUnits = ['fl oz', 'cup', 'tbsp', 'tsp']; // Earth tourists order any dr
 // Item prices: buy (shop) and base sell value.
 B.prices = {
   lime: { sell: 3 }, wheat: { sell: 3 }, berries: { sell: 5 }, coffee_beans: { sell: 8 },
-  starfruit: { sell: 12 }, mutant_starfruit: { sell: 60 }, gravmelon: { sell: 45 },
+  starfruit: { sell: 12 }, mutant_starfruit: { sell: 60 },
   seed_lime: { buy: 3, sell: 1 }, seed_wheat: { buy: 3, sell: 1 }, seed_berries: { buy: 6, sell: 2 },
   seed_coffee: { buy: 10, sell: 3 }, seed_starfruit: { buy: 16, sell: 5 },
-  seed_mutant_starfruit: { sell: 40 }, seed_gravmelon: { buy: 40, sell: 10 },
+  seed_mutant_starfruit: { sell: 40 },
   cheat_sheet: { sell: 10 },
   rubber_gloves: { buy: 60, sell: 20 }, work_boots: { buy: 60, sell: 20 }, oxygen_tank: { buy: 150, sell: 50 }, hard_hat: { buy: 120 }, padded_vest: { buy: 350 },
   // Bar supplies (SPEC §4.4.2): snack prices roughly break even against these
   ice: { buy: 1, sell: 3 }, dough: { buy: 2 }, salt: { buy: 1 }, bun: { buy: 2 }, synthmeat: { buy: 3 }, cheese: { buy: 3 },
   salvage_crate: { sell: 15 },
-  iron_ore: { sell: 2 }, copper_ore: { sell: 3 }, silicate: { sell: 2 },
-  gold_ore: { sell: 8 }, exotic_matter: { sell: 50 },
-  iron_ingot: { sell: 8 }, copper_wire: { sell: 6 }, glass: { sell: 8 }, coolant: { sell: 7 },
-  gold_leaf: { sell: 30 },
-  plating: { sell: 18 }, circuit: { sell: 25 }, fuel_cell: { sell: 25 },
 };
 
 // Crops (SPEC §4.2). level: Hydroponics level; lock: unlock flag also needed; growMin: real minutes (± growJitter);
@@ -360,7 +258,6 @@ B.crops = {
   coffee: { level: 8, growMin: 10, yield: 2, xp: 40 },
   starfruit: { level: 10, growMin: 15, yield: 2, xp: 55 },
   mutant_starfruit: { level: 10, growMin: 15, yield: 2, xp: 80 }, // rare seed: counts as starfruit at the Bar
-  gravmelon: { level: 1, growMin: 12, yield: 1, xp: 80, advanced: true },
 };
 
 // Job roadmaps: what each level unlocks. Nodes: { t: type, id?, lock?, text? }. Types: recipe, snack, crop, seat, tray,
@@ -459,73 +356,17 @@ B.snacks = {
   lunar_pretzel: { rare: 'moon_salt', ingredients: ['dough', 'moon_salt'], cm: [20, 60], mass: 6, price: 20, xp: 2.5, diff: 3 },
 };
 
-// Refinery recipes (SPEC §4.5).
-B.refinery.recipes = {
-  iron: { input: 'iron_ore', inQty: 3, output: 'iron_ingot', outQty: 1, ms: 20 * SEC, rho: 7.87, label: 'molten iron' },
-  copper: { input: 'copper_ore', inQty: 3, output: 'copper_wire', outQty: 2, ms: 20 * SEC, rho: 8.96, label: 'molten copper' },
-  glass: { input: 'silicate', inQty: 4, output: 'glass', outQty: 1, ms: 25 * SEC, rho: 2.5, label: 'molten glass' },
-  coolant: { input: 'ice', inQty: 2, output: 'coolant', outQty: 1, ms: 15 * SEC, rho: 1.0, label: 'meltwater' },
-  gold: { input: 'gold_ore', inQty: 3, output: 'gold_leaf', outQty: 1, ms: 40 * SEC, rho: 19.3, label: 'molten gold' },
-};
-
-// Asteroid fields (SPEC §5.1).
-B.fields = {
-  near: { name: 'Near Belt', engine: 1, ore: { iron_ore: 70, silicate: 25, copper_ore: 5 } },
-  ice: { name: 'Ice Ring', engine: 2, ore: { copper_ore: 35, ice: 35, iron_ore: 20, gold_ore: 8, exotic_matter: 2 } },
-  deep: { name: 'Deep Field', engine: 3, ore: { gold_ore: 30, copper_ore: 25, ice: 20, exotic_matter: 10, iron_ore: 15 }, drift: true },
-};
-
-// Pod engines (SPEC §6.1).
-B.engines = {
-  engine_mk1: { tier: 1, v: 20, a: 2 },
-  engine_mk2: { tier: 2, v: 60, a: 6 },
-  engine_mk3: { tier: 3, v: 150, a: 15 },
-};
-
 // Loot tables: weights. Entries: [itemId | '§', weight, min, max].
 B.loot = {
   salvage_crate: [
     ['§', 30, 20, 80],
-    ['iron_ore', 12, 2, 6], ['copper_ore', 8, 2, 5], ['silicate', 8, 2, 6], ['ice', 6, 2, 4],
+    ['ice', 6, 2, 4],
     ['seed_lime', 6, 1, 3], ['seed_wheat', 6, 1, 3], ['seed_berries', 5, 1, 2], ['seed_coffee', 3, 1, 2],
     ['seed_starfruit', 2, 1, 1],
-    ['iron_ingot', 4, 1, 2], ['copper_wire', 3, 1, 2],
-    ['bp_eva_suit', 2, 1, 1], ['bp_chefs_apron', 2, 1, 1], ['bp_mag_boots', 2, 1, 1],
-    ['chefs_apron', 1, 1, 1],
   ],
   boss_bonus: [
     ['§', 40, 30, 120], ['salvage_crate', 30, 1, 1], ['cheat_sheet', 10, 1, 1],
-    ['iron_ingot', 10, 1, 3], ['copper_wire', 10, 1, 3],
   ],
-  rare_roll: [ // jam payouts and incidents
-    ['salvage_crate', 50, 1, 2], ['§', 30, 50, 150], ['exotic_matter', 8, 1, 1],
-    ['gold_leaf', 8, 1, 1], ['cheat_sheet', 4, 1, 1],
-  ],
-  incident: [
-    ['salvage_crate', 40, 1, 3], ['§', 30, 100, 300], ['exotic_matter', 15, 1, 2],
-    ['gold_leaf', 10, 1, 2], ['lucky_dice', 5, 1, 1],
-  ],
-};
-
-// Fabricator recipes: inputs, craft time.
-B.fabRecipes = {
-  plating: { in: { iron_ingot: 2 }, out: 1, ms: 10 * SEC, group: 'Components' },
-  circuit: { in: { copper_wire: 2, glass: 1 }, out: 1, ms: 15 * SEC, group: 'Components' },
-  fuel_cell: { in: { coolant: 2, copper_wire: 1 }, out: 1, ms: 15 * SEC, group: 'Components' },
-  hard_hat: { in: { iron_ingot: 3 }, out: 1, ms: 20 * SEC, group: 'Gear' },
-  mag_boots: { in: { iron_ingot: 4, copper_wire: 2, circuit: 1 }, out: 1, ms: 30 * SEC, group: 'Gear', bp: 'bp_mag_boots' },
-  mining_laser: { in: { iron_ingot: 3, circuit: 2 }, out: 1, ms: 30 * SEC, group: 'Gear', bp: 'bp_mining_laser' },
-  welding_visor: { in: { glass: 2, iron_ingot: 2 }, out: 1, ms: 25 * SEC, group: 'Gear', bp: 'bp_welding_visor' },
-  eva_suit: { in: { plating: 4, glass: 2 }, out: 1, ms: 40 * SEC, group: 'Gear', bp: 'bp_eva_suit' },
-  jetpack: { in: { iron_ingot: 6, copper_wire: 3, circuit: 2, fuel_cell: 2 }, out: 1, ms: 45 * SEC, group: 'Gear', bp: 'bp_jetpack' },
-  chefs_apron: { in: { glass: 1, copper_wire: 1 }, out: 1, ms: 20 * SEC, group: 'Gear', bp: 'bp_chefs_apron' },
-  mod_auto_dispenser: { in: { iron_ingot: 2, circuit: 1 }, out: 1, ms: 30 * SEC, group: 'Automation', bp: 'bp_mod_auto_dispenser' },
-  mod_auto_extruder: { in: { iron_ingot: 2, circuit: 1 }, out: 1, ms: 30 * SEC, group: 'Automation', bp: 'bp_mod_auto_extruder' },
-  mod_hydro_timer: { in: { circuit: 1, glass: 2 }, out: 1, ms: 30 * SEC, group: 'Automation', bp: 'bp_mod_hydro_timer' },
-  mod_targeting: { in: { circuit: 2, plating: 2 }, out: 1, ms: 40 * SEC, group: 'Automation', bp: 'bp_mod_targeting' },
-  mod_autopilot: { in: { circuit: 3, plating: 2, fuel_cell: 1 }, out: 1, ms: 45 * SEC, group: 'Automation', bp: 'bp_mod_autopilot' },
-  engine_mk2: { in: { plating: 4, circuit: 2, fuel_cell: 1 }, out: 1, ms: 45 * SEC, group: 'Pod' },
-  engine_mk3: { in: { plating: 6, circuit: 4, fuel_cell: 3, gold_leaf: 2 }, out: 1, ms: 60 * SEC, group: 'Pod' },
 };
 
 // Cargo Shop stock: tier 1 at start, tier 2 after boss 1.5.
@@ -537,7 +378,6 @@ B.shop = {
   snackSupplies: ['dough', 'salt', 'bun', 'synthmeat', 'cheese'], // after the 1.3a boss
   tier2: [],                    // coffee and starfruit seeds come from Verdant Botany Lab (SPEC §4.4.2)
   crateBuyPrice: 120,
-  gravmelonSeedAfter: 'b3.6',
 };
 
 // Starting state.

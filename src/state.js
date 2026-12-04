@@ -2,10 +2,10 @@
 import { B } from './balance.js';
 
 export const SAVE_KEY = 'forceStation.save';
-export const VERSION = 3;
-// Saves older than this are wiped on load (the chapter 1 rework, SPEC §1), with a one-time notice.
-export const WIPE_BELOW = 3;
-export const JOBS = ['bar', 'kitchen', 'quartermaster', 'hydro', 'shipping', 'refinery', 'turret', 'courier'];
+export const VERSION = 4;
+// Saves older than this are wiped on load (the redesign, REDESIGN.md), with a one-time notice.
+export const WIPE_BELOW = 4;
+export const JOBS = ['bar', 'hydro', 'shipping'];
 
 export function defaultState(now = Date.now()) {
   const jobs = {}; for (const j of JOBS) jobs[j] = { xp: 0 };
@@ -15,29 +15,21 @@ export function defaultState(now = Date.now()) {
     seed: (now ^ 0x5eed) >>> 0,
     money: B.start.spacebucks,
     inv: { ...B.start.inv },
-    equip: { head: null, suit: null, gloves: null, boots: null, back: null, tool: null, id: null, trinket1: null, trinket2: null, ...B.start.equip },
-    permMass: { food: 0, exotic: 0 },
+    equip: { head: null, suit: null, gloves: null, boots: null, back: null, trinket1: null, trinket2: null, ...B.start.equip },
+    permMass: { food: 0 },
     gearStars: {},
     storage: { shelving: 0, hold: {} },
     shipping: { slots: [], nextAt: [], seen: {}, pinned: null, shipped: 0 },
     roadmapDone: {},
     newBadges: {},
-    buffs: { drink: null, concept: {} },
+    buffs: { drink: null },
     jobs,
     mastery: {},
     boss: { idx: 0, phase: 0, hp: null, attempts: 0 },
     unlocks: {},
-    blueprints: {},
     market: {},
     bar: { served: [], recipePoints: {} },
     hydro: { trays: [] },
-    fermi: { guesses: [] },
-    refinery: { queue: [] },
-    fab: { queues: [[], []] },
-    turret: { field: 'near', mode: 'basic' },
-    pod: { engine: 'engine_mk1' },
-    automation: { slots: [], modules: {} },
-    incidents: { active: null, lastCheck: now, cleared: 0 },
     rares: [],
     tutorialsSeen: {},
     pending: {},

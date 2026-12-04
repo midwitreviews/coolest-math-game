@@ -1,5 +1,4 @@
 // Using items from the inventory.
-import { B } from '../balance.js';
 import { itemDef } from '../content/items.js';
 import { add, remove } from './inventory.js';
 import { gearBonus } from './stats.js';
@@ -11,8 +10,6 @@ export function useAction(state, id) {
   const d = itemDef(id);
   switch (d.type) {
     case 'crate': return 'Open';
-    case 'blueprint': return 'Learn';
-    case 'ore': return d.id === 'exotic_matter' && state.unlocks.refinery ? 'Absorb' : null;
     default: return null;
   }
 }
@@ -24,17 +21,6 @@ export function useItem(state, id, rng, now = Date.now()) {
     const lines = grantDrops(state, roll('salvage_crate', rng, { extraRolls: gearBonus(state, 'crateRolls') }));
     emit('drop', `Salvage crate: ${lines.join(', ')}.`);
     return { ok: true, msg: lines.join(', ') };
-  }
-  if (d.type === 'blueprint') {
-    if (state.blueprints[d.recipe]) return { ok: false, msg: 'You already know this recipe. Sell it.' };
-    state.blueprints[d.recipe] = true; remove(state, id, 1);
-    emit('blueprint', `Learned blueprint: ${itemDef(d.recipe).name}.`);
-    return { ok: true, msg: `Recipe learned: ${itemDef(d.recipe).name}.` };
-  }
-  if (id === 'exotic_matter' && state.unlocks.refinery) {
-    remove(state, id, 1); state.permMass.exotic += B.stats.exoticMassEach;
-    emit('drop', `Absorbed exotic matter: +${B.stats.exoticMassEach} kg permanent Mass.`);
-    return { ok: true, msg: `+${B.stats.exoticMassEach} kg permanent Mass.` };
   }
   return { ok: false, msg: 'Nothing to do with that here.' };
 }

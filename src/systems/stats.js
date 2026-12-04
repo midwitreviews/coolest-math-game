@@ -6,6 +6,8 @@
 import { B } from '../balance.js';
 import { itemDef } from '../content/items.js';
 
+// Gear tolerance bonus for chapter 1 drills (Lab Coat and the like).
+export function ch1TolMult(state) { return 1 + gearBonus(state, 'ch1Tol'); }
 export function gearBonus(state, key) {
   let s = 0;
   for (const id of Object.values(state.equip)) if (id) {
@@ -13,9 +15,6 @@ export function gearBonus(state, key) {
     s += Number.isInteger(v) ? v : v * starMult(gearStars(state, id)); // stars scale % effects; whole-unit bonuses stay
   }
   return s;
-}
-export function anyModuleRunning(state) {
-  return (state.automation?.slots ?? []).some(id => id && !state.automation.modules[id]?.jammed && state.automation.modules[id]?.running !== false);
 }
 export function gearStars(state, id) { return Math.min(B.gear.maxStars, Math.max(1, state.gearStars?.[id] ?? 1)); }
 // Effect multiplier from stars: ★1 = ×1, each star above adds starStep (★5 = ×1.5).

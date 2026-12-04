@@ -10,7 +10,6 @@ import { computeStats, gearStars, gearMassPct, starMult } from '../systems/stats
 import { currentBoss, bossMaxHP, hitsToKill } from '../systems/boss.js';
 import { fmtMoney, fmtNum, fmtSI } from '../format.js';
 import { toast, tooltip } from './modal.js';
-import { itemOn } from '../systems/content.js';
 import { isShelfItem, shelfRoom, shelfCap, storage, shelvingPrice, holdTotal, holdCap } from '../systems/storage.js';
 import { itemTip } from './inventory.js';
 
@@ -19,7 +18,7 @@ const SLOT_LABEL = { head: 'Head', suit: 'Suit', gloves: 'Gloves', boots: 'Boots
 const tier2 = s => !!(s.unlocks.cargoTier2 || s.unlocks.shopTier2);
 const owned = (s, id) => (s.inv[id] ?? 0) > 0 || Object.values(s.equip).includes(id);
 const ownedGear = s => [...new Set([...Object.values(s.equip).filter(Boolean), ...Object.keys(s.inv).filter(id => s.inv[id] > 0 && itemDef(id).type === 'gear')])]
-  .filter(id => itemOn(id) && id !== 'grey_jumpsuit');
+  .filter(id => id !== 'grey_jumpsuit');
 const slotFor = (s, d) => d.slot === 'trinket' ? (!s.equip.trinket1 ? 'trinket1' : !s.equip.trinket2 ? 'trinket2' : 'trinket1') : d.slot;
 
 // "+8% Mass" (at its stars) or "No stat boost · pour tolerance +5%".
@@ -71,14 +70,14 @@ function locker() {
         : btn('Equip', () => act(() => equip(s, id)), 'small primary', { 'data-equip': id }));
     return card;
   });
-  const shopIds = [...B.shop.gear, ...(tier2(s) ? B.shop.gearTier2 : [])].filter(itemOn);
+  const shopIds = [...B.shop.gear, ...(tier2(s) ? B.shop.gearTier2 : [])];
   const shopRows = shopIds.map(id => {
     const d = itemDef(id), have = owned(s, id);
     const buy = () => act(() => { if (s.money < d.buy || owned(s, id)) return; addMoney(s, -d.buy); add(s, id, 1, { silent: true }); if (!s.equip[slotFor(s, d)] || s.equip[slotFor(s, d)] === 'grey_jumpsuit') equip(s, id); toast(`Bought ${d.name}.`); });
     return h('tr', h('td', `${d.icon} ${d.name}`), h('td.small', gearEffect(s, id, 1)), h('td.small.dim', have ? '' : gearPreview(s, id)),
       h('td', have ? h('span.small.good', `Owned ★${gearStars(s, id)}`) : btn(`Buy ${fmtMoney(d.buy)}`, buy, 'small', { disabled: s.money < d.buy, 'data-buy': id })));
   });
-  const others = Object.keys(s.inv).filter(id => s.inv[id] > 0 && itemDef(id).type !== 'gear' && itemOn(id))
+  const others = Object.keys(s.inv).filter(id => s.inv[id] > 0 && itemDef(id).type !== 'gear')
     .sort((a, b) => itemDef(a).type.localeCompare(itemDef(b).type) || itemDef(a).name.localeCompare(itemDef(b).name));
   const hold = Object.entries(storage(s).hold).filter(([, n]) => n > 0);
   const unequippedPct = mine.filter(id => !Object.values(s.equip).includes(id) && itemDef(id).massPct)
@@ -98,7 +97,7 @@ function locker() {
 }
 function supplies() {
   const s = G.state;
-  const ids = [...B.shop.tier1, ...(s.unlocks.snacks ? B.shop.snackSupplies : []), ...(tier2(s) ? B.shop.tier2 : [])].filter(itemOn);
+  const ids = [...B.shop.tier1, ...(s.unlocks.snacks ? B.shop.snackSupplies : []), ...(tier2(s) ? B.shop.tier2 : [])];
   const rows = ids.map(id => {
     const d = itemDef(id), price = d.buy;
     const room = isShelfItem(id) ? shelfRoom(s, id) : Infinity; // Cargo won't sell more than fits on the shelf

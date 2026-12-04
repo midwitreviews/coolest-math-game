@@ -4,7 +4,6 @@ import { B } from '../src/balance.js';
 import { RNG } from '../src/rng.js';
 import { newGame } from '../src/systems/newgame.js';
 import { tick } from '../src/systems/tick.js';
-import { initHooks } from '../src/systems/hooks.js';
 import { computeStats } from '../src/systems/stats.js';
 import { jobLevel } from '../src/systems/jobs.js';
 import { barState, seatCount, canAccept, accept, serve, turnAway, needs } from '../src/systems/bar.js';
@@ -19,7 +18,6 @@ import { add, addMoney, equip } from '../src/systems/inventory.js';
 import { shelfRoom, shelfCap, available } from '../src/systems/storage.js';
 import { generate } from '../src/problems/registry.js';
 import { clearListeners } from '../src/events.js';
-initHooks();
 
 const seed = +(process.argv[2] ?? 1), expert = process.argv[3] === 'expert';
 const P = expert

@@ -9,11 +9,10 @@ import { roll, merge } from './loot.js';
 import { add, addMoney } from './inventory.js';
 import { emit } from '../events.js';
 import { itemDef } from '../content/items.js';
-import { chapterOn, itemOn } from './content.js';
 import { jobLevel, JOB_NAMES } from './jobs.js';
 
-export function currentBoss(state) { const b = BOSSES[state.boss.idx]; return b && chapterOn(b.ch) ? b : null; }
-export function activeBosses() { return BOSSES.filter(b => chapterOn(b.ch)); }
+export function currentBoss(state) { return BOSSES[state.boss.idx] ?? null; }
+export function activeBosses() { return BOSSES; }
 export function bossMaxHP(boss) { return B.bossHP[boss.id]; }
 // A boss whose maths is taught by a job level waits for it (SPEC §2.3). Returns '' when it's here.
 export function bossWaitText(state, boss = currentBoss(state)) {
@@ -51,17 +50,9 @@ export function grantReward(state, reward) {
   const lines = [];
   if (reward['§']) { addMoney(state, reward['§']); lines.push(`$${reward['§']}`); }
   for (const [id, n] of Object.entries(reward.items ?? {})) {
-    if (!itemOn(id)) continue;
     add(state, id, n, { silent: true }); lines.push(`${itemDef(id).icon} ${itemDef(id).name}${n > 1 ? ' ×' + n : ''}`);
-    // a better ID card is equipped straight away (it sets automation slots)
-    const d = itemDef(id);
-    if (d.slot === 'id' && (d.bonus?.autoSlots ?? 0) > (itemDef(state.equip.id ?? 'id_assistant').bonus?.autoSlots ?? 0)) {
-      const prev = state.equip.id; state.inv[id] -= 1; if (!state.inv[id]) delete state.inv[id];
-      state.equip.id = id; if (prev) add(state, prev, 1, { silent: true });
-    }
   }
   for (const f of reward.unlock ?? []) state.unlocks[f] = true;
-  for (const r of reward.blueprints ?? []) { state.blueprints[r] = true; lines.push(`Blueprint: ${itemDef(r).name}`); }
   return lines;
 }
 export function grantDrops(state, drops) {

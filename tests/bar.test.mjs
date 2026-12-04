@@ -10,8 +10,6 @@ import { store, shelfCap, holdTotal, holdCap, takeForExport, available } from '.
 import { catchUp } from '../src/systems/tick.js';
 import { VOL_ML } from '../src/problems/unit-volume.js';
 import { LEN_CM } from '../src/problems/unit-length.js';
-import { initHooks } from '../src/systems/hooks.js';
-initHooks();
 
 const level = (s, job, L) => { s.jobs[job].xp = xpForLevel(L, job); };
 

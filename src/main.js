@@ -6,7 +6,6 @@ import { newGame } from './systems/newgame.js';
 import { tabById } from './ui/tabs.js';
 import { setScientific, fmtTime, fmtMoney } from './format.js';
 import { setMaxLines, emit } from './events.js';
-import { initHooks } from './systems/hooks.js';
 import { tick, catchUp } from './systems/tick.js';
 import { setChangeHook } from './systems/inventory.js';
 import { renderStatbar, renderSidebar, showTab } from './ui/layout.js';
@@ -23,21 +22,21 @@ import { quip } from './content/cassie.js';
 import { registerViews } from './ui/views.js';
 import { barView } from './minigames/bar.js';
 import { shopView } from './ui/shop.js';
-import { bossView, incidentView } from './ui/boss.js';
+import { bossView } from './ui/boss.js';
 import { manualsView } from './ui/manual.js';
-import { crewView } from './ui/crew.js';
 import { settingsView } from './ui/settings.js';
-import { extraViews } from './ui/extra-views.js';
+import { hydroView } from './minigames/hydroponics.js';
+import { shippingView } from './minigames/shipping.js';
 import { initLevelBanner } from './ui/levelup.js';
 
-registerViews({ bar: barView, shop: shopView, boss: bossView, incident: incidentView, manuals: manualsView, crew: crewView, settings: settingsView, ...extraViews });
+registerViews({ bar: barView, shop: shopView, boss: bossView, hydro: hydroView, shipping: shippingView, manuals: manualsView, settings: settingsView });
 
 function showSummary(sum) {
   const items = Object.entries(sum.items).filter(([, n]) => n > 0);
   const lost = Object.entries(sum.items).filter(([, n]) => n < 0);
   modal('While you were away', h('div',
     h('p.cassie', `CASSIE: ${quip('idleReturn', G.rng)}`),
-    h('p', `Away for ${fmtTime(sum.elapsed)}${sum.elapsed > sum.capped ? ` (automation simulated for the ${fmtTime(sum.capped)} cap)` : ''}.`),
+    h('p', `Away for ${fmtTime(sum.elapsed)}${sum.elapsed > sum.capped ? ` (only the first ${fmtTime(sum.capped)} counted)` : ''}.`),
     sum.money ? h('p', `Spacebucks: ${sum.money > 0 ? '+' : ''}${fmtMoney(sum.money)}`) : null,
     items.length ? h('p', 'Gained: ' + items.map(([id, n]) => `${itemDef(id).icon} ${itemDef(id).name} ×${n}`).join(', ')) : h('p.dim', 'Nothing was produced.'),
     lost.length ? h('p.dim.small', 'Used: ' + lost.map(([id, n]) => `${itemDef(id).name} ×${-n}`).join(', ')) : null,
@@ -46,7 +45,6 @@ function showSummary(sum) {
 
 function boot() {
   setMaxLines(B.loop.logMaxLines);
-  initHooks();
   let s = loadLocal();
   const fresh = !s || s.refurbished;
   if (!s || s.refurbished) { const wiped = !!s?.refurbished; s = newGame(now(), G.rng); if (wiped) G.ui.refurbished = true; }

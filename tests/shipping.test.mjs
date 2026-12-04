@@ -9,8 +9,6 @@ import { holdCap, shelfCap } from '../src/systems/storage.js';
 import { menu } from '../src/systems/bar.js';
 import { catchUp } from '../src/systems/tick.js';
 import { gearStars } from '../src/systems/stats.js';
-import { initHooks } from '../src/systems/hooks.js';
-initHooks();
 
 const level = (s, job, L) => { s.jobs[job].xp = xpForLevel(L, job); };
 const desk = () => { const s = defaultState(0); s.unlocks.shipping = true; s.inv = {}; return s; };

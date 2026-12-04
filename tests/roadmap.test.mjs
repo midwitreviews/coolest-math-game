@@ -11,8 +11,6 @@ import { itemDef } from '../src/content/items.js';
 import { BOSSES } from '../src/content/bosses.js';
 import { newGame } from '../src/systems/newgame.js';
 import { RNG } from '../src/rng.js';
-import { initHooks } from '../src/systems/hooks.js';
-initHooks();
 
 const nodes = t => ROADMAP_JOBS.flatMap(roadmapNodes).filter(n => n.t === t);
 const bossIdx = lock => BOSSES.findIndex(b => b.id === B.roadmapLocks[lock]);

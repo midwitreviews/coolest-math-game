@@ -8,14 +8,12 @@ import { barState, seatCount, streakCap, needs, canAccept, accept, turnAway, ser
 import { shelfCap, holdTotal, holdCap, isShelfItem } from '../systems/storage.js';
 import { gradeMinigame } from '../systems/grading.js';
 import { recordSolve } from '../systems/mastery.js';
-import { ch1TolMult } from '../systems/modifiers.js';
-import { gearBonus, recipeFill, recipeBonus } from '../systems/stats.js';
+import { gearBonus, recipeFill, recipeBonus, ch1TolMult } from '../systems/stats.js';
 import { itemDef } from '../content/items.js';
 import { RECIPES, LAYER_COLOURS } from '../content/recipes.js';
 import { fmtMoney, fmtNum, pct } from '../format.js';
 import { roadmapStrip, newTag } from '../ui/widgets.js';
 import { isNew, clearNew } from '../systems/roadmap.js';
-import { maybeConcept } from '../ui/concept.js';
 import { openManualModal } from '../ui/boss.js';
 import { unitsButton } from '../ui/units.js';
 
@@ -103,7 +101,6 @@ export const barView = {
       result = serve(G.state, quality, perfect, G.rng, now());
       setProblem(null);
       markDirty('inv', 'stats', 'side'); save(); draw();
-      maybeConcept('bar');
     }
 
     const typing = e => ['INPUT', 'TEXTAREA'].includes(e.target.tagName) || e.target.isContentEditable;

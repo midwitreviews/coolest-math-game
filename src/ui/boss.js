@@ -1,10 +1,9 @@
-// Boss screen (and Incident screen, which reuses it).
+// Boss screen.
 import { h, mount, bar, btn } from './dom.js';
 import { G, now, markDirty, save, setProblem, pending } from '../game.js';
 import { viewTitle, showTab } from './layout.js';
 import { answerBox, stepsList } from './problem.js';
 import { currentBoss, bossMaxHP, bossProblem, attemptBoss, ensureBoss, damageFor, bossType, bossWaitText, hitsToKill, activeBosses } from '../systems/boss.js';
-import { incidentDef, incidentProblem, attemptIncident } from '../systems/incidents.js';
 import { BOSSES } from '../content/bosses.js';
 import { computeStats } from '../systems/stats.js';
 import { PROBLEMS } from '../problems/registry.js';
@@ -20,22 +19,19 @@ export function openManualModal(type) {
   modal(`Training Manual: ${PROBLEMS[type].title}`, manualPage(type), [{ label: 'Close' }]);
 }
 
-function bossScreen(root, mode) {
+function bossScreen(root) {
   let problem = null, sheetSteps = 0, result = null;
-  const isInc = mode === 'incident';
   const body = h('div');
-  root.append(viewTitle(isInc ? 'incident' : 'boss', isInc ? '🚨 Incident' : '💀 Current Boss'), body);
+  root.append(viewTitle('boss', '💀 Current Boss'), body);
   const next = () => {
-    const s = G.state, a = s.incidents.active;
-    problem = isInc
-      ? (a ? pending('incident', () => incidentProblem(s, G.rng), `${a.id}:${a.expiresAt}:${a.attempts}`) : null)
-      : (ensureBoss(s) && !bossWaitText(s) ? pending('boss', () => bossProblem(s, G.rng), `${s.boss.idx}:${s.boss.phase}:${s.boss.attempts ?? 0}`) : null);
+    const s = G.state;
+    problem = (ensureBoss(s) && !bossWaitText(s) ? pending('boss', () => bossProblem(s, G.rng), `${s.boss.idx}:${s.boss.phase}:${s.boss.attempts ?? 0}`) : null);
     sheetSteps = 0; setProblem(problem); draw();
   };
   function submit(v) {
     const s = G.state;
     const p = problem;
-    const r = isInc ? attemptIncident(s, p, v, G.rng, now()) : attemptBoss(s, p, v, G.rng, now());
+    const r = attemptBoss(s, p, v, G.rng, now());
     if (!r.valid) { toast('Enter a number.', 'bad'); return; }
     const ans = p.grade === 'sigfig' ? p.answerStr : (+p.answer.toPrecision(5)).toString();
     if (!r.correct) result = h('div.result.bad', `Incorrect. The answer was ${ans} ${p.unit}. `, h('span.cassie.dim', quip('bossFail', G.rng)));
@@ -43,7 +39,6 @@ function bossScreen(root, mode) {
       r.phaseCleared ? ' Phase cleared!' : '', r.bonusLines?.length ? ` Overkill loot: ${r.bonusLines.join(', ')}.` : '');
     markDirty('stats', 'side', 'inv'); save();
     if (r.defeated) {
-      if (isInc) { modal('Incident resolved', h('div', h('p', `Loot: ${r.lines.join(', ')}`), h('p.cassie', quip('bossClear', G.rng)))); markDirty('side'); showTab('boss'); return; }
       const b = BOSSES[s.boss.idx - 1];
       const nb = currentBoss(s), nwait = nb ? bossWaitText(s, nb) : '';
       modal(`Defeated: ${b.name}`, h('div', h('div.unlocked-banner', 'UNLOCKED'), h('p.big', b.unlockText + '.'),
@@ -57,12 +52,7 @@ function bossScreen(root, mode) {
   function draw() {
     const s = G.state;
     let title, blurb, hp, max, phaseTxt = '', type;
-    if (isInc) {
-      const d = incidentDef(s), a = s.incidents.active;
-      if (!d) { mount(body, h('p.dim', 'No incident right now. Enjoy the quiet; it never lasts.')); return; }
-      title = d.name; blurb = d.blurb; hp = a.hp; max = a.max; type = problem?.type;
-      phaseTxt = ` · resolves itself in ${fmtTime(a.expiresAt - now())}`;
-    } else {
+    {
       const b = ensureBoss(s);
       if (!b) { mount(body, h('div.panel', h('h2', 'Chapter 2: coming soon'), h('p.good', 'Every chapter 1 evaluation is passed.'), btn('Show run stats', showEnding, 'primary'))); return; }
       const wait = bossWaitText(s, b);
@@ -93,11 +83,10 @@ function bossScreen(root, mode) {
         sheetSteps ? h('div', h('div.small.dim', 'Cheat Sheet (the final answer is yours to type):'), stepsList(problem.steps, sheetSteps)) : null,
         result));
     ab.focus();
-    if (!isInc) body.append(bossList());
+    body.append(bossList());
   }
   next();
   return {
-    tick() { if (isInc && !G.state.incidents.active) draw(); },
     autoplay() { const p = problem; submit(p.grade === 'sigfig' ? p.answerStr : String(p.answer)); },
   };
 }
@@ -108,5 +97,4 @@ function bossList() {
       h('td', i < s.boss.idx ? '✓' : i === s.boss.idx ? '▶' : '·'), h('td', b.section), h('td', b.name),
       h('td.small', b.cert ? b.phases.join(' → ') : b.types.join(' / ')), h('td.small', i <= s.boss.idx ? b.unlockText : '???'), h('td.small.dim', i >= s.boss.idx && B.bossRequires[b.id] ? `waits for ${B.bossRequires[b.id].job} Lv ${B.bossRequires[b.id].level}` : '')))));
 }
-export const bossView = { render: root => bossScreen(root, 'boss') };
-export const incidentView = { render: root => bossScreen(root, 'incident') };
+export const bossView = { render: root => bossScreen(root) };

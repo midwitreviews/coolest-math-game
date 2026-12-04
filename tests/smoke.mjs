@@ -82,7 +82,7 @@ check(await page.evaluate(() => { const s = window.FS.G.state; if (Object.values
   const before = s.money; document.querySelector('[data-buy="oxygen_tank"]')?.click(); return s.equip.back === 'oxygen_tank' && s.money === before - 150; }), 'Locker: buying gear equips it');
 await page.evaluate(() => window.FS.showTab('hydro'));
 check(await page.evaluate(() => document.querySelectorAll('[data-packet]').length >= 1), 'Hydroponics: seed packets');
-const MINIGAMES = ['bar', 'kitchen', 'hydro', 'shipping', 'refinery', 'fabricator', 'turret', 'courier', 'automation'];
+const MINIGAMES = ['bar', 'hydro', 'shipping'];
 for (const t of MINIGAMES) {
   if (!tabs.includes(t)) continue;
   await page.evaluate(id => window.FS.showTab(id), t);
@@ -91,14 +91,14 @@ for (const t of MINIGAMES) {
   await closeModals();
   check(r.ok, `${t}: one round played${r.err ? ' — ' + r.err : ''}`);
 }
-// Chapter gate (SPEC §1.1): shelved tabs never appear, and the boss tab shows "coming soon"
+// Chapter 2–3 tabs are gone, and the boss tab shows "coming soon" after The Gala
 for (const t of ['turret', 'refinery', 'fabricator', 'courier', 'automation', 'incident'])
-  check(!tabs.includes(t), `shelved tab ${t} hidden after unlock-everything`);
+  check(!tabs.includes(t), `no ${t} tab after unlock-everything`);
 await page.evaluate(() => window.FS.showTab('boss'));
 await closeModals();
 check(await page.evaluate(() => document.getElementById('center').textContent.includes('Chapter 2: coming soon')), 'boss tab: "Chapter 2: coming soon" after The Gala');
-// An old (v2) save is wiped with a one-time notice
-await page.evaluate(() => { window.FS.G.resetting = true; localStorage.setItem('forceStation.save', JSON.stringify({ version: 2, money: 999, inv: {} })); });
+// An old (v3) save is wiped with a one-time notice
+await page.evaluate(() => { window.FS.G.resetting = true; localStorage.setItem('forceStation.save', JSON.stringify({ version: 3, money: 999, inv: {} })); });
 await page.reload(); await page.waitForTimeout(500);
 check(await page.evaluate(() => [...document.querySelectorAll('.modal h2')].some(e => e.textContent.includes('refurbished'))), 'old save: "Station refurbished" notice');
 check(await page.evaluate(() => window.FS.G.state.money === 20 && !!window.FS.G.state.hydro.trays[0]?.tutorial), 'old save: fresh start state');

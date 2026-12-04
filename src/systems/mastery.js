@@ -37,18 +37,12 @@ export function recordSolve(state, type, acc, sec, now = Date.now()) {
   m.window.push({ acc: Math.max(0, Math.min(1, acc)), sec: Math.max(0, sec) });
   if (m.window.length > B.mastery.window) m.window.splice(0, m.window.length - B.mastery.window);
   m.lastManual = now; m.total = (m.total ?? 0) + 1;
-  m.streak = acc >= B.automation.overclock.minAcc ? (m.streak ?? 0) + 1 : 0;
-  if (m.streak >= B.automation.overclock.streak) { m.streak = 0; onStreak?.(state, type, now); }
   const r = rankOf(m.window, PROBLEMS[type]?.par ?? 30);
   if (r > m.peak) {
     m.peak = r;
     emit('mastery', `Mastery: ${PROBLEMS[type]?.title ?? type} reached rank ${r}.`, { type, rank: r });
-    if (r >= B.mastery.blueprintRank) onRank3?.(state, type);
   }
   return m;
 }
-let onRank3 = null, onStreak = null;
-export function setRank3Hook(fn) { onRank3 = fn; }
-export function setStreakHook(fn) { onStreak = fn; }
 export function totalRanks(state) { return Object.values(state.mastery).reduce((s, m) => s + (m.peak || 0), 0); }
 export function peakRank(state, type) { return state.mastery[type]?.peak ?? 0; }

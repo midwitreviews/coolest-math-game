@@ -12,8 +12,8 @@ import { tooltip, toast, hideTip } from './modal.js';
 import { B } from '../balance.js';
 
 let selected = null;
-const SLOT_LABEL = { head: 'head', suit: 'suit', gloves: 'gloves', boots: 'boots', back: 'back', tool: 'tool', id: 'ID', trinket1: 'trinket', trinket2: 'trinket' };
-const TYPE_ORDER = ['gear', 'module', 'engine', 'consumable', 'crate', 'blueprint', 'produce', 'seed', 'ore', 'material'];
+const SLOT_LABEL = { head: 'head', suit: 'suit', gloves: 'gloves', boots: 'boots', back: 'back', trinket1: 'trinket', trinket2: 'trinket' };
+const TYPE_ORDER = ['gear', 'consumable', 'crate', 'produce', 'seed'];
 
 export function itemTip(id) {
   const d = itemDef(id), s = G.state;
@@ -42,7 +42,7 @@ export function renderInventory() {
       on: {
         click: () => {
           if (selected && slotAccepts(slot, itemDef(selected))) doAct(() => { equip(s, selected, slot); selected = null; });
-          else if (id) doAct(() => { if (!unequip(s, slot)) toast('You must always wear an ID card. Equip another to swap.'); });
+          else if (id) doAct(() => { unequip(s, slot); });
         },
         dragover: e => { e.preventDefault(); el.classList.add('drop'); },
         dragleave: () => el.classList.remove('drop'),

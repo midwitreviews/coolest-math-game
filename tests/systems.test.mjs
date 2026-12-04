@@ -11,16 +11,10 @@ import { xpForLevel, levelFromXp } from '../src/systems/jobs.js';
 import { parseNumber, countSigFigs, gradeBoss, gradeMinigame, angleDiff } from '../src/systems/grading.js';
 import { catchUp, tick } from '../src/systems/tick.js';
 import { plant, harvest, discard, growTimeProblem, readyCount, isRipe } from '../src/systems/hydro.js';
-import { queueRefine } from '../src/systems/factory.js';
-import { install, ensureSlots, clearJam } from '../src/systems/automation.js';
 import { sellValue, recordSale, priceMult } from '../src/systems/economy.js';
 import { equip, add } from '../src/systems/inventory.js';
-import { initHooks } from '../src/systems/hooks.js';
 import { BOSSES } from '../src/content/bosses.js';
 import { ITEMS } from '../src/content/items.js';
-initHooks();
-// Shelved systems (SPEC §1.1) keep their tests: run them with the chapter gate opened.
-function withChapters(n, fn) { const old = B.content.maxChapter; B.content.maxChapter = n; try { return fn(); } finally { B.content.maxChapter = old; } }
 
 test('base stats: 60 kg × 1 m/s² = 60 N', () => {
   const s = defaultState(0);
@@ -30,9 +24,8 @@ test('base stats: 60 kg × 1 m/s² = 60 N', () => {
 test('stats: (60 + food) × (1 + Σ gear %), additive gear %, stars, recipe bonuses, no mastery Accel', () => {
   const s = defaultState(0);
   s.mastery.a = { window: [], peak: 5 };                       // mastery gives no Accel
-  s.permMass.food = 8.3; s.permMass.exotic = 10;               // exotic (shelved) is not in the formula
+  s.permMass.food = 8.3;
   s.equip.boots = 'work_boots'; s.equip.back = 'oxygen_tank';  // 5% + 8% add: ×1.13
-  s.equip.trinket1 = 'health_plaque';                          // shelved Force multiplier: ignored
   let st = computeStats(s, 0);
   assert.ok(Math.abs(st.mass - 68.3 * 1.13) < 1e-9, `mass ${st.mass}`);
   assert.equal(st.accel, 1);
@@ -60,11 +53,10 @@ test('mastery rank rules', () => {
   assert.equal(rankOf(w(20, 0.96, 14), 20), 5);
   assert.equal(rankOf(w(20, 0.96, 15), 20), 4);
 });
-test('mastery keeps the peak rank and rank 3 unlocks the blueprint', () => {
+test('mastery keeps the peak rank', () => {
   const s = defaultState(0);
   for (let i = 0; i < 15; i++) recordSolve(s, 'unit-volume', 1, 5, i);
   assert.equal(s.mastery['unit-volume'].peak, 3);
-  assert.ok(s.blueprints.mod_auto_dispenser);
   for (let i = 0; i < 20; i++) recordSolve(s, 'unit-volume', 0, 5, i);
   assert.equal(s.mastery['unit-volume'].peak, 3);
   assert.equal(totalRanks(s), 3);
@@ -119,15 +111,14 @@ test('boss: huge Force still needs minHits correct answers per phase; certs have
 test('loot table weights are respected', () => {
   const rng = new RNG(9); const counts = {}; const N = 40000;
   for (let i = 0; i < N; i++) { const [d] = roll('boss_bonus', rng); counts[d.id] = (counts[d.id] ?? 0) + 1; }
-  const tbl = B.loot.boss_bonus.filter(e => e[0] === '§' || !ITEMS[e[0]].ch || ITEMS[e[0]].ch <= B.content.maxChapter), tot = tbl.reduce((s, e) => s + e[1], 0);
+  const tbl = B.loot.boss_bonus, tot = tbl.reduce((s, e) => s + e[1], 0);
   for (const [id, w] of tbl) assert.ok(Math.abs(counts[id] / N - w / tot) < 0.015, id);
-  for (const id of Object.keys(counts)) assert.ok(tbl.some(e => e[0] === id), `shelved ${id} dropped`);
   for (const tid of Object.keys(B.loot)) for (const [id] of B.loot[tid]) assert.ok(id === '§' || ITEMS[id], `${tid}: unknown ${id}`);
 });
 test('xp curve is monotonic', () => {
-  for (const job of ['bar', 'hydro', 'shipping', 'refinery']) {
+  for (const job of ['bar', 'hydro', 'shipping']) {
     assert.equal(levelFromXp(0, job), 1);
-    const max = job === 'refinery' ? 50 : 10;
+    const max = 10;
     for (let l = 2; l <= max; l++) { assert.ok(xpForLevel(l, job) > xpForLevel(l - 1, job)); assert.equal(levelFromXp(xpForLevel(l, job), job), l); assert.equal(levelFromXp(xpForLevel(l, job) - 1, job), l - 1); }
     assert.equal(levelFromXp(1e12, job), max);
   }
@@ -155,66 +146,33 @@ test('save/load round-trip, export/import, migrations', () => {
   const t = deserialize(serialize(s));
   assert.deepEqual(t, s);
   assert.deepEqual(importSave(exportSave(s)), s);
-  // the rework wipes every older save (SPEC §1) and flags the one-time notice
-  for (const v of [undefined, 0, 1, 2]) {
+  // the redesign wipes every older save and flags the one-time notice
+  for (const v of [undefined, 0, 1, 2, 3]) {
     const old = { ...defaultState(5), money: 12345, inv: { gin: 2 } }; if (v === undefined) delete old.version; else old.version = v;
     const m = migrate(old);
     assert.equal(m.version, VERSION); assert.equal(m.refurbished, true); assert.equal(m.money, B.start.spacebucks); assert.deepEqual(m.inv, B.start.inv);
   }
   // a current save keeps its data and gains missing keys
-  const cur = { ...defaultState(5), money: 77 }; delete cur.fab;
+  const cur = { ...defaultState(5), money: 77 }; delete cur.hydro;
   const m3 = migrate(cur);
-  assert.equal(m3.money, 77); assert.ok(m3.fab.queues); assert.equal(m3.refurbished, undefined);
+  assert.equal(m3.money, 77); assert.ok(Array.isArray(m3.hydro.trays)); assert.equal(m3.refurbished, undefined);
 });
-test('offline catch-up: hydroponics, refinery, automation, capped at 8 h', () => withChapters(3, () => {
-  const s = defaultState(0); const rng = new RNG(1);
-  s.lastTick = 0;
-  s.inv.seed_lime = 5; s.inv.iron_ore = 9;
-  plant(s, 0, 'lime', { answer: 3, type: 'unit-rate' }, 3, 10, 0);
-  queueRefine(s, 'iron', 1, 0, 0);
-  s.equip.id = 'id_technician'; ensureSlots(s);
-  s.inv.mod_auto_extruder = 1;
-  install(s, 'mod_auto_extruder', 0, 0);
-  const money0 = s.money;
-  const sum = catchUp(s, rng, 20 * B.time.HOUR);
-  assert.equal(sum.items.lime, undefined, 'ripe trays wait for a click');
-  assert.ok(isRipe(s.hydro.trays[0], 20 * B.time.HOUR) && readyCount(s, 20 * B.time.HOUR) === 1);
-  assert.equal(sum.items.iron_ingot, 1);
-  // each serve pays one snack's price × autoQuality (Kitchen levels up along the way, so bound it)
-  const served = (s.money - money0) / B.automation.autoQuality;
-  const expect = B.modules.mod_auto_extruder.baseRate * 0.6 * 8 * 60;
-  assert.ok(served >= (expect - 2) * B.snacks.pretzel.price && served <= (expect + 2) * B.snacks.sub.price, `served ${served}`);
-  assert.equal(sum.capped, B.loop.offlineCapMs);
-}));
-test('automation jams after the interval and clears with payout', () => withChapters(3, () => {
-  const s = defaultState(0); const rng = new RNG(2);
-  s.lastTick = 0; s.inv.mod_targeting = 1;
-  install(s, 'mod_targeting', 0, 0);
-  tick(s, rng, B.automation.jamIntervals[0] + 1000);
-  assert.ok(s.automation.modules.mod_targeting.jammed);
-  const before = Object.values(s.inv).reduce((a, b) => a + b, 0);
-  tick(s, rng, B.automation.jamIntervals[0] + 60 * B.time.MIN);
-  const during = Object.values(s.inv).reduce((a, b) => a + b, 0);
-  assert.equal(before, during, 'jammed machine stops');
-  assert.ok(clearJam(s, 'mod_targeting', rng, B.automation.jamIntervals[0] + 61 * B.time.MIN));
-  assert.equal(s.automation.modules.mod_targeting.jamStep, 1);
-}));
 test('dynamic sell prices drop 2%/unit with a 50% floor and recover 1%/min', () => {
   const s = defaultState(0);
-  const v = sellValue(s, 'gold_leaf', 3, 0).total;
-  assert.ok(Math.abs(v - 30 * (1 + 0.98 + 0.96)) < 1e-9);
-  recordSale(s, 'gold_leaf', 100, 0);
-  assert.equal(priceMult(s, 'gold_leaf', 0), 0.5);
-  assert.ok(Math.abs(priceMult(s, 'gold_leaf', 10 * B.time.MIN) - 0.6) < 1e-9);
+  const v = sellValue(s, 'starfruit', 3, 0).total;
+  assert.ok(Math.abs(v - 12 * (1 + 0.98 + 0.96)) < 1e-9);
+  recordSale(s, 'starfruit', 100, 0);
+  assert.equal(priceMult(s, 'starfruit', 0), 0.5);
+  assert.ok(Math.abs(priceMult(s, 'starfruit', 10 * B.time.MIN) - 0.6) < 1e-9);
 });
 
 test('equipment: equip swaps the previous item back to inventory', () => {
-  const s = defaultState(0); add(s, 'work_boots', 1); add(s, 'mag_boots', 1);
-  assert.ok(equip(s, 'work_boots')); assert.ok(equip(s, 'mag_boots'));
-  assert.equal(s.equip.boots, 'mag_boots'); assert.equal(s.inv.work_boots, 1);
+  const s = defaultState(0); add(s, 'work_boots', 1); add(s, 'hard_hat', 1); add(s, 'oxygen_tank', 1);
+  assert.ok(equip(s, 'oxygen_tank')); assert.ok(equip(s, 'work_boots'));
+  assert.equal(s.equip.boots, 'work_boots'); assert.equal(s.equip.back, 'oxygen_tank');
   assert.equal(equip(s, 'lime'), false);
 });
-test('every boss in order falls to correct answers at base Force in ceil(HP / Force) hits per phase', () => withChapters(3, () => {
+test('every boss in order falls to correct answers at base Force in ceil(HP / Force) hits per phase', () => {
   const s = defaultState(0); const rng = new RNG(77);
   for (const j of Object.keys(s.jobs)) s.jobs[j].xp = xpForLevel(20, j);
   let guard = 0;
@@ -231,9 +189,9 @@ test('every boss in order falls to correct answers at base Force in ceil(HP / Fo
     assert.ok(solves <= most && solves >= fewest, `${b.id}: ${solves} solves`); // exact answers earn the precision bonus after 1.6
   }
   assert.equal(currentBoss(s), null);
-  for (const f of ['snacks', 'tourists', 'greenhouse', 'shipping', 'cargoTier2', 'customsOffice', 'precision', 'chapterEnd', 'refinery', 'fabricator', 'courier', 'dropPods', 'advancedCrops', 'demoEnd']) assert.ok(s.unlocks[f], f);
-}));
-test('rounded answers just inside the boss tolerance still count', () => withChapters(3, () => {
+  for (const f of ['snacks', 'tourists', 'greenhouse', 'shipping', 'cargoTier2', 'customsOffice', 'precision', 'chapterEnd']) assert.ok(s.unlocks[f], f);
+});
+test('rounded answers just inside the boss tolerance still count', () => {
   const rng = new RNG(8);
   for (const b of BOSSES) for (const type of b.cert ? b.phases : b.types) {
     for (let i = 0; i < 30; i++) {
@@ -243,44 +201,7 @@ test('rounded answers just inside the boss tolerance still count', () => withCha
       assert.ok(gradeBoss(p, String(+p.answer.toPrecision(4))).correct, `${type}: 4 s.f. answer rejected`);
     }
   }
-}));
-import { manualMult, overclockStacks } from '../src/systems/modifiers.js';
-import { spawnIncident, attemptIncident, incidentProblem, tickIncidents } from '../src/systems/incidents.js';
-test('automation: manual rewards drop to 0.2× and 5 accurate solves add an overclock stack', () => {
-  const s = defaultState(0);
-  s.inv.mod_auto_dispenser = 1; install(s, 'mod_auto_dispenser', 0, 0);
-  assert.deepEqual(manualMult(s, 'unit-volume'), { reward: B.automation.manualRewardMult, xp: B.automation.manualXpMult });
-  assert.deepEqual(manualMult(s, 'density'), { reward: 1, xp: 1 });
-  for (let i = 0; i < 4; i++) recordSolve(s, 'unit-volume', 0.9, 5, 10);
-  assert.equal(overclockStacks(s, 'unit-volume', 10), 0);
-  recordSolve(s, 'unit-volume', 0.9, 5, 10);
-  assert.equal(overclockStacks(s, 'unit-volume', 10), 1);
-  for (let i = 0; i < 40; i++) recordSolve(s, 'unit-volume', 1, 5, 10);
-  assert.equal(overclockStacks(s, 'unit-volume', 10), B.automation.overclock.maxStacks);
-  assert.equal(overclockStacks(s, 'unit-volume', 10 + B.automation.overclock.durMs + 1), 0);
 });
-test('incidents: spawn only after the Ch2 cert, expire, and drop loot when beaten', () => {
-  const s = defaultState(0); const rng = new RNG(5);
-  s.incidents.lastCheck = 0;
-  tickIncidents(s, rng, 100 * B.time.HOUR);
-  assert.equal(s.incidents.active, null, 'no incidents before unlock');
-  s.unlocks.incidents = true; s.incidents.lastCheck = 0;
-  spawnIncident(s, rng, 0);
-  assert.equal(s.incidents.active.max, 2 * B.bossHP['b1.3a']);
-  const before = s.money + Object.values(s.inv).reduce((a, b) => a + b, 0);
-  let r; let n = 0;
-  do { const p = incidentProblem(s, rng); r = attemptIncident(s, p, p.grade === 'sigfig' ? p.answerStr : String(p.answer), rng, 0); n++; } while (!r.defeated && n < 40);
-  assert.ok(r.defeated && n <= Math.ceil(s.incidents.lastMax ?? 2 * B.bossHP['b1.3a'] / 60) + 1, `${n}`);
-  assert.ok(s.money + Object.values(s.inv).reduce((a, b) => a + b, 0) > before);
-  spawnIncident(s, rng, 0);
-  tickIncidents(s, rng, B.incidents.visibleMs + 1);
-  assert.equal(s.incidents.active, null, 'incident expires');
-  // over many hours, roughly 15% of checks spawn one
-  let spawned = 0; const s2 = defaultState(0); s2.unlocks.incidents = true; s2.incidents.lastCheck = 0;
-  for (let hr = 1; hr <= 2000; hr++) { tickIncidents(s2, rng, hr * B.time.HOUR); if (s2.incidents.active) { spawned++; s2.incidents.active = null; } }
-  assert.ok(spawned > 200 && spawned < 400, `spawned ${spawned}`);
-});
-
 test('hydroponics: grow-time limit, harvest by click, withered gives nothing, discard', () => {
   const s = defaultState(0); const rng = new RNG(3);
   s.inv.seed_lime = 10; s.inv.lime = 0;
@@ -315,22 +236,6 @@ test('hydroponics: grow-time limit, harvest by click, withered gives nothing, di
   assert.equal(discard(s, 0), false);
 });
 
-test('chapter gate: maxChapter 1 hides chapter 2–3 tabs, bosses, items, loot and offline sim', async () => {
-  assert.equal(B.content.maxChapter, 1);
-  const { TABS } = await import('../src/ui/tabs.js').catch(() => ({ TABS: null }));
-  if (TABS) for (const id of ['turret', 'refinery', 'fabricator', 'courier', 'automation', 'incident']) assert.ok(!TABS.some(t => t.id === id), id);
-  const { activeBosses } = await import('../src/systems/boss.js');
-  assert.deepEqual(activeBosses().map(b => b.ch), activeBosses().map(() => 1));
-  const { itemOn } = await import('../src/systems/content.js');
-  for (const id of ['iron_ore', 'circuit', 'mod_targeting', 'engine_mk2', 'id_technician', 'jetpack', 'bp_eva_suit', 'exotic_matter']) assert.equal(itemOn(id), false, id);
-  for (const id of ['wheat', 'lime', 'seed_wheat', 'work_boots', 'cheat_sheet', 'golden_jigger']) assert.equal(itemOn(id), true, id);
-  const rng = new RNG(5);
-  for (const tid of Object.keys(B.loot)) for (let i = 0; i < 300; i++) for (const d of roll(tid, rng)) assert.ok(itemOn(d.id), `${tid} dropped ${d.id}`);
-  // no incidents or automation offline
-  const s = defaultState(0); s.lastTick = 0; s.boss.idx = BOSSES.length;
-  catchUp(s, rng, 8 * B.time.HOUR);
-  assert.equal(s.incidents.active, null);
-});
 test('new game: $20, 5 wheat, 3 wheat seeds, a tutorial wheat tray with a correct pre-filled answer', async () => {
   const { newGame } = await import('../src/systems/newgame.js');
   for (let seed = 1; seed < 40; seed++) {

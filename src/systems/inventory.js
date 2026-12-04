@@ -43,7 +43,6 @@ export function equip(state, id, slot) {
 export function unequip(state, slot) {
   const prev = state.equip[slot];
   if (!prev) return false;
-  if (slot === 'id') return false; // always wear an ID card (it sets automation slots)
   state.equip[slot] = null;
   add(state, prev, 1, { silent: true });
   _changed();
