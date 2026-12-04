@@ -578,3 +578,26 @@ button.btn.cyan { background: linear-gradient(180deg, #b6f5ff 0, #3fe0ff 50%, #1
 }
 .orderpanel .readout { align-self: flex-start; }
 button.btn.hold { text-transform: none; }
+
+/* ---- N4 Hydroponics ---- */
+.hydroview .packet { background: linear-gradient(180deg, #2c3a52, #1b2434); color: #eaf2ff; border: 3px solid var(--edge); box-shadow: inset 0 2px 0 #4d6185, 0 4px 0 var(--edge); min-width: 150px; }
+.hydroview .packet:not(.empty):hover { transform: translateY(-2px); }
+.hydroview .packet .stars { color: var(--amber); }
+.trays .tray { display: flex; flex-direction: column; gap: 6px; background: linear-gradient(180deg, #1a2a1e, #0f1a12); border-color: var(--edge);
+  box-shadow: inset 0 0 0 2px #2a4a30; position: relative; }
+.trays .tray.empty { background: repeating-linear-gradient(90deg, #1a2416 0 14px, #16200f 14px 28px); }
+.trays .tray.ask { box-shadow: inset 0 0 0 2px var(--cyan); }
+.trays .tray.ripe { box-shadow: inset 0 0 0 2px var(--lime), 0 0 14px rgba(125,255,90,.45); }
+.trays .tray.fresh { animation: trayin .5s cubic-bezier(.2,1.4,.4,1); }
+@keyframes trayin { from { transform: scale(.96); filter: brightness(1.6); } to { transform: none; filter: none; } }
+.tray .trayhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.tray .prompt { font-size: 15px; }
+.tray .ripe-msg { font: 16px var(--head); color: var(--lime); }
+.chip.twist { background: var(--cyan); border-color: var(--edge); color: #08101a; font-size: 12px; }
+.band { font: 12px var(--head); letter-spacing: 1px; text-transform: uppercase; border-radius: 6px; padding: 1px 7px; border: 2px solid var(--edge); color: #08101a; }
+.band.b-perfect { background: var(--amber); } .band.b-good { background: var(--lime); } .band.b-off { background: #b9c6dc; }
+.counter.gh { grid-template-columns: repeat(3, 1fr); background: linear-gradient(180deg, #13202f 0, #13202f 62%, #3a2a18 62%, #5a3f22 70%, #2a1d0e 100%); }
+.fx .obj.sun { filter: drop-shadow(0 0 12px rgba(255,214,90,.9)); }
+.strains td { vertical-align: middle; }
+.hydroview.renovated { animation: renovated 1.4s ease-out; }
+@media (prefers-reduced-motion: reduce) { .trays .tray.fresh, .hydroview.renovated { animation: none; } .hydroview .packet:hover { transform: none; } }

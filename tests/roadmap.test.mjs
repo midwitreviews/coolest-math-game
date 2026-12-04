@@ -42,10 +42,11 @@ test('every node references existing content, and the content tables agree with 
   for (const [id, d] of Object.entries(B.snacks)) if (!d.rare) assert.ok(nodes('snack').some(n => n.id === id), id);
   for (const [id, c] of Object.entries(B.crops)) if (!c.advanced && id !== 'mutant_starfruit') assert.ok(nodes('crop').some(n => n.id === id), id);
   // the rule tables match their nodes
-  for (const n of nodes('twist')) assert.equal(n.id === 'shaken' ? B.bar.shakenLevel : B.bar.types[n.id].level, n.level, n.id);
-  for (const [t, d] of Object.entries(B.bar.types)) if (d.level) assert.ok(nodes('twist').some(n => n.id === t), t);
-  let trays = B.hydro.trays;
-  for (const [L, n] of Object.entries(B.hydro.traysAtLevel)) { trays += n; assert.ok(nodes('tray').some(x => x.level === +L && x.n === trays), `tray ${L}`); }
+  const barTwists = nodes('twist').filter(n => n.job === 'bar'), hydroTwists = nodes('twist').filter(n => n.job === 'hydro');
+  for (const n of barTwists) assert.equal(n.id === 'shaken' ? B.bar.shakenLevel : B.bar.types[n.id].level, n.level, n.id);
+  for (const [t, d] of Object.entries(B.bar.types)) if (d.level) assert.ok(barTwists.some(n => n.id === t), t);
+  assert.deepEqual(hydroTwists.map(n => [n.id, n.level]), [['transplant', B.hydro.transplantLevel], ['twoPhase', B.hydro.twoPhaseLevel]]);
+  assert.ok(nodes('perk').some(n => n.id === 'mutations' && n.level === B.hydro.mutationLevel));
 });
 test('ingredients are obtainable by the time a recipe or snack unlocks; imports only once the Shipping Desk can exist', () => {
   const supplyOK = id => B.shop.tier1.includes(id) || B.shop.snackSupplies.includes(id) || B.barBasics.includes(id);
@@ -80,7 +81,7 @@ test('syncRoadmaps: silent at new game, then one unlock per node with starters a
   const s = newGame(0, new RNG(1));
   assert.ok(Object.keys(s.roadmapDone).length >= 3);
   assert.equal(Object.keys(s.newBadges).length, 0);
-  assert.equal(seatCount(s), B.barTiers[0].seats); assert.equal(trayCount(s), 2);
+  assert.equal(seatCount(s), B.barTiers[0].seats); assert.equal(trayCount(s), B.ghTiers[0].trays);
   const limeSeeds = s.inv.seed_lime ?? 0;
   addXp(s, 'hydro', xpForLevel(2, 'hydro'));
   let fresh = syncRoadmaps(s);
@@ -98,7 +99,7 @@ test('syncRoadmaps: silent at new game, then one unlock per node with starters a
   assert.ok(upcoming(s, 'hydro', 3).some(n => n.id === 'sugarcane'), 'boss-locked nodes stay on the strip');
   s.unlocks.greenhouse = true; fresh = syncRoadmaps(s);
   assert.ok(fresh.some(n => n.id === 'sugarcane')); assert.ok(cropUnlocked(s, 'sugarcane'));
-  assert.equal(trayCount(s), 3 + B.hydro.greenhouseTrays);
+  assert.equal(trayCount(s), B.ghTiers[0].trays, 'trays come from the Greenhouse tier, not levels or bosses');
 });
 test('mutant starfruit counts as starfruit at the Bar (real starfruit used first)', () => {
   const s = defaultState(0); const b = barState(s);

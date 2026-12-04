@@ -17,7 +17,7 @@ function angClose(a, b, tol = 1e-7) { let d = Math.abs(a - b) % 360; if (d > 180
 const ML = { mL: 1, cL: 10, L: 1000, 'fl oz': 3.785411784 * 1000 / 128, cup: 3.785411784 * 1000 / 16, tbsp: 3.785411784 * 1000 / 256, tsp: 3.785411784 * 1000 / 768 };
 const CM = { mm: 0.1, cm: 1, m: 100, in: 2.54, ft: 12 * 2.54, yd: 36 * 2.54 };
 const IND_LEN_M = { mm: 0.001, cm: 0.01, m: 1, in: 0.0254 };
-const IND_T_S = { s: 1, min: 60, h: 3600 };
+const IND_T_S = { s: 1, min: 60, h: 3600, day: 86400 };
 
 function countSF(s) {
   s = s.replace(/^[+-]/, '').split(/e/i)[0];
@@ -50,10 +50,19 @@ const CHECKS = {
     assert.ok(close(p.answer, value * CM[from] / CM[to], 1e-9));
   },
   'unit-rate': (p) => {
-    const q = p.params; // seconds path
+    const q = p.params; // seconds path, in metres
     const hM = q.height * IND_LEN_M[q.hUnit];
-    const rMs = q.rate * IND_LEN_M[q.rl] / IND_T_S[q.rt];
-    assert.ok(close(p.answer, hM / rMs / 60, 1e-9));
+    if (q.twoPhase) {
+      const h1 = q.h1 * IND_LEN_M[q.h1Unit];
+      const rA = q.rateA * IND_LEN_M[q.al] / IND_T_S[q.at], rB = q.rateB * IND_LEN_M[q.bl] / IND_T_S[q.bt];
+      assert.ok(h1 > 0 && h1 < hM, 'switch height is below the ready height');
+      assert.ok(close(p.answer, (h1 / rA + (hM - h1) / rB) / 60, 1e-9));
+    } else {
+      const h0 = q.h0 ? q.h0 * IND_LEN_M[q.h0Unit] : 0;
+      assert.ok(h0 < hM, 'the seedling is shorter than the ready height');
+      const rMs = q.rate * IND_LEN_M[q.rl] / IND_T_S[q.rt];
+      assert.ok(close(p.answer, (hM - h0) / rMs / 60, 1e-9));
+    }
     assert.ok(p.answer > 0.1 && p.answer < 1e5, `${p.answer}`);
   },
   dimensional: (p) => {
@@ -153,6 +162,20 @@ test('generator options used by minigames produce consistent answers', () => {
     const l = PROBLEMS['unit-length'].generate(r, 3, { targetCm: r.float(15, 100) }); CHECKS['unit-length'](l); assert.equal(l.unit, 'cm');
     const ur = PROBLEMS['unit-rate'].generate(r, 3, { targetMin: 3 }); CHECKS['unit-rate'](ur);
     assert.ok(Math.abs(ur.answer - 3) / 3 < 0.05, 'rounding keeps the crop near its grow time');
+  }
+});
+
+test('unit-rate: Hydroponics options (crop units, transplants, two-phase) recheck and stay near the grow time', async () => {
+  const { B } = await import('../src/balance.js');
+  const r = new RNG(77);
+  for (const [crop, c] of Object.entries(B.crops)) for (let i = 0; i < 150; i++) {
+    const T = c.growMin * r.float(0.8, 1.2);
+    for (const mode of [{}, { transplant: true }, { twoPhase: true }]) {
+      const p = PROBLEMS['unit-rate'].generate(r, 1, { targetMin: T, rateUnits: c.rateUnits, hUnits: c.hUnits, heightCm: c.heightCm, ...mode });
+      CHECKS['unit-rate'](p);
+      assert.ok(Math.abs(p.answer - T) / T < 0.12, `${crop} ${JSON.stringify(mode)}: ${p.answer} vs ${T}`);
+      for (const [l, t] of c.rateUnits) assert.ok(IND_LEN_M[l] && IND_T_S[t]);
+    }
   }
 });
 

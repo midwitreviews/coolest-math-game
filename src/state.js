@@ -2,7 +2,7 @@
 import { B } from './balance.js';
 
 export const SAVE_KEY = 'forceStation.save';
-export const VERSION = 5;
+export const VERSION = 6;
 // Saves older than this are wiped on load (the redesign), with a one-time notice.
 export const WIPE_BELOW = 4;
 export const JOBS = ['bar', 'hydro', 'shipping'];
@@ -45,6 +45,16 @@ export function defaultState(now = Date.now()) {
 export const MIGRATIONS = {
   // v4 → v5 (N3): the Bar was rebuilt (customer types, fixtures, tiers). Its state starts fresh; the rest is kept.
   4: s => { s.bar = { recipePoints: s.bar?.recipePoints ?? {}, served: {}, seats: [] }; delete s.storage?.shelving; s.version = 5; return s; },
+  // v5 → v6 (N4): trays are graded at planting. A growing tray keeps its crop and timer, graded from its old entry.
+  5: s => {
+    const trays = (s.hydro?.trays ?? []).map(t => {
+      if (!t || !t.trueMin) return null;
+      const err = Math.abs(t.enteredMin - t.trueMin) / t.trueMin, band = B.hydro.yieldBands.find(b => err <= b.maxErr);
+      return band.mult ? { stage: 'grow', crop: t.crop, plantedAt: t.plantedAt, harvestAt: t.harvestAt, trueMin: t.trueMin, enteredMin: t.enteredMin,
+        band: band.label, mult: band.mult, twoPhase: false, prompt: t.prompt ?? '', tutorial: t.tutorial } : null;
+    });
+    s.hydro = { trays, lastCrop: s.hydro?.lastCrop ?? {} }; s.version = 6; return s;
+  },
 };
 
 export function migrate(s) {

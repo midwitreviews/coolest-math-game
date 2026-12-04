@@ -153,24 +153,27 @@ export const B = {
 
   // ---- Hydroponics ------------------------------------------------
   hydro: {
-    trays: 2,                  // at the start
-    traysAtLevel: { 3: 1, 7: 1 }, // Hydroponics level → extra trays (roadmap)
-    greenhouseTrays: 2,        // the 1.3c boss's Greenhouse wing
-    bonusProduceLevel: 9,      // from this level, perfect harvests give +1 produce
-    perfectLevel: 5,           // from this level, perfect harvests give perfectMultHigh and perfectSeedChanceHigh
-    perfectMultHigh: 1.75,
-    perfectSeedChanceHigh: 0.25,
-    yieldBands: [              // by relative error, first match wins; seeds = [min, max] returned
+    // yield by relative timing error, graded the moment you plant (SPEC §5.1); seeds = [min, max] back at harvest
+    yieldBands: [
       { maxErr: 0.02, mult: 1.5, seeds: [1, 2], label: 'perfect' },
       { maxErr: 0.10, mult: 1.0, seeds: [1, 2], label: 'good' },
-      { maxErr: 0.25, mult: 0.6, seeds: [1, 1], label: 'early/late' },
-      { maxErr: Infinity, mult: 0, seeds: [0, 0], label: 'withered' },   // nothing at all
+      { maxErr: 0.25, mult: 0.6, seeds: [1, 1], label: 'off' },
+      { maxErr: Infinity, mult: 0, seeds: [0, 0], label: 'withered' },   // the seed is lost, the tray empties at once
     ],
-    maxGrowFactor: 3,          // entered grow time may be at most this × the true time
-    tol: 0.25,                 // accuracy tolerance for mastery
-    perfectBonusSeedChance: 0.15,
-    mutantSeedChance: 0.05,    // on perfect Starfruit harvest
+    maxGrowFactor: 3,          // an answer above this × the true time is refused as impossible
+    tol: 0.25,                 // accuracy tolerance for mastery and XP
     growJitter: 0.2,           // ± fraction around the crop's grow time
+    cropPoints: 8,             // good or perfect timers to fill a crop's star bar (★5 = Auto-Timer)
+    transplantLevel: 3,        // from this level, some plantings are seedlings (SPEC §5.2)
+    transplantChance: 0.5,
+    twoPhaseLevel: 5,          // from this level, some plantings are two-phase crops
+    twoPhaseChance: 0.35,
+    twoPhaseYield: 2,          // × yield for a two-phase crop
+    mutationLevel: 9,          // from this level, a perfect two-phase harvest can give a Mutant Starfruit seed
+    mutationChance: 0.2,
+    replantPrice: 40,          // Harvest All + Replant, a one-off (SPEC §5.3)
+    strainBase: 3,             // breeding grade n costs strainBase × yield × 1.3ⁿ of that produce
+    strainA: 1,                // drinks and snacks made with a bred crop pay +strainA × curve (+100% at ω)
   },
 
   // ---- Economy ------------------------------------------------------
@@ -260,7 +263,7 @@ B.prices = {
   lime: { sell: 3 }, wheat: { sell: 3 }, berries: { sell: 5 }, coffee_beans: { sell: 8 },
   starfruit: { sell: 12 }, mutant_starfruit: { sell: 60 },
   seed_lime: { buy: 3, sell: 1 }, seed_wheat: { buy: 3, sell: 1 }, seed_berries: { buy: 6, sell: 2 },
-  seed_coffee: { buy: 10, sell: 3 }, seed_starfruit: { buy: 16, sell: 5 },
+  seed_sugarcane: { buy: 8, sell: 2 }, seed_coffee: { buy: 10, sell: 3 }, seed_starfruit: { buy: 16, sell: 5 }, sugarcane: { sell: 6 },
   seed_mutant_starfruit: { sell: 40 },
   cheat_sheet: { sell: 10 },
   rubber_gloves: { buy: 60, sell: 20 }, work_boots: { buy: 60, sell: 20 }, oxygen_tank: { buy: 150, sell: 50 }, hard_hat: { buy: 120 }, padded_vest: { buy: 350 },
@@ -269,17 +272,33 @@ B.prices = {
   salvage_crate: { sell: 15 },
 };
 
-// Crops. level: Hydroponics level; lock: unlock flag also needed; growMin: real minutes (± growJitter);
-// yield: produce per harvest at ×1.0; xp: Hydroponics XP for a perfect harvest.
+// Crops (SPEC §5.1). level: Hydroponics level; lock: unlock flag also needed; growMin: real minutes (± growJitter);
+// yield: produce per harvest at ×1.0; xp: Hydroponics XP for a perfect timer; mass: kg of permanent Mass at ★5;
+// rateUnits / hUnits / heightCm: how its packet is written (SPEC §5.2).
 B.crops = {
-  wheat: { level: 1, growMin: 2, yield: 3, xp: 12 },
-  lime: { level: 2, growMin: 3, yield: 3, xp: 15 },
-  berries: { level: 4, growMin: 5, yield: 3, xp: 22 },
-  sugarcane: { level: 6, lock: 'greenhouse', growMin: 7, yield: 3, xp: 30 },
-  coffee: { level: 8, growMin: 10, yield: 2, xp: 40 },
-  starfruit: { level: 10, growMin: 15, yield: 2, xp: 55 },
-  mutant_starfruit: { level: 10, growMin: 15, yield: 2, xp: 80 }, // rare seed: counts as starfruit at the Bar
+  wheat: { level: 1, growMin: 2, yield: 3, xp: 12, mass: 1, rateUnits: [['mm', 'min'], ['cm', 'min']], hUnits: ['cm'], heightCm: [20, 90] },
+  lime: { level: 2, growMin: 5, yield: 3, xp: 16, mass: 1.5, rateUnits: [['cm', 'h']], hUnits: ['mm'], heightCm: [20, 80] },
+  berries: { level: 4, growMin: 15, yield: 5, xp: 24, mass: 2.5, rateUnits: [['in', 'h']], hUnits: ['cm', 'in'], heightCm: [30, 120] },
+  sugarcane: { level: 6, lock: 'greenhouse', growMin: 30, yield: 6, xp: 32, mass: 3.5, rateUnits: [['cm', 'h'], ['mm', 'min']], hUnits: ['m'], heightCm: [150, 400] },
+  coffee: { level: 8, growMin: 60, yield: 8, xp: 42, mass: 5, rateUnits: [['m', 'day']], hUnits: ['mm'], heightCm: [40, 150] },
+  starfruit: { level: 10, growMin: 180, yield: 10, xp: 60, mass: 7, rateUnits: [['cm', 'day'], ['mm', 'h']], hUnits: ['m', 'cm'], heightCm: [100, 300] },
+  // rare seed (Lv 9 mutations): plantable while you hold one; counts as starfruit at the Bar
+  mutant_starfruit: { level: 1, growMin: 60, yield: 4, xp: 80, mass: 0, rateUnits: [['cm', 'day'], ['mm', 'h']], hUnits: ['m', 'cm'], heightCm: [100, 300] },
 };
+
+// Greenhouse fixtures (SPEC §5.3), on the §9.3 grade curve: cost = base × 1.3ⁿ, effect = A × curve.
+B.ghFixtures = {
+  lamps: { base: 12, A: 1 },         // crops grow ×(1 + effect) faster (2× at ω)
+  soil: { base: 14, A: 1.5 },        // produce per harvest +effect (+150% at ω)
+  seedbank: { base: 10, A: 0.9 },    // chance a harvest refunds one more seed (90% at ω)
+};
+// Greenhouse tiers: maxGrade caps every fixture; renovating needs all 3 at the cap.
+B.ghTiers = [
+  { id: 'bench', maxGrade: 6, trays: 3, cost: 0 },
+  { id: 'wing', maxGrade: 12, trays: 5, cost: 1500 },
+  { id: 'deck', maxGrade: 18, trays: 7, cost: 20000, later: true },
+  { id: 'farm', maxGrade: 24, trays: 9, cost: 250000, later: true },
+];
 
 // Job roadmaps: what each level unlocks. Nodes: { t: type, id?, lock?, text? }. Types: recipe, snack, crop, seat, tray,
 // shelf, perk, outpost, slot. `lock` = unlock flag (boss) also needed; the level is still gained. The numbers the
@@ -298,16 +317,16 @@ B.roadmaps = {
     10: [{ t: 'recipe', id: 'starfruit_sling' }],
   },
   hydro: {
-    1: [{ t: 'crop', id: 'wheat' }, { t: 'tray', n: 2 }],
+    1: [{ t: 'crop', id: 'wheat' }],
     2: [{ t: 'crop', id: 'lime' }],
-    3: [{ t: 'tray', n: 3 }],
+    3: [{ t: 'twist', id: 'transplant', text: 'Transplants: seedlings start 2–8 cm tall, so you grow only the rest' }],
     4: [{ t: 'crop', id: 'berries' }],
-    5: [{ t: 'perk', text: 'Perfect harvests ×1.75 produce and a 25% bonus seed' }],
+    5: [{ t: 'twist', id: 'twoPhase', text: 'Two-phase crops: rate A up to a height, then rate B; ×2 yield' }],
     6: [{ t: 'crop', id: 'sugarcane', lock: 'greenhouse' }],
-    7: [{ t: 'tray', n: 4 }],
+    7: [{ t: 'perk', id: 'nutrients', lock: 'nutrientLab', text: 'Nutrient formulas with exponents (with the Nutrient Lab)' }],
     8: [{ t: 'crop', id: 'coffee' }],
-    9: [{ t: 'perk', text: 'Perfect harvests give +1 produce' }],
-    10: [{ t: 'crop', id: 'starfruit' }, { t: 'perk', text: 'Mutant Starfruit seeds (rare, 5% on a perfect starfruit harvest)' }],
+    9: [{ t: 'perk', id: 'mutations', text: 'Mutations: a perfect two-phase harvest can drop a Mutant Starfruit seed' }],
+    10: [{ t: 'crop', id: 'starfruit' }],
   },
   shipping: {
     1: [{ t: 'outpost', id: 'kepler' }, { t: 'slot', n: 1 }],
@@ -362,7 +381,7 @@ B.outposts = {
       { id: 'comet_ice', n: [1, 2], w: 1 }, { id: 'nebula_syrup', n: [1, 2], w: 1 }],
     gear: ['lucky_dice'] },
 };
-B.roadmapLocks = { shipping: 'inspector', snacks: 'smuggler', greenhouse: 'overgrown', customsOffice: 'auditor' };
+B.roadmapLocks = { shipping: 'inspector', snacks: 'smuggler', greenhouse: 'overgrown', nutrientLab: 'overgrown', customsOffice: 'auditor' };
 B.roadmaps.shipping[1].push({ t: 'outpost', id: 'customs', lock: 'customsOffice' });
 
 // Snacks: all need the 1.3a boss. cm: ordered length range; mass: kg of permanent food Mass for a

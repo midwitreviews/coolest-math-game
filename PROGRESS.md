@@ -18,7 +18,7 @@ notes, decisions and feedback are in git history before commit `02aac00`.
 - [x] Seats with customer types and Dismiss, mise en place, fixtures and the Lounge renovation, Signature milestones, new levels
 
 ### N4: Hydroponics
-- [ ] Instant grading, real-time growth, new crops and levels, trays as the offline cap, Greenhouse fixtures and Wing, Strains
+- [x] Instant grading, real-time growth, new crops and levels, trays as the offline cap, Greenhouse fixtures and Wing, Strains
 
 ### N5: Shipping and crates
 - [ ] Order board, Fermi forms, crates, gear tables, pity, Locker, Tempering, Dock fixtures
@@ -30,6 +30,16 @@ notes, decisions and feedback are in git history before commit `02aac00`.
 - [ ] Synthesized sounds with mute, feedback juice, balance pass against SPEC §9
 
 ## How to test the latest milestone
+
+**N4 (Hydroponics):** open Hydroponics.
+- **Planting:** click a seed packet (or a seed on an empty tray), answer the minutes. It's graded at once ("You said 2.58 min, it's 2.39 min: Good, ×1"); the crop then grows for its true time. Cancel gives the seed back; more than 25% off withers at once and shows the working.
+- **Harvest:** ripe trays wait; Harvest gives produce and 1–2 seeds. "Worked solution" on any growing tray shows the steps.
+- **Stars:** good or perfect timers fill the crop's ★ bar (shown on its packet) and add Mass; at ★5 its Auto-Timer plants it for you.
+- **Greenhouse:** Grow Lamps (faster), Soil (more produce), Seed Bank (seed refunds), each with a flavour line per grade. Max all three at ζ, then build the Greenhouse Wing ($1,500): 5 trays and grades up to μ.
+- **Harvest All + Replant** ($40, one-off): harvests every ripe tray and replants the same crops with new numbers to answer.
+- **Strains:** breed a crop with its own produce; drinks and snacks made with it pay more (the Bar's prices include it).
+- **Later content:** in the console, `FS.G.state.jobs.hydro.xp = 1e5; FS.G.state.unlocks.greenhouse = true; FS.G.state.money = 5000`, then reopen
+  Hydroponics: seedlings (Lv 3), berries in in/h (Lv 4), two-phase crops ×2 (Lv 5), sugarcane (Lv 6), coffee in m/day (Lv 8), mutations (Lv 9), starfruit (Lv 10).
 
 **N3 (Bar):** start the game (`python3 -m http.server` → http://localhost:8000) and open the Bar.
 - **Seats:** two seats, always full. Each card shows the customer type, the pay and its ★ progress. Serve any one; ✕ dismisses (new customer, streak reset).
@@ -48,6 +58,15 @@ notes, decisions and feedback are in git history before commit `02aac00`.
 - **Sims:** `NOBOSS=1 MINUTES=120 node tests/balance-sim.mjs` runs a Bar-only economy.
 
 ## Decisions
+
+- 2026-12-04 N4: a withered timer (> 25% off) empties the tray at once and shows the working, instead of growing for nothing.
+- 2026-12-04 N4: XP and crop stars are given when the timer is graded (at planting); the Auto-Timer (★5) gives neither, like Muscle Memory.
+- 2026-12-04 N4: Grow Lamps shorten the crop's real time; the packet's rate already includes them, so the maths stays the same.
+- 2026-12-04 N4: trays come only from the Greenhouse tier (Bench 3, Wing 5); level tray nodes and the boss's +2 trays are gone.
+  Lv 3 and Lv 5 are the SPEC twists (transplants, two-phase), Lv 9 mutations drop Mutant Starfruit seeds from perfect two-phase harvests.
+- 2026-12-04 N4: a drink's Strain bonus is the sum over its produce ingredients (e.g. wheat + lime); Mutant Starfruit uses starfruit's.
+- 2026-12-04 N4: crop ★5 Mass (kg): wheat 1, lime 1.5, berries 2.5, sugarcane 3.5, coffee 5, starfruit 7; 8 good timers per crop.
+- 2026-12-04 N4: packets use singular nouns ("The berry bush grows…") and per-crop units from `B.crops`.
 
 _(One line per implementation decision, newest first.)_
 
@@ -94,6 +113,12 @@ _(One line per implementation decision, newest first.)_
 ## Known issues
 
 _(Newest first.)_
+
+- N4: Hydroponics Lv 7 (nutrient formulas) shows on the roadmap but arrives with the Nutrient Lab in N6. The Overgrown Lab now sets
+  the `nutrientLab` flag ready for it.
+- N4: Strains' second effect (shipping a bred crop raises crate rarity) waits for crates in N5.
+- N4: grow times now follow SPEC §5.1 (wheat 2 min … starfruit 3 h), much longer than before. In the Bar-only sim Hydroponics reaches
+  Lv 5 by 2 h. N7 checks the check-in rhythm against SPEC §9.
 
 - N3: in the Bar-only sim, all five fixtures reach ζ at about 70 min, but the $2,000 Lounge is only just out of reach at 2 h.
   The full sim still spends most of its time on bosses. N7 tunes fixture bases, prices and the renovation cost.

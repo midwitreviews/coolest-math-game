@@ -215,10 +215,12 @@ after.
    Off ×0.6 · Withered 0). Feedback is instant; only the growing takes real time.
 3. The crop grows in **real time** (also offline) and then **waits, ripe**. A tray holds one
    harvest, so the amount you can earn while away is capped by your number of trays.
+   More than 25% off withers at once: the tray empties, the seed is lost, and the working is shown.
 4. **Harvest** by click: produce pops into stock, and 1–2 seeds come back.
 5. **Crop stars:** each Good or Perfect timer fills that crop's star bar. Stars give permanent
    **Mass** (bigger for slow crops), so planting a variety pays. A ★5 crop gets an Auto-Timer
-   (§9.2): planted with the right minutes, no question asked.
+   (§9.2): planted with the right minutes, no question asked (no XP or stars, like Muscle Memory).
+   XP and stars are given when the timer is graded.
 
 **Crop choice is a timing choice:** short crops pay best per hour if you'll be back soon;
 long crops pay more per harvest and suit leaving overnight.
@@ -244,7 +246,7 @@ long crops pay more per harvest and suit leaving overnight.
 | 6 | Sugarcane 🔒 Overgrown Lab |
 | 7 | Nutrient formulas with exponents (needs the Nutrient Lab) |
 | 8 | Coffee (m/day, target in mm) |
-| 9 | **Mutations:** a Perfect two-phase harvest can give a rare seed |
+| 9 | **Mutations:** a Perfect two-phase harvest can give a rare Mutant Starfruit seed |
 | 10 | Starfruit (+ Mutant Starfruit) |
 
 **Nutrient Lab** (after boss 3, teaches 1.4): when planting, a tray can get a nutrient bag. Its
@@ -257,7 +259,7 @@ The same pattern as the Bar:
 
 | Fixture | Does | At ω |
 |---|---|---|
-| 💡 **Grow Lamps** | crops grow faster | 2× speed |
+| 💡 **Grow Lamps** | crops grow faster (the packet's rate includes it) | 2× speed |
 | 🪴 **Soil** | more produce per harvest | +150% |
 | 🌰 **Seed Bank** | chance a harvest refunds its seed | 90% |
 
@@ -267,6 +269,9 @@ The same pattern as the Bar:
 | Greenhouse Wing | η–μ | 5 | $1,500 |
 | Hydro Deck | ν–σ | 7 | later |
 | Orbital Farm | τ–ω | 9 | later |
+
+Like the Bar's fixtures, each Greenhouse fixture has a flavour line per grade ("a desk lamp, borrowed" → … → "a sunrise
+that waits for you") and its name drawn in its grade's colour. Trays come only from the tier.
 
 **Harvest All + Replant** (one-off, $40) harvests every ripe tray and replants the same crops.
 Each replanted tray rolls **new numbers** (transplant height, units) and asks again, except ★5

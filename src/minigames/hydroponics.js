@@ -1,104 +1,193 @@
-// Hydroponics: enter minutes until harvest; ripe trays wait for a Harvest click.
+// Hydroponics (SPEC §5): seed packets, trays (packet → answer, graded at once → grows in real time → Harvest),
+// Greenhouse fixtures with the Wing renovation, and Strains.
 import { h, mount, btn, bar } from '../ui/dom.js';
-import { G, now, markDirty, save, setProblem, difficulty, pending as keep, clearPending } from '../game.js';
+import { G, now, markDirty, save, setProblem } from '../game.js';
 import { viewTitle } from '../ui/layout.js';
 import { B } from '../balance.js';
 import { CROPS } from '../content/crops.js';
+import { GH_FIXTURES, GH_TIER_NAMES } from '../content/greenhouse.js';
 import { itemDef } from '../content/items.js';
-import { ensureTrays, cropUnlocked, plant, problemTypeFor, growTimeProblem, harvest, discard, isRipe } from '../systems/hydro.js';
-import { generate } from '../problems/registry.js';
+import {
+  ensureTrays, cropUnlocked, startPlanting, cancelPlanting, answer, growTimeProblem, harvest, discard, isRipe, cropFill, cropMastered,
+  hydroState, ghTier, nextGhTier, ghGrade, ghEffect, ghCost, ghMaxed, canBuyGh, buyGh, ghRenovationReady, canGhRenovate, ghRenovate,
+  GH_FIXTURE_IDS, buyReplant, harvestAll, strainCrops, strainGrade, strainEffect, strainCost, canBreed, breed,
+} from '../systems/hydro.js';
 import { parseNumber } from '../systems/grading.js';
-import { fmtTime } from '../format.js';
+import { fmtTime, fmtMoney, fmtNum, pct } from '../format.js';
 import { roadmapStrip, newTag } from '../ui/widgets.js';
 import { isNew, clearNew } from '../systems/roadmap.js';
-import { jobLevel } from '../systems/jobs.js';
 import { answerBox } from '../ui/problem.js';
 import { toast, modal } from '../ui/modal.js';
-import { on } from '../events.js';
 import { openManualModal } from '../ui/boss.js';
+import { gradeBadge, gradeName } from '../ui/grades.js';
+import { stars } from './bar.js';
 
-const pct = x => `${Math.round(x * 100)}%`;
-function bandText(s) {
-  const high = jobLevel(s, 'hydro') >= B.hydro.perfectLevel;
-  return 'Yield by timing error: ' + B.hydro.yieldBands.map(b => b.maxErr === Infinity ? 'worse: withered (nothing, no seeds)'
-    : b.label === 'perfect' ? `≤${pct(b.maxErr)} ×${high ? B.hydro.perfectMultHigh : b.mult} (+${pct(high ? B.hydro.perfectSeedChanceHigh : B.hydro.perfectBonusSeedChance)} bonus seed)`
-    : `≤${pct(b.maxErr)} ×${b.mult}`).join(' · ') + '.';
+const BAND_TEXT = { perfect: 'Perfect', good: 'Good', off: 'Off', withered: 'Withered' };
+const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const icon = crop => itemDef(CROPS[crop].produce).icon;
+const mins = x => `${fmtNum(x, 4)} min`;
+// "You said 12.4 min, it's 12.0 min: Good, ×1.0"
+export function resultText(r) {
+  return `You said ${mins(r.enteredMin)}, it's ${mins(r.trueMin)}: ${BAND_TEXT[r.band]}, ×${fmtNum(r.mult, 3)}${r.twoPhase && r.mult ? ' (two-phase ×2)' : ''}`;
 }
+function workedModal(p) {
+  modal('Worked solution', h('div', h('p', p.prompt), h('ol.steps', p.steps.map(x => h('li', x)))), [{ label: 'Close' }]);
+}
+
 export const hydroView = {
   render(root) {
-    const pending = {}; // tray idx → { crop, problem, shownAt }
     const body = h('div');
-    root.append(viewTitle('hydro', '🌱 Hydroponics', h('span.small.dim', 'Service · unit-rate')), body);
+    root.classList.add('hydroview');
+    root.append(viewTitle('hydro', '🌱 Hydroponics', h('span.small.dim', 'Service · rates')), body);
+    let timers = [], sig = '', flash = -1;
+    const commit = () => { markDirty('inv', 'side', 'stats'); save(); draw(); };
+
     function choose(i, crop) {
       clearNew(G.state, 'crop:' + crop);
-      const type = problemTypeFor(crop);
-      const c = B.crops[crop];
-      const T = c.growMin * G.rng.float(1 - B.hydro.growJitter, 1 + B.hydro.growJitter);
-      const name = CROPS[crop].name;
-      // Stored per crop (not per tray) so cancelling and re-picking shows the same numbers.
-      const { p, at } = keep('hydro:' + crop, () => ({ at: now(), p: type === 'unit-rate'
-        ? generate(type, G.rng, difficulty('hydro'), { targetMin: T, crop: `The ${name.toLowerCase()}` })
-        : generate(type, G.rng, 2, { variant: 'grow', targetMin: T, crop: `The ${name.toLowerCase()}` }) }));
-      for (const k of Object.keys(pending)) if (pending[k].crop === crop) delete pending[k]; // one tray at a time per crop
-      pending[i] = { crop, problem: p, shownAt: at };
-      setProblem(p); draw();
+      const r = startPlanting(G.state, i, crop, G.rng, now());
+      if (!r) { toast('No seed!', 'bad'); return; }
+      if (r.auto) toast(`${icon(crop)} Auto-Timer: planted with ${mins(r.trueMin)}.`, 'good');
+      else setProblem(G.state.hydro.trays[i].problem);
+      commit();
     }
-    function doPlant(i, v) {
-      const pd = pending[i]; if (!pd) return;
+    function submit(i, v) {
+      const t = G.state.hydro.trays[i]; if (!t || t.stage !== 'ask') return;
       const m = parseNumber(v);
-      const why = growTimeProblem(pd.crop, m, pd.problem.answer);
+      const why = growTimeProblem(t.crop, m, t.problem.answer);
       if (why) { toast(why, 'bad'); return; }
-      if (plant(G.state, i, pd.crop, pd.problem, m, (now() - pd.shownAt) / 1000, now())) {
-        clearPending('hydro:' + pd.crop); delete pending[i]; setProblem(null); markDirty('inv', 'side'); save(); draw();
-      } else toast('No seed!', 'bad');
-    }
-    function trayEl(t, i) {
-      const s = G.state;
-      if (t) {
-        const title = h('b', `Tray ${i + 1}: ${itemDef(CROPS[t.crop].produce).icon} ${CROPS[t.crop].name}`);
-        const discardBtn = btn('Discard', () => confirmDiscard(i), 'small danger', { 'data-discard': i });
-        if (isRipe(t, now())) {
-          return h('div.tray.ripe', title, h('div.small.dim', t.prompt),
-            h('div.small', `You entered ${+t.enteredMin.toFixed(3)} min. Ripe and waiting.`),
-            h('div.row', btn('🌾 Harvest', () => doHarvest(i), 'primary big', { 'data-harvest': i }), discardBtn));
-        }
-        const txt = h('span'), barWrap = h('div');
-        timers.push({ t, txt, barWrap });
-        return h('div.tray', title, h('div.small.dim', t.prompt),
-          t.tutorial ? h('p.cassie.small', `CASSIE: I planted this one and did the maths for you: ${+t.enteredMin.toFixed(3)} min. Height ÷ rate, same units. Next time it's your job.`) : null,
-          h('div.small', `You entered ${+t.enteredMin.toFixed(3)} min. Ripe in `, txt, '.'), barWrap, h('div.row', discardBtn));
-      }
-      const pd = pending[i];
-      if (pd) {
-        const ab = answerBox(pd.problem, v => doPlant(i, v), { label: 'Plant', placeholder: 'minutes' });
-        return h('div.tray', h('b', `Tray ${i + 1}: planting ${CROPS[pd.crop].name}`), h('div.prompt', pd.problem.prompt), ab,
-          h('div.row', btn('Cancel', () => { delete pending[i]; draw(); }, 'small'), btn('📚 Manual', () => openManualModal(pd.problem.type), 'small')));
-      }
-      // Locked crops are hidden: the roadmap shows what's coming.
-      const crops = Object.keys(B.crops).filter(c => cropUnlocked(s, c));
-      return h('div.tray', h('b', `Tray ${i + 1}: empty`), h('div.seedrow', crops.map(c => {
-        const seeds = s.inv[CROPS[c].seed] ?? 0, prod = CROPS[c].produce;
-        return h('div.seedpick', btn(`${itemDef(prod).icon} ${CROPS[c].name} (${seeds} seeds)`, () => choose(i, c), 'small', { disabled: !seeds, title: `~${B.crops[c].growMin} min`, 'data-crop': c }),
-          isNew(s, 'crop:' + c) ? newTag() : null,
-          h('div.small.dim', `In stock: ${itemDef(prod).icon} ${s.inv[prod] ?? 0}`));
-      })), h('div.small.dim', 'Seeds: Cargo Shop. Pick a seed to see its growth rate.'));
+      const r = answer(G.state, i, m, now());
+      if (!r) return;
+      setProblem(null); flash = i;
+      if (r.band === 'withered') {
+        modal(`${icon(r.crop)} Withered`, h('div', h('p', resultText(r)), h('p.small.dim', 'More than 25% off: nothing grows and the seed is lost. Here is the working:'),
+          h('ol.steps', r.problem.steps.map(x => h('li', x)))), [{ label: 'OK' }]);
+      } else toast(`${icon(r.crop)} ${resultText(r)}${r.star ? ' · ★ progress' : ''}`, r.band === 'off' ? '' : 'good');
+      commit();
     }
     function doHarvest(i) {
       const r = harvest(G.state, i, G.rng, now());
       if (!r) return;
-      const ic = itemDef(CROPS[r.crop].produce).icon;
-      toast(r.n ? `+${r.n} ${ic}${r.band === 'perfect' ? ' ★ Perfect!' : ''}${r.hold ? ` (${r.hold} to the hold)` : ''}${r.compost ? ` (${r.compost} composted: no room)` : ''}` : 'Withered. Nothing to harvest.', r.n ? 'good' : 'bad');
-      markDirty('inv', 'side', 'stats'); save(); draw();
+      toast(`+${r.n} ${icon(r.crop)} · +${r.seeds} seed${r.seeds === 1 ? '' : 's'}${r.bank ? ' (Seed Bank)' : ''}${r.mutant ? ' · 🌟 Mutant seed!' : ''}`, 'good');
+      commit();
     }
     function confirmDiscard(i) {
       const t = G.state.hydro.trays[i]; if (!t) return;
       modal('Discard this tray?', h('p', `The ${CROPS[t.crop].name.toLowerCase()} in tray ${i + 1} is thrown out and its seed is lost.`), [
         { label: 'Keep it' },
-        { label: 'Discard', cls: 'danger', onClick: () => { discard(G.state, i); markDirty('side'); save(); draw(); } },
+        { label: 'Discard', cls: 'danger', onClick: () => { discard(G.state, i); commit(); } },
       ]);
     }
-    let timers = [], sig = '';
-    const signature = () => G.state.hydro.trays.map(t => t ? t.harvestAt + (isRipe(t, now()) ? 'r' : '') : '-').join(',') + '|' + Object.keys(pending).join(',');
+
+    // --- trays ---
+    function trayEl(t, i) {
+      const s = G.state, cls = i === flash ? '.fresh' : '';
+      if (!t) {
+        const crops = Object.keys(B.crops).filter(c => cropUnlocked(s, c));
+        return h('div.tray.empty' + cls, h('b', `Tray ${i + 1}: empty`), h('div.seedrow', crops.map(c => {
+          const seeds = s.inv[CROPS[c].seed] ?? 0;
+          return btn(`${icon(c)} ${CROPS[c].name} (${seeds})`, () => choose(i, c), 'small', { disabled: !seeds, 'data-crop': c, title: cropMastered(s, c) ? 'Auto-Timer: plants itself' : `~${B.crops[c].growMin} min` });
+        })));
+      }
+      const title = h('b', `Tray ${i + 1}: ${icon(t.crop)} ${CROPS[t.crop].name}`);
+      if (t.stage === 'ask') {
+        const p = t.problem;
+        const tag = p.params?.twoPhase ? h('span.chip.twist', 'two-phase · ×2 yield') : p.twist === 'transplant' ? h('span.chip.twist', 'seedling') : null;
+        return h('div.tray.ask' + cls, h('div.trayhead', title, tag), h('div.prompt', p.prompt),
+          answerBox(p, v => submit(i, v), { label: 'Plant', placeholder: 'minutes' }),
+          h('div.row', btn('Cancel', () => { cancelPlanting(s, i); setProblem(null); commit(); }, 'small', { title: 'The seed goes back in the packet' }),
+            btn('📚 Manual', () => openManualModal(p.type), 'small')));
+      }
+      const band = h(`span.band.b-${t.band}`, BAND_TEXT[t.band] + (t.auto ? ' · auto' : ''));
+      const res = t.tutorial ? h('p.cassie.small', `CASSIE: I planted this one and did the maths for you: ${mins(t.enteredMin)}. Height ÷ rate, same units. Next time it's your job.`)
+        : h('div.small', resultText({ ...t, band: t.band }));
+      const tools = h('div.row', t.problem ? btn('Worked solution', () => workedModal(t.problem), 'small') : null, btn('Discard', () => confirmDiscard(i), 'small danger', { 'data-discard': i }));
+      if (isRipe(t, now())) {
+        return h('div.tray.ripe' + cls, h('div.trayhead', title, band), res, h('div.ripe-msg', '🌾 Ripe and waiting'),
+          h('div.row', btn('🌾 Harvest', () => doHarvest(i), 'primary big', { 'data-harvest': i })), tools);
+      }
+      const txt = h('span'), barWrap = h('div');
+      timers.push({ t, txt, barWrap });
+      return h('div.tray.growing' + cls, h('div.trayhead', title, band), res, h('div.small', 'Ripe in ', txt), barWrap, tools);
+    }
+    function traysPanel() {
+      const s = G.state, H = hydroState(s), trays = ensureTrays(s);
+      const ripe = trays.filter(t => isRipe(t, now())).length;
+      const all = H.replant
+        ? btn(`🌾 Harvest All + Replant${ripe ? ` (${ripe})` : ''}`, () => {
+          const o = harvestAll(s, G.rng, now());
+          const n = o.harvested.reduce((a, r) => a + r.n, 0);
+          toast(`Harvested ${o.harvested.length} tray${o.harvested.length === 1 ? '' : 's'} (+${n} produce). ${o.asked ? `${o.asked} new packet${o.asked === 1 ? '' : 's'} to answer.` : ''}${o.replanted ? ` ${o.replanted} auto-planted.` : ''}`, 'good');
+          const ask = s.hydro.trays.find(t => t?.stage === 'ask'); if (ask) setProblem(ask.problem);
+          commit();
+        }, 'good small', { disabled: !ripe, 'data-harvestall': 1 })
+        : btn(`Harvest All + Replant · ${fmtMoney(B.hydro.replantPrice)}`, () => { if (buyReplant(s)) { toast('Harvest All + Replant installed.', 'good'); commit(); } },
+          'small', { disabled: s.money < B.hydro.replantPrice, title: 'A one-off: harvests every ripe tray and replants the same crop with new numbers', 'data-buyreplant': 1 });
+      return h('div.panel', h('h3', `Trays · ${trays.length}`, h('span.note', all)),
+        h('p.small.dim', 'Yield by how far off your minutes are: ≤2% Perfect ×1.5 · ≤10% Good ×1 · ≤25% Off ×0.6 · worse: withered (nothing). The crop always grows for the true time.'),
+        h('div.grid2.trays', trays.map(trayEl)));
+    }
+    function packetsPanel() {
+      const s = G.state, trays = ensureTrays(s);
+      const crops = Object.keys(B.crops).filter(c => cropUnlocked(s, c));
+      const free = trays.findIndex(t => !t);
+      return h('div.panel', h('h3', 'Seed packets', h('span.note', free >= 0 ? `click a packet to plant it in tray ${free + 1}` : 'all trays are busy')),
+        h('div.seedpackets', crops.map(c => {
+          const seeds = s.inv[CROPS[c].seed] ?? 0, prod = CROPS[c].produce, can = seeds > 0 && free >= 0, fill = cropFill(s, c), m = B.crops[c].mass ?? 0;
+          return h('div.packet' + (seeds ? '' : '.empty'), { 'data-packet': c, title: can ? `Plant in tray ${free + 1}` : seeds ? 'No empty tray' : 'No seeds: Cargo sells them; harvests give seeds back.',
+            on: { click: () => { if (can) choose(free, c); } } },
+            h('div', `${itemDef(prod).icon} `, gradeName(strainGrade(s, c), CROPS[c].name), isNew(s, 'crop:' + c) ? newTag() : null),
+            h('div.n', `${seeds} seed${seeds === 1 ? '' : 's'}`),
+            h('div.small', `in stock: ${s.inv[prod] ?? 0} · ~${B.crops[c].growMin} min · yield ${B.crops[c].yield}`),
+            m ? h('div.small.stars', `${stars(fill)} +${fmtNum(m * fill, 2)} / ${m} kg`) : null,
+            cropMastered(s, c) ? h('div.small.good', 'Auto-Timer') : null);
+        })));
+    }
+
+    // --- Greenhouse fixtures and the renovation ---
+    function effectText(id, g) {
+      const e = ghEffect(G.state, id, g);
+      return id === 'lamps' ? `grows ×${fmtNum(1 + e, 3)} faster` : id === 'soil' ? `produce +${pct(e)}` : `${pct(e)} seed refund`;
+    }
+    function fixtureEl(id) {
+      const s = G.state, F = GH_FIXTURES[id], g = ghGrade(s, id), t = ghTier(s), maxed = ghMaxed(s, id);
+      const buy = btn(maxed ? `🔒 max for the ${GH_TIER_NAMES[t.id]}` : fmtMoney(ghCost(s, id)), () => { if (buyGh(s, id)) { toast(`${F.name}: grade ${g + 1}.`, 'good'); commit(); } },
+        maxed ? 'small' : 'primary', { disabled: maxed || !canBuyGh(s, id), 'data-gh': id });
+      return h('div.fx' + (maxed ? '.capped' : ''), { title: `${F.name}: ${F.does}.` },
+        h('div.obj' + (id === 'lamps' && g > 0 ? '.sun' : ''), F.icon), gradeName(g, F.name, 'div.nm'), gradeBadge(g, F.does),
+        h('div.look', F.looks[g]),
+        h('div.eff', h('b', effectText(id, g)), maxed ? h('div', `max for the ${GH_TIER_NAMES[t.id]}`) : h('div', `→ ${effectText(id, g + 1)}`)),
+        maxed ? null : h('div.nextlook', `next: ${F.looks[g + 1]}`), buy);
+    }
+    function greenhousePanel() {
+      const s = G.state, t = ghTier(s), nt = nextGhTier(s);
+      const done = GH_FIXTURE_IDS.filter(f => ghMaxed(s, f)).length;
+      const reno = nt ? h('div.reno', h('span.big', '🏗️'),
+        h('div', h('b.renotitle', `Build: ${GH_TIER_NAMES[nt.id]}`), h('div.pips', GH_FIXTURE_IDS.map((f, i) => h('i' + (i < done ? '.on' : '')))),
+          h('div.small.dim', 'all 3 fixtures at ', gradeBadge(t.maxGrade), ` · then ${nt.trays} trays, grades up to `, gradeBadge(nt.maxGrade), ' open, and a new look')),
+        btn(nt.later ? 'a later chapter' : fmtMoney(nt.cost), () => { if (ghRenovate(s)) { toast(`Built: the ${GH_TIER_NAMES[nt.id]}!`, 'good'); celebrate(); commit(); } },
+          ghRenovationReady(s) ? 'good' : 'small', { disabled: !canGhRenovate(s), 'data-ghrenovate': 1, title: nt.later ? 'Not in the Chapter 1 demo' : '' })) : null;
+      return h('div.panel', h('h3', GH_TIER_NAMES[t.id], h('span.note', 'Greenhouse fixtures')), h('div.counter.gh', GH_FIXTURE_IDS.map(fixtureEl)), reno);
+    }
+    function celebrate() {
+      if (reduced()) return;
+      root.classList.remove('renovated'); void root.offsetWidth; root.classList.add('renovated');
+    }
+
+    // --- Strains ---
+    function strainsPanel() {
+      const s = G.state, crops = strainCrops(s);
+      return h('div.panel', h('h3', 'Strains', h('span.note', 'breed a crop with its own produce')),
+        h('p.small.dim', 'Drinks and snacks made with a bred crop pay more, up to +100% at ω. Produce has three uses now: serve it, ship it, or breed it.'),
+        h('table.t.strains', crops.map(c => {
+          const g = strainGrade(s, c), cost = strainCost(s, c), prod = CROPS[c].produce, have = s.inv[prod] ?? 0;
+          return h('tr', h('td', `${icon(c)} `, gradeName(g, CROPS[c].name), ' ', gradeBadge(g, 'Strain')),
+            h('td', h('b.good', `+${pct(strainEffect(s, c))}`), h('span.small.dim', ` → +${pct(strainEffect(s, c, g + 1))}`)),
+            h('td.small', `${cost} ${icon(c)} (have ${have})`),
+            h('td', btn('Breed', () => { if (breed(s, c)) { toast(`${CROPS[c].name} strain: grade ${g + 1}.`, 'good'); commit(); } }, 'small primary', { disabled: !canBreed(s, c), 'data-breed': c })));
+        })));
+    }
+
+    const signature = () => ensureTrays(G.state).map(t => !t ? '-' : t.stage === 'ask' ? 'a' : t.harvestAt + (isRipe(t, now()) ? 'r' : '')).join(',');
     function updateTimers() {
       for (const { t, txt, barWrap } of timers) {
         const left = t.harvestAt - now();
@@ -107,37 +196,27 @@ export const hydroView = {
       }
     }
     function draw() {
-      const s = G.state;
       timers = [];
-      const trays = ensureTrays(s);
-      const lastHarv = s.hydro.lastResult;
-      const crops = Object.keys(B.crops).filter(c => cropUnlocked(s, c));
-      const free = trays.findIndex((t, i) => !t && !pending[i]);
-      const packets = h('div.panel', h('h3', '🌱 Seed packets'), h('div.seedpackets', crops.map(c => {
-        const seeds = s.inv[CROPS[c].seed] ?? 0, prod = CROPS[c].produce, can = seeds > 0 && free >= 0;
-        return h('div.packet' + (seeds ? '' : '.empty'), { 'data-packet': c, title: can ? `Plant in tray ${free + 1}` : seeds ? 'No empty tray' : 'No seeds: Cargo sells wheat and lime seeds; harvests give seeds back.',
-          on: { click: () => { if (can) choose(free, c); } } },
-          h('div', `${itemDef(prod).icon} ${CROPS[c].name}`, isNew(s, 'crop:' + c) ? newTag() : null), h('div.n', `${seeds} seed${seeds === 1 ? '' : 's'}`),
-          h('div.small', `in stock: ${s.inv[prod] ?? 0}`));
-      })), h('p.small.dim', free >= 0 ? `Click a packet to plant it in tray ${free + 1}, or pick a seed on any empty tray.` : 'All trays are busy.'));
-      mount(body, roadmapStrip('hydro'), packets,
-        h('div.panel', h('p.small.dim', bandText(s) + ` ${trays.length} trays.`),
-          lastHarv ? h('div.result', lastHarv) : null,
-          h('div.grid2', trays.map(trayEl))));
-      sig = signature(); updateTimers();
+      const ask = document.activeElement?.closest?.('.tray.ask');
+      mount(body, roadmapStrip('hydro'), traysPanel(), packetsPanel(), greenhousePanel(), strainsPanel());
+      flash = -1; sig = signature(); updateTimers();
+      if (ask) body.querySelector('.tray.ask input')?.focus();
     }
-    const off = on(e => { if (e.kind === 'harvest') { G.state.hydro.lastResult = e.text; draw(); } });
     draw();
     return {
       tick() { if (signature() !== sig) draw(); else updateTimers(); },
-      refresh() { if (!Object.keys(pending).length) draw(); },
-      destroy() { off(); },
+      refresh() { if (!body.querySelector('.tray.ask input:focus')) draw(); },
+      destroy() {},
       autoplay() {
         const s = G.state; const trays = ensureTrays(s);
-        const i = trays.findIndex(t => !t); if (i < 0) return false;
-        const crop = Object.keys(B.crops).find(c => cropUnlocked(s, c) && (s.inv[CROPS[c].seed] ?? 0) > 0);
-        if (!crop) return false;
-        choose(i, crop); doPlant(i, String(pending[i].problem.answer));
+        let i = trays.findIndex(t => t?.stage === 'ask');
+        if (i < 0) {
+          i = trays.findIndex(t => !t); if (i < 0) return false;
+          const crop = Object.keys(B.crops).find(c => cropUnlocked(s, c) && (s.inv[CROPS[c].seed] ?? 0) > 0);
+          if (!crop) return false;
+          choose(i, crop);
+        }
+        if (s.hydro.trays[i]?.stage === 'ask') submit(i, String(s.hydro.trays[i].problem.answer));
         if (!s.hydro.trays[i]) return false;
         s.hydro.trays[i].harvestAt = now(); draw();   // smoke test: ripen at once, then click Harvest
         const hb = document.querySelector(`[data-harvest="${i}"]`); hb?.click();

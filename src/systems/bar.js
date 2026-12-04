@@ -26,8 +26,9 @@ export function barState(state) {
 
 // --- grades, fixtures and tiers -----------------------------------------------------
 // Benefit curve: 0 at no grade, 1 at ω (SPEC §9.3).
-export function gradeCurve(n) { return n <= 0 ? 0 : Math.log(1 + n) / Math.log(1 + B.grades.max); }
-export function gradeCost(base, n) { return Math.round(base * Math.pow(B.grades.growth, n)); }
+import { gradeCurve, gradeCost } from './grades.js';
+import { produceStrainBonus } from './hydro.js';
+export { gradeCurve, gradeCost };
 export function tierDef(state) { return B.barTiers[barState(state).tier]; }
 export function seatCount(state) { return tierDef(state).seats; }
 export function fixtureGrade(state, id) { return barState(state).fixtures[id] ?? 0; }
@@ -58,8 +59,14 @@ export function tipMult(state) { return 1 + fixtureEffect(state, 'tipjar') + gea
 // Signature milestones: each threshold of good serves raises the recipe's price.
 export function signatureLevel(state, rid) { const n = barState(state).good[rid] ?? 0; return B.bar.signatureAt.filter(x => n >= x).length; }
 export function nextSignature(state, rid) { const n = barState(state).good[rid] ?? 0; return B.bar.signatureAt.find(x => n < x) ?? null; }
+// Menu price: signature milestones × (1 + Σ Strain bonuses of the produce in it).
+export function strainMult(state, kind, id) {
+  const ings = (kind === 'drink' ? B.recipes[id] : B.snacks[id]).ingredients ?? [];
+  return 1 + ings.reduce((a, ing) => a + produceStrainBonus(state, ing), 0);
+}
 export function priceOf(state, kind, id) {
-  return kind === 'drink' ? B.recipes[id].price * Math.pow(B.bar.signatureMult, signatureLevel(state, id)) : B.snacks[id].price;
+  const base = kind === 'drink' ? B.recipes[id].price * Math.pow(B.bar.signatureMult, signatureLevel(state, id)) : B.snacks[id].price;
+  return base * strainMult(state, kind, id);
 }
 export function mastered(state, rid) { return (barState(state).recipePoints[rid] ?? 0) >= B.bar.recipePoints - 1e-9; }
 

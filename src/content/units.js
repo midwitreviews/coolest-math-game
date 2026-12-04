@@ -27,6 +27,7 @@ export const UNITS = {
   s: { name: 'second', kind: 'time', what: 'The SI unit of time. A ² after it (s²) comes from dividing by time twice, as in acceleration.' },
   min: { name: 'minute', kind: 'time', what: '60 s.' },
   h: { name: 'hour', kind: 'time', what: '60 min = 3600 s.' },
+  day: { name: 'day', kind: 'time', what: '24 h = 1440 min.' },
   // derived
   'g/mL': { name: 'grams per millilitre', kind: 'density', what: 'Density: how many grams each millilitre weighs. Water is 1 g/mL.' },
   'g/cm³': { name: 'grams per cubic centimetre', kind: 'density', what: 'Density. Since 1 cm³ = 1 mL, 1 g/cm³ = 1 g/mL.' },

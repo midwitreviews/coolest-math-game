@@ -17,7 +17,7 @@ export const BOSSES = [
     topic: 'Rates, areas and volumes in mixed units',
     blurb: 'The hydroponics lab is out of control. Time the vines, convert the growth rates, and size the replacement beds before the vents clog.',
     taunt: '*rustling intensifies*',
-    reward: { unlock: ['greenhouse', 'hydroTier2'] }, unlockText: 'Greenhouse wing: +2 trays, sugarcane (Hydroponics Lv 6) and Sugar Rush (Bar Lv 6)' },
+    reward: { unlock: ['greenhouse', 'nutrientLab'] }, unlockText: 'Greenhouse crops: sugarcane (Hydroponics Lv 6), Sugar Rush (Bar Lv 6) and Irish Coffee (Bar Lv 8)' },
   { id: 'auditor', ch: 1, section: '1.4', name: 'The Pedantic Auditor', icon: '🧐', manual: 'dimensional',
     topic: 'Dimensional analysis',
     blurb: 'An auditor insists every formula in the station handbook is dimensionally consistent. Every. Single. One.',

@@ -7,7 +7,7 @@ import { tick } from '../src/systems/tick.js';
 import { computeStats } from '../src/systems/stats.js';
 import { jobLevel } from '../src/systems/jobs.js';
 import { barState, seatCount, canAccept, accept, serve, dismiss, needs, buyShortfall, shortfall, canMuscleMemory, muscleMemory, FIXTURE_IDS, fixtureCost, canBuyFixture, buyFixture, canRenovate, renovate } from '../src/systems/bar.js';
-import { ensureTrays, cropUnlocked, plant, harvest, isRipe, growTimeProblem } from '../src/systems/hydro.js';
+import { ensureTrays, cropUnlocked, plant, harvest, isRipe, growTimeProblem, cropProblem, cropMastered, startPlanting, GH_FIXTURE_IDS, ghCost, canBuyGh, buyGh, canGhRenovate, ghRenovate, canBreed, breed, strainCrops } from '../src/systems/hydro.js';
 import { shipState, canShip, ship } from '../src/systems/shipping.js';
 import { currentBoss, ensureBoss, bossWaiting, bossMaxHP, bossMinHits, hitsToKill, damageFor } from '../src/systems/boss.js';
 import { grantReward } from '../src/systems/boss.js';
@@ -50,6 +50,14 @@ function shopping() {
     if (!f || s.money < fixtureCost(s, f) + 15 || (barState(s).tier === 0 && FIXTURE_IDS.every(x => barState(s).fixtures[x] >= 6))) break;
     buyFixture(s, f); purchases.push([t / 60e3, f]);
   }
+  // Greenhouse: the cheapest fixture after the Bar's, renovate to the Wing when ready; breed any surplus above 2× stock
+  if (canGhRenovate(s)) { ghRenovate(s); purchases.push([t / 60e3, 'GREENHOUSE WING']); }
+  for (;;) {
+    const f = GH_FIXTURE_IDS.filter(x => canBuyGh(s, x)).sort((a, c) => ghCost(s, a) - ghCost(s, c))[0];
+    if (!f || s.money < ghCost(s, f) + 25) break;
+    buyGh(s, f); purchases.push([t / 60e3, f]);
+  }
+  for (const c of strainCrops(s)) if (canBreed(s, c) && (s.inv[CROPS[c].produce] ?? 0) > 3 * STOCK) { breed(s, c); purchases.push([t / 60e3, 'breed ' + c]); }
   // best Mass gear from shipments
   for (const id of Object.keys(s.inv)) { const d = itemDef(id); if (d.type === 'gear' && d.massPct && s.inv[id] > 0) { const cur = s.equip[d.slot]; if (!cur || cur === 'grey_jumpsuit' || (itemDef(cur).massPct ?? 0) < d.massPct) equip(s, id); } }
 }
@@ -85,8 +93,8 @@ function doHydro(any = false) {
   for (const c of crops.filter(c => any || deficit(c) > 0)) {
     if (!(s.inv[CROPS[c].seed] > 0)) buy(CROPS[c].seed, 2);
     if (!(s.inv[CROPS[c].seed] > 0)) continue;
-    const T = B.crops[c].growMin * rng.float(1 - B.hydro.growJitter, 1 + B.hydro.growJitter);
-    const p = generate('unit-rate', rng, 1, { targetMin: T, crop: c });
+    if (cropMastered(s, c)) { startPlanting(s, i, c, rng, t); step(3); return true; } // Auto-Timer
+    const p = cropProblem(s, c, rng);
     const m = p.answer * (1 + P.sigmaHydro * gauss());
     step(P.plantSec);
     if (!growTimeProblem(c, m, p.answer) && plant(s, i, c, p, m, P.plantSec, t)) return true;

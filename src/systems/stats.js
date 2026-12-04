@@ -5,6 +5,7 @@
 import { B } from '../balance.js';
 import { jobLevel } from './jobs.js';
 import { itemDef } from '../content/items.js';
+import { cropMass } from './hydro.js';
 
 // Gear tolerance bonus for chapter 1 drills (Lab Coat and the like).
 export function ch1TolMult(state) { return 1 + gearBonus(state, 'ch1Tol'); }
@@ -35,8 +36,8 @@ export function computeStats(state, now = Date.now(), equipOverride = null) {
     const p = gearMassPct(state, id);
     if (p) { gearPct += p; gearParts.push([id, p]); }
   }
-  const food = state.permMass?.food ?? 0;
-  const mass = (B.stats.baseMass + food) * (1 + gearPct);
+  const food = state.permMass?.food ?? 0, crops = cropMass(state);
+  const mass = (B.stats.baseMass + food + crops) * (1 + gearPct);
   const recipeParts = [];
   let recipeAccel = 0;
   for (const rid of Object.keys(B.recipes)) {
@@ -46,9 +47,9 @@ export function computeStats(state, now = Date.now(), equipOverride = null) {
   const levelAccel = B.stats.levelAccel * Object.keys(B.jobs.xpTables).reduce((a, j) => a + jobLevel(state, j) - 1, 0);
   const roll = onRollAccel(state, now);
   const accel = B.stats.baseAccel + recipeAccel + levelAccel + roll;
-  return { mass, accel, force: mass * accel, food, gearPct, gearParts, recipeAccel, recipeParts, levelAccel, roll,
+  return { mass, accel, force: mass * accel, food, crops, gearPct, gearParts, recipeAccel, recipeParts, levelAccel, roll,
     // legacy fields read by shelved views
-    mult: 1, gearMass: mass - (B.stats.baseMass + food), gearAccel: 0, ranks: 0 };
+    mult: 1, gearMass: mass - (B.stats.baseMass + food + crops), gearAccel: 0, ranks: 0 };
 }
 // ΔForce if `itemId` were equipped (in its natural slot, or `slot`).
 export function deltaForce(state, itemId, slot, now = Date.now()) {

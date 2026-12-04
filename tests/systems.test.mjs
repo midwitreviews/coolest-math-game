@@ -9,6 +9,7 @@ import { damageFor, hitsToKill, attemptBoss, currentBoss, ensureBoss, bossProble
 import { correctInput } from '../src/systems/bossgrade.js';
 import { roll } from '../src/systems/loot.js';
 import { xpForLevel, levelFromXp } from '../src/systems/jobs.js';
+const level = (s, job, L) => { s.jobs[job].xp = xpForLevel(L, job); };
 import { parseNumber, countSigFigs, gradeMinigame, angleDiff } from '../src/systems/grading.js';
 import { catchUp, tick } from '../src/systems/tick.js';
 import { plant, harvest, discard, growTimeProblem, readyCount, isRipe } from '../src/systems/hydro.js';
@@ -216,38 +217,121 @@ test('every boss in order falls to correct answers at base Force in ceil(HP / Fo
   assert.equal(currentBoss(s), null);
   for (const f of ['snacks', 'greenhouse', 'shipping', 'cargoTier2', 'customsOffice', 'precision', 'chapterEnd']) assert.ok(s.unlocks[f], f);
 });
-test('hydroponics: grow-time limit, harvest by click, withered gives nothing, discard', () => {
+test('hydroponics: graded at planting, grows for the true time, harvest by click, withered empties at once, discard', () => {
   const s = defaultState(0); const rng = new RNG(3);
   s.inv.seed_lime = 10; s.inv.lime = 0;
-  const p = { answer: 3, type: 'unit-rate' };
+  const p = { answer: 3, type: 'unit-rate', params: {} };
   // limit: > maxGrowFactor × true time (or ≤ 0) is rejected and keeps the seed
   assert.ok(growTimeProblem('lime', 3 * B.hydro.maxGrowFactor + 0.01, 3));
   assert.ok(growTimeProblem('lime', 0, 3)); assert.ok(growTimeProblem('lime', -1, 3));
   assert.equal(growTimeProblem('lime', 3 * B.hydro.maxGrowFactor, 3), '');
   assert.equal(plant(s, 0, 'lime', p, 100, 5, 0), false);
   assert.equal(s.inv.seed_lime, 10);
-  // no auto-harvest: ticking past ripe leaves the tray waiting
-  assert.ok(plant(s, 0, 'lime', p, 3, 5, 0));
-  assert.equal(harvest(s, 0, rng, 60 * 1000), null, 'not ripe yet');
+  // an answer 9% off is Good: it grows for the TRUE 3 min and waits, ripe
+  assert.ok(plant(s, 0, 'lime', p, 3 * 1.09, 5, 0));
+  assert.equal(s.hydro.trays[0].band, 'good'); assert.equal(s.hydro.trays[0].harvestAt, 3 * B.time.MIN);
+  assert.equal(harvest(s, 0, rng, 2 * B.time.MIN), null, 'not ripe yet');
   tick(s, rng, 10 * B.time.MIN);
   assert.ok(s.hydro.trays[0], 'still on the tray');
   const r = harvest(s, 0, rng, 10 * B.time.MIN);
-  assert.equal(r.band, 'perfect'); assert.ok(r.n >= 1 && s.inv.lime === r.n);
+  assert.equal(r.band, 'good'); assert.equal(r.n, B.crops.lime.yield); assert.equal(s.inv.lime, r.n);
   assert.equal(s.hydro.trays[0], null);
-  // withered (>25% off): no produce, no seeds, no XP
-  const seeds0 = s.inv.seed_lime, xp0 = s.jobs.hydro?.xp ?? 0, lime0 = s.inv.lime;
-  assert.ok(plant(s, 0, 'lime', p, 3 * 1.3, 5, 0));
-  const w = harvest(s, 0, rng, B.time.HOUR);
-  assert.equal(w.band, 'withered'); assert.equal(w.n, 0); assert.equal(w.seeds, 0);
-  assert.equal(s.inv.lime, lime0); assert.equal(s.inv.seed_lime, seeds0 - 1); assert.equal(s.jobs.hydro?.xp ?? 0, xp0);
-  // yield bands: ≤25% gives exactly 1 seed
+  // withered (>25% off): the tray empties at once, the seed is lost, no XP
+  const seeds0 = s.inv.seed_lime, xp0 = s.jobs.hydro?.xp ?? 0;
+  assert.equal(plant(s, 0, 'lime', p, 3 * 1.3, 5, 0), true);
+  assert.equal(s.hydro.trays[0], null); assert.equal(s.inv.seed_lime, seeds0 - 1); assert.equal(s.jobs.hydro?.xp ?? 0, xp0);
+  // bands: off (≤25%) ×0.6 and exactly 1 seed; perfect ×1.5
   assert.ok(plant(s, 1, 'lime', p, 3 * 1.2, 5, 0));
-  assert.equal(harvest(s, 1, rng, B.time.HOUR).seeds, 1);
-  // discard empties growing and ripe trays; the seed is lost
+  let h = harvest(s, 1, rng, B.time.HOUR); assert.equal(h.seeds, 1); assert.equal(h.n, Math.round(B.crops.lime.yield * 0.6));
+  assert.ok(plant(s, 1, 'lime', p, 3, 5, 0)); h = harvest(s, 1, rng, B.time.HOUR); assert.equal(h.n, Math.round(B.crops.lime.yield * 1.5));
+  // discard empties a growing tray; the seed is lost
   const sd = s.inv.seed_lime;
   assert.ok(plant(s, 0, 'lime', p, 3, 5, 0));
   assert.ok(discard(s, 0)); assert.equal(s.hydro.trays[0], null); assert.equal(s.inv.seed_lime, sd - 1);
   assert.equal(discard(s, 0), false);
+});
+test('hydroponics: packets, cancel refunds, crop stars → Mass and the Auto-Timer, two-phase ×2, mutations', async () => {
+  const H = await import('../src/systems/hydro.js');
+  const { computeStats } = await import('../src/systems/stats.js');
+  const s = defaultState(0); const rng = new RNG(9);
+  s.inv.seed_wheat = 30;
+  assert.ok(H.startPlanting(s, 0, 'wheat', rng, 0).asked); assert.equal(s.inv.seed_wheat, 29);
+  assert.ok(H.cancelPlanting(s, 0)); assert.equal(s.inv.seed_wheat, 30); assert.equal(s.hydro.trays[0], null);
+  // good or perfect timers fill the star bar; ★5 gives Mass and then plants itself, perfectly, without XP
+  const m0 = computeStats(s, 0).mass;
+  for (let i = 0; i < B.hydro.cropPoints; i++) {
+    H.startPlanting(s, 0, 'wheat', rng, 0); const t = s.hydro.trays[0];
+    const r = H.answer(s, 0, t.problem.answer, 0); assert.equal(r.band, 'perfect'); assert.equal(r.star, true);
+    H.discard(s, 0);
+  }
+  assert.ok(H.cropMastered(s, 'wheat'));
+  assert.ok(Math.abs(computeStats(s, 0).mass - m0 - B.crops.wheat.mass) < 1e-9, 'a ★5 crop adds its Mass');
+  const xp = s.jobs.hydro.xp;
+  const auto = H.startPlanting(s, 0, 'wheat', rng, 0);
+  assert.equal(auto.auto, true); assert.equal(auto.band, 'perfect'); assert.equal(s.hydro.trays[0].stage, 'grow'); assert.equal(s.jobs.hydro.xp, xp);
+  H.discard(s, 0);
+  // two-phase: ×2 yield; a perfect one at Lv 9 can drop a Mutant Starfruit seed
+  level(s, 'hydro', B.hydro.mutationLevel); s.inv.seed_lime = 50;
+  let mutants = 0;
+  for (let i = 0; i < 60; i++) {
+    const p = H.cropProblem(s, 'lime', rng, { mode: 'twoPhase' });
+    assert.ok(p.params.twoPhase);
+    assert.ok(H.plant(s, 1, 'lime', p, p.answer, 5, 0));
+    const r = H.harvest(s, 1, rng, B.time.DAY ?? 1e12);
+    assert.equal(r.n, Math.round(B.crops.lime.yield * 1.5 * B.hydro.twoPhaseYield)); if (r.mutant) mutants++;
+  }
+  assert.ok(mutants > 0 && s.inv.seed_mutant_starfruit === mutants, 'mutations happen');
+  assert.ok(H.cropUnlocked(s, 'mutant_starfruit'), 'a held mutant seed is plantable');
+});
+test('hydroponics: Greenhouse fixtures, the Wing renovation, Harvest All + Replant asks new numbers', async () => {
+  const H = await import('../src/systems/hydro.js');
+  const s = defaultState(0); const rng = new RNG(12);
+  assert.equal(H.trayCount(s), B.ghTiers[0].trays);
+  // Grow Lamps shorten the real grow time; Soil multiplies produce; costs follow the grade curve
+  s.money = 1e6;
+  for (const f of H.GH_FIXTURE_IDS) for (let g = 0; g < B.ghTiers[0].maxGrade; g++) {
+    const cost = Math.round(B.ghFixtures[f].base * Math.pow(B.grades.growth, g + 1));
+    const m = s.money; assert.ok(H.buyGh(s, f)); assert.equal(m - s.money, cost);
+  }
+  assert.equal(H.canBuyGh(s, 'lamps'), false, 'capped at the tier');
+  const curve = Math.log(1 + 6) / Math.log(25);
+  assert.ok(Math.abs(H.lampSpeed(s) - (1 + B.ghFixtures.lamps.A * curve)) < 1e-12);
+  const T = []; for (let i = 0; i < 200; i++) T.push(H.cropProblem(s, 'berries', rng, { mode: 'plain' }).answer);
+  const mean = T.reduce((a, x) => a + x, 0) / T.length;
+  assert.ok(Math.abs(mean - B.crops.berries.growMin / H.lampSpeed(s)) / mean < 0.05, `lamps: ${mean}`);
+  s.inv.seed_wheat = 20; level(s, 'hydro', 1);
+  const p = { answer: 2, type: 'unit-rate', params: {} };
+  assert.ok(H.plant(s, 0, 'wheat', p, 2, 5, 0));
+  const r = H.harvest(s, 0, rng, B.time.HOUR);
+  assert.equal(r.n, Math.round(B.crops.wheat.yield * 1.5 * (1 + B.ghFixtures.soil.A * curve)));
+  // renovate to the Wing: 5 trays, grades up to μ
+  assert.ok(H.ghRenovationReady(s)); assert.ok(H.ghRenovate(s));
+  assert.equal(H.trayCount(s), B.ghTiers[1].trays); assert.equal(s.hydro.trays.length, B.ghTiers[1].trays);
+  assert.ok(H.canBuyGh(s, 'lamps'));
+  // Harvest All + Replant: ripe trays harvest and replant the same crop with NEW numbers, asking again
+  assert.equal(H.harvestAll(s, rng, 0).harvested.length, 0, 'not bought yet');
+  s.money = 100; assert.ok(H.buyReplant(s)); assert.equal(s.money, 100 - B.hydro.replantPrice); assert.equal(H.buyReplant(s), false);
+  const p0 = { answer: 2, type: 'unit-rate', params: {}, prompt: 'old' };
+  assert.ok(H.plant(s, 0, 'wheat', p0, 2, 5, 0)); assert.ok(H.plant(s, 1, 'wheat', p0, 2, 5, 0));
+  const out = H.harvestAll(s, rng, B.time.HOUR);
+  assert.equal(out.harvested.length, 2); assert.equal(out.asked, 2);
+  for (const i of [0, 1]) { assert.equal(s.hydro.trays[i].stage, 'ask'); assert.notEqual(s.hydro.trays[i].problem.prompt, 'old'); }
+});
+test('hydroponics: Strains burn produce on the grade curve and raise drinks made with that crop', async () => {
+  const H = await import('../src/systems/hydro.js');
+  const { priceOf } = await import('../src/systems/bar.js');
+  const s = defaultState(0);
+  s.inv.wheat = 0;
+  const base = B.hydro.strainBase * B.crops.wheat.yield;
+  assert.equal(H.strainCost(s, 'wheat'), Math.round(base * B.grades.growth));
+  assert.equal(H.breed(s, 'wheat'), false, 'not enough wheat');
+  s.inv.wheat = 1000;
+  const p0 = priceOf(s, 'drink', 'wheat_beer');
+  for (let g = 1; g <= 5; g++) { const c = H.strainCost(s, 'wheat'); assert.equal(c, Math.round(base * Math.pow(B.grades.growth, g))); const w = s.inv.wheat; assert.ok(H.breed(s, 'wheat')); assert.equal(w - s.inv.wheat, c); }
+  const bonus = B.hydro.strainA * Math.log(6) / Math.log(25);
+  assert.ok(Math.abs(priceOf(s, 'drink', 'wheat_beer') - p0 * (1 + bonus)) < 1e-9, 'wheat beer pays more');
+  assert.equal(priceOf(s, 'drink', 'margarita'), B.recipes.margarita.price, 'a lime drink does not');
+  assert.ok(Math.abs(H.produceStrainBonus(s, 'mutant_starfruit') - H.strainEffect(s, 'starfruit')) < 1e-12);
 });
 
 test('new game: $20, 5 wheat, 3 wheat seeds, a tutorial wheat tray with a correct pre-filled answer', async () => {
@@ -259,7 +343,7 @@ test('new game: $20, 5 wheat, 3 wheat seeds, a tutorial wheat tray with a correc
     const t = s.hydro.trays[0];
     assert.equal(t.crop, 'wheat'); assert.ok(t.tutorial);
     assert.ok(Math.abs(t.trueMin - B.start.firstGrowMin) / B.start.firstGrowMin < 0.05, `grow ${t.trueMin}`);
-    assert.equal(t.enteredMin, t.trueMin);
+    assert.equal(t.enteredMin, t.trueMin); assert.equal(s.jobs.hydro?.xp ?? 0, 0, "CASSIE's answer gives no XP");
     const r = harvest(s, 0, new RNG(seed), t.harvestAt);
     assert.equal(r.band, 'perfect'); assert.ok(r.n >= 1);
   }
