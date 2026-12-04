@@ -1,4 +1,4 @@
-// Bar logic (SPEC §4): seats that are always full, customer types, mise en place, the twists (Rounds,
+// Bar logic (SPEC §4): seats that are always full, customer types, the shooter layer order, the twists (Rounds,
 // layered shooters, Earth tourists, shaken drinks), serving, the streak, recipe stars and Muscle Memory,
 // Signature milestones, fixtures with grades α → ω, and renovations. Pure functions of (state, rng, now).
 import { B } from '../balance.js';
@@ -18,7 +18,7 @@ export const FIXTURE_IDS = Object.keys(B.fixtures);
 export function barState(state) {
   const b = state.bar ?? (state.bar = {});
   b.seats ??= []; b.recipePoints ??= {}; b.served ??= {}; b.good ??= {};
-  b.streak ??= 1; b.order ??= null; b.tier ??= 0; b.speedRail ??= false;
+  b.streak ??= 1; b.order ??= null; b.tier ??= 0;
   b.fixtures ??= {}; for (const f of FIXTURE_IDS) b.fixtures[f] ??= 0;
   b.rollAt ??= null; b.rollStreak ??= 1;
   return b;
@@ -50,11 +50,6 @@ export function renovate(state, rng) {
   barState(state).tier++;
   tickBar(state, rng);
   return true;
-}
-export function canBuySpeedRail(state) { return !barState(state).speedRail && state.money >= B.bar.speedRailPrice; }
-export function buySpeedRail(state) {
-  if (!canBuySpeedRail(state)) return false;
-  state.money -= B.bar.speedRailPrice; barState(state).speedRail = true; return true;
 }
 export function streakCap(state) { return B.bar.streakCapBase + fixtureEffect(state, 'chalkboard'); }
 export function payMult(state) { return tierDef(state).payMult * (1 + fixtureEffect(state, 'glassware')); }
@@ -199,7 +194,7 @@ export function accept(state, idx, rng, now) {
     const { lines, vessel } = orderLines(state, c, rng);
     const shooter = !!B.recipes[c.id].shooter;
     b.order = { ...c, lines, vessel, cur: 0, startedAt: now, saved, shooter,
-      stage: shooter || !b.speedRail ? 'mise' : 'pour', dropped: [], shelf: miseShelf(lines, rng) };
+      stage: shooter ? 'mise' : 'pour', dropped: [], shelf: shooter ? miseShelf(lines, rng) : [] }; // ingredients go in by themselves; a shooter's layer order is yours
   }
   return b.order;
 }
@@ -262,8 +257,8 @@ export function lineText(l) {
   return l.p.type === 'density' ? `${q.mass} g ${l.name} (ρ = ${q.rho} ${q.rhoUnit})` : `${q.value} ${q.from} ${l.name}`;
 }
 
-// --- mise en place -------------------------------------------------------------------
-// The shelf for an order: each line's bottle and its look-alike, shuffled.
+// --- layering a shooter ----------------------------------------------------------------
+// The shelf for a shooter: each layer's bottle and its look-alike, shuffled.
 export function miseShelf(lines, rng) {
   const out = [];
   for (const name of new Set(lines.map(l => l.name))) {
@@ -273,7 +268,7 @@ export function miseShelf(lines, rng) {
   }
   return rng.shuffle(out);
 }
-// Drop a bottle into the shaker. For a shooter the drop order is the pour order (bottom layer first).
+// Drop a bottle into the shot glass: the drop order is the pour order (bottom layer first).
 // Returns { ok, msg, done }.
 export function miseDrop(state, name) {
   const o = barState(state).order;
@@ -293,14 +288,6 @@ export function miseDrop(state, name) {
   o.stage = 'pour';
   return { ok: true, done: true };
 }
-// Speed Rail: drop everything in (not for shooters: their order is the maths).
-export function miseAuto(state) {
-  const o = barState(state).order;
-  if (!o || o.stage !== 'mise' || o.shooter) return false;
-  o.dropped = [...new Set(o.lines.map(l => l.name))]; o.stage = 'pour';
-  return true;
-}
-
 // --- pouring and serving -----------------------------------------------------------
 // The value of a poured line in the vessel's reading unit (mL or L).
 export function pouredValue(o, l) { return vesselDef(o.vessel).unit === 'L' ? l.poured / 1000 : l.poured; }

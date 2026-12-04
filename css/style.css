@@ -490,7 +490,7 @@ input.ans.small-ans { width: 90px; }
 .cchip { align-self: flex-start; font: 12px var(--head); letter-spacing: 1px; border-radius: 6px; padding: 1px 6px; color: #08101a; border: 2px solid var(--edge); }
 .c-vip { background: var(--amber); } .c-table { background: var(--lime); } .c-intern { background: #b9c6dc; } .c-tourist { background: var(--cyan); } .c-crew { background: var(--pink); }
 .cust .order { margin: 4px 0 0; font-weight: 700; font-size: 17px; }
-.cust .pay { font: 26px var(--head); color: var(--lime); text-shadow: 0 0 10px rgba(125,255,90,.35); transition: color .15s; }
+.cust .pay { font: 21px var(--head); color: var(--lime); text-shadow: 0 0 10px rgba(125,255,90,.35); transition: color .15s; }
 .cust .pay.preview { color: var(--amber); font-size: 22px; }
 .cust .meta { font-size: 13px; color: var(--amber); }
 .cust .meta.dim { color: var(--dim); } .cust .meta.good { color: var(--lime); }
@@ -521,14 +521,24 @@ button.btn.cyan { background: linear-gradient(180deg, #b6f5ff 0, #3fe0ff 50%, #1
 
 .gauge.v-pitcher { width: 150px; height: 320px; border-radius: 12px 12px 26px 26px; }
 .gauge.v-shot { width: 64px; height: 170px; border-radius: 6px 6px 12px 12px; }
-.coinpop { margin-left: auto; color: var(--lime); font: 20px var(--head); text-shadow: 0 0 10px rgba(125,255,90,.6); }
-.result-panel.fresh { animation: resultin .45s cubic-bezier(.2,1.4,.4,1); }
-.result-panel.fresh .coinpop { animation: coinpop 1.1s ease-out; }
-@keyframes resultin { from { transform: translateY(-10px) scale(.98); opacity: 0; } to { transform: none; opacity: 1; } }
+.reno .big { font-size: 36px; }
+/* the serve popup (bottom right, fades by itself; hovering keeps it) */
+#serve-notices { position: fixed; right: 16px; bottom: 16px; z-index: 55; display: flex; flex-direction: column; gap: 8px; width: 330px; }
+.servenote { background: linear-gradient(180deg, #2c3a52, #1b2434); border: 3px solid var(--edge); border-radius: 12px; padding: 10px 12px; font-size: 14px;
+  box-shadow: inset 0 0 0 2px var(--lime), var(--pop); animation: notein .35s cubic-bezier(.2,1.4,.4,1); transition: opacity .25s, transform .25s; }
+.servenote.perfect { box-shadow: inset 0 0 0 2px var(--amber), 0 0 18px rgba(255,182,39,.45), var(--pop); }
+.servenote.poor { box-shadow: inset 0 0 0 2px #ff7a88, var(--pop); }
+.servenote.out { opacity: 0; transform: translateX(30px); }
+.servenote .sn-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.servenote .sn-money { display: flex; align-items: baseline; gap: 10px; margin: 4px 0; }
+.servenote .sn-total { color: var(--lime); font: 24px var(--head); text-shadow: 0 0 10px rgba(125,255,90,.6); animation: coinpop 1.1s ease-out; }
+.servenote .sn-tip { color: var(--amber); }
+.servenote .row { margin-top: 6px; }
+@keyframes notein { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes coinpop { 0% { transform: translateY(10px) scale(.6); opacity: 0; } 30% { transform: translateY(-6px) scale(1.25); opacity: 1; } 100% { transform: none; } }
-
-.speedrail { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; margin-bottom: 10px; padding: 8px 12px; border-radius: 12px; border: 3px solid var(--edge); background: var(--inset); }
-.speedrail .big, .reno .big { font-size: 36px; }
+.fx .look { font-size: 12px; font-style: italic; color: #cfe2ff; min-height: 32px; line-height: 1.25; }
+.fx .nextlook { font-size: 11px; color: var(--dim); font-style: italic; line-height: 1.2; }
+.menupanel { max-height: none; }
 .counter { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 10px; border-radius: 12px; border: 3px solid var(--edge);
   background: linear-gradient(180deg, #13202f 0, #13202f 62%, #6b4a2b 62%, #8a6238 70%, #4e341c 100%); box-shadow: inset 0 0 0 2px #22324a; }
 .fx { text-align: center; padding: 8px 6px 10px; border-radius: 12px; border: 3px solid var(--edge); background: linear-gradient(180deg, #2c3a52, #1b2434);
@@ -557,7 +567,8 @@ button.btn.cyan { background: linear-gradient(180deg, #b6f5ff 0, #3fe0ff 50%, #1
 .barview.renovated { animation: renovated 1.4s ease-out; }
 @keyframes renovated { 0% { filter: brightness(2.2) saturate(1.6); } 100% { filter: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .cust, .result-panel.fresh, .result-panel.fresh .coinpop, .fx .obj.glow, .barview.renovated { animation: none; }
+  .servenote { transition: none; }
+  .cust, .servenote, .servenote .sn-total, .fx .obj.glow, .barview.renovated { animation: none; }
   .bottle:hover { transform: none; }
 }
 .orderpanel .readout { align-self: flex-start; }

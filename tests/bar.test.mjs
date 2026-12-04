@@ -8,7 +8,7 @@ import { computeStats } from '../src/systems/stats.js';
 import {
   barState, tickBar, seatCount, accept, dismiss, serve, drinkLines, snackProblem, needs, canAccept, menu, newCustomer, streakCap, orderLines,
   gradeCurve, gradeCost, fixtureEffect, fixtureCost, buyFixture, canRenovate, renovate, renovationReady, FIXTURE_IDS, quote, priceOf,
-  signatureLevel, canMuscleMemory, muscleMemory, miseDrop, miseAuto, shortfall, buyShortfall, buySpeedRail, payMult, typeWeights, pouredValue,
+  signatureLevel, canMuscleMemory, muscleMemory, miseDrop, shortfall, buyShortfall, payMult, typeWeights, pouredValue,
 } from '../src/systems/bar.js';
 import { store, takeForExport, available } from '../src/systems/storage.js';
 import { roundLine, shakenLines, shooterLines, splitPercent } from '../src/problems/bar-twists.js';
@@ -123,29 +123,22 @@ test('layered shooter: three layers by mass, berry purée always, distinct densi
   const rhos = Object.values(pool).sort((a, b) => a - b);
   for (let i = 1; i < rhos.length; i++) assert.ok(rhos[i] - rhos[i - 1] >= 0.03, `${rhos[i - 1]} vs ${rhos[i]}`);
 });
-test('mise en place: look-alikes are refused; shooters are poured in drop order and mix when it is wrong', () => {
+test('ingredients go in by themselves; shooters need the layer order (look-alikes refused, wrong order mixes)', () => {
   const s = defaultState(0); level(s, 'bar', 5); const rng = new RNG(34); const b = barState(s);
   for (const name of Object.keys(BOTTLES)) assert.notEqual(BOTTLES[name].twin.name, name);
-  for (const r of Object.values(B.recipes)) for (const l of [...r.lines, ...(r.pool ?? [])]) {
-    assert.ok(BOTTLES[l.name], `bottle for ${l.name}`);
-    if (l.canMass) assert.ok(BOTTLES[l.canMass.name], `bottle for ${l.canMass.name}`);
-  }
+  const sr = B.recipes.layered_shooter;
+  for (const l of [...sr.lines, ...(sr.pool ?? [])]) assert.ok(BOTTLES[l.name], `bottle for ${l.name}`);
   s.inv = { wheat: 3 };
   b.seats = [{ kind: 'drink', id: 'wheat_beer', type: 'crew', name: 'x' }, { kind: 'drink', id: 'wheat_beer', type: 'crew', name: 'y' }];
   const o = accept(s, 0, rng, 0);
-  assert.equal(o.stage, 'mise'); assert.ok(b.seats[0], 'the seat refills at once');
-  assert.equal(miseDrop(s, 'barley mash').ok, false, 'look-alike refused');
-  assert.equal(miseDrop(s, 'wheat mash').ok, true);
-  assert.equal(miseDrop(s, 'wheat mash').ok, false, 'no doubles');
-  assert.equal(miseDrop(s, 'station water').done, true); assert.equal(o.stage, 'pour');
-  // Speed Rail does it for plain drinks
-  b.order = null; s.money = 100; assert.ok(buySpeedRail(s));
-  const o2 = accept(s, 1, rng, 0); assert.ok(o2.stage === 'pour', 'speed rail skips mise en place');
-  // shooters: the order is the player's (even with the Speed Rail)
+  assert.equal(o.stage, 'pour', 'plain drinks go straight to the pour'); assert.ok(b.seats[0], 'the seat refills at once');
+  // shooters: the order is the player's
   b.order = null; s.inv = { berries: 2, liqueur_set: 2 };
   b.seats[0] = { kind: 'drink', id: 'layered_shooter', type: 'vip', name: 'v' };
   const sh = accept(s, 0, rng, 0);
-  assert.equal(sh.stage, 'mise'); assert.equal(miseAuto(s), false);
+  assert.equal(sh.stage, 'mise');
+  const wrongTwin = BOTTLES[sh.lines[0].name].twin.name;
+  assert.equal(miseDrop(s, wrongTwin).ok, false, 'look-alike refused'); assert.equal(sh.dropped.length, 0);
   const byRho = sh.lines.slice().sort((x, y) => y.p.params.rho * RHO[y.p.params.rhoUnit] - x.p.params.rho * RHO[x.p.params.rhoUnit]).map(l => l.name);
   for (const n of byRho.slice().reverse()) miseDrop(s, n); // lightest first: wrong
   assert.equal(sh.mixed, true); assert.deepEqual(sh.lines.map(l => l.name), byRho.slice().reverse());

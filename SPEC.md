@@ -103,12 +103,15 @@ Tabs: **Boss**, **Bar**, **Hydroponics**, **Shipping** (after boss 1), **Locker*
    **Dismissing** a customer refills the seat too, but **resets your streak**. Customers you
    don't want pile up in the other seats, so you either serve them (cheap, keeps the streak)
    or dismiss them (costs the streak). **More seats = more choice.**
-2. **Mise en place:** drag each ingredient from the shelf into the shaker. Look-alikes (lime
-   juice vs lime cordial, which have different densities) make it a real check. A missing
-   ingredient has a **Buy** button right there (basics only; produce comes from Hydroponics).
-   The **Speed Rail** upgrade does this step for you.
+2. **Ingredients go in by themselves** once you take the order. A missing ingredient has a
+   **Buy** button on the seat card (basics only; produce comes from Hydroponics). The one
+   exception is the **layered shooter** (§4.2): you choose the layer order by dragging bottles
+   into the shot glass, densest first, with look-alikes on the shelf.
 3. **Pour:** hold POUR/TRICKLE for each line (as now). Coloured layers stack in the glass.
-4. **Serve:** a sound and a coin pop. Pay = `price × quality × streak × multipliers`.
+4. **Serve:** a sound and a popup in the corner that fades by itself (hovering keeps it): quality,
+   money split into drink and tip, Accel, streak, and a button for the worked solutions.
+   Pay = `price × quality × streak × multipliers`. **Tip** = 25% of the price × Tip Jar × gear ×
+   customer tip multiplier × streak, paid only at 90%+ quality. Seat cards show both ("$4 + $1 tip").
    **Streak:** +5% per good serve; only a pour below 70% quality breaks it.
 5. **Recipe stars:** each good serve fills that recipe's star bar. Stars give Accel. At ★5 the
    recipe is **mastered**: it gets Muscle Memory (one-click serves at 60% pay, §9.2), and the Bar
@@ -162,7 +165,7 @@ So Bar upgrades are **fixtures**, physical objects drawn along the bar. Each has
 | Fixture | Does | At ω | Looks like (by tier) |
 |---|---|---|---|
 | 🥃 **Glassware** | every drink pays more | +150% | paper cup → tumbler → cut glass → crystal |
-| 🫙 **Tip Jar** | tips are bigger | +200% | tin can → jar → brass urn → floating safe |
+| 🏺 **Tip Jar** | tips are bigger | +200% | tin can → jar → brass urn → floating safe |
 | 💡 **Neon Sign** | VIPs, tourists and tables walk in more often | ×3 odds | flickering tube → sign → marquee → hologram |
 | 📋 **Chalkboard** | higher streak cap | ×1.25 → ×3 | chalk → whiteboard → LED → holo-board |
 | 🍋 **Press** | a chance that a drink doesn't use up its produce | 60% | hand squeezer → juicer → press → centrifuge |
@@ -182,8 +185,9 @@ So Bar upgrades are **fixtures**, physical objects drawn along the bar. Each has
 
 - **Impact shows on the thing it changes:** hovering a fixture's button previews the new pay
   on every seated customer ("Dr. Okafor $63 → $72").
-- **Speed Rail** (one-off, $15): the first purchase. Ingredients drop into the shaker by
-  themselves.
+- **Every grade has its own flavour line**, shown on the fixture card with the next one under it
+  ("paper cups with a coffee ring" → "mismatched mugs" → … → "a drop of starlight, served in
+  nothing at all"), so each purchase visibly upgrades the object. Lines live in `src/content/recipes.js`.
 - In the demo, a steady player renovates to the Lounge and gets partway up its grades.
 
 **Signature milestones** (free): a recipe's 10th, 25th, 50th and 100th good serve raise its
@@ -513,7 +517,7 @@ are built once, in the new look; N7 is sound, juice and the balance pass.
 1. **Cleanup:** delete Chapter 2–3 code and the cut systems; new save version (wipe).
 2. **Bosses:** template framework, mistake diagnosis, the 7 bosses' templates with tests,
    hit juice.
-3. **Bar:** seats with customer types and Dismiss, mise en place, fixtures and the Lounge
+3. **Bar:** seats with customer types and Dismiss, shooter layer order, fixtures and the Lounge
    renovation, Signature milestones, new levels (Rounds, layered shooters, tourists, shaken).
 4. **Hydroponics:** instant grading with real-time growth, new crops and levels, trays as the
    offline cap, Greenhouse fixtures and Wing, Strains.

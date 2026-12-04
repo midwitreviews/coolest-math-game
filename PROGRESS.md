@@ -33,13 +33,13 @@ notes, decisions and feedback are in git history before commit `02aac00`.
 
 **N3 (Bar):** start the game (`python3 -m http.server` → http://localhost:8000) and open the Bar.
 - **Seats:** two seats, always full. Each card shows the customer type, the pay and its ★ progress. Serve any one; ✕ dismisses (new customer, streak reset).
-- **Mise en place:** click or drag the right bottles into the shaker. A look-alike (barley mash, tonic water…) is refused with a note.
-- **The pour:** it replaces the Seats panel in the same place, and the seats come back after you serve.
-- **Fixtures:** buy the Speed Rail ($15) and fixtures under Fixtures. Hover a price to see every seat's pay change.
+- **Taking an order:** ingredients go in by themselves; the pour replaces the Seats panel in the same place, and the seats come back after you serve.
+- **Serve result:** a popup in the bottom right (drink + tip, Accel, streak) fades after 6 s; hover keeps it, "Worked solutions" opens the line table and steps.
+- **Fixtures:** each card shows its current look and the next one. Hover a price to see every seat's pay change. The Menu is always open below.
 - **Later content:** to see it quickly, open the debug panel (`` ` ``), set Bar XP high and give money and stock, or use the console:
   `FS.G.state.jobs.bar.xp = 1e5; FS.G.state.unlocks.greenhouse = true; FS.G.state.money = 5000`, then reopen the Bar.
   - Tables order **Rounds** into a pitcher that reads L.
-  - VIPs order **layered shooters**. Drop the layers densest first; the wrong order mixes them at ×0.5 quality.
+  - VIPs order **layered shooters**: a Layer order step, drop the layers densest first (look-alikes refused); the wrong order mixes them at ×0.5 quality.
   - **Earth tourists** order in fl oz, cups and spoons.
   - **Shaken** drinks add 20% meltwater.
 - **Renovation:** max all five fixtures at ζ, then renovate to the Lounge ($2,000). You get 3 seats, +25% pay and a velvet-and-brass look.
@@ -56,7 +56,7 @@ _(One line per implementation decision, newest first.)_
 - 2026-12-04 N3: Bar basics (ice, a new Liqueur Set for shooters, Whiskey Essence, Vacuum Vanilla) are bought on the seat card;
   rare recipes (Comet Cooler, Nebula Nectar, Void Float) are gone (SPEC §10). Rigel no longer wants basics.
 - 2026-12-04 N3: the layered shooter is its own recipe (Lv 5): berry purée plus 2 of 5 liqueurs, each by mass. Its mise en place
-  is choosing the pour order, so the Speed Rail doesn't skip it. Bottles don't show ρ for shooters (the card does).
+  is choosing the pour order. Bottles don't show ρ for shooters (the card does).
 - 2026-12-04 N3: a round consumes one set of ingredients per drink and pays for all; shaken lines are given as % of the finished drink.
 - 2026-12-04 N3: Muscle Memory serves keep (don't raise) the streak and don't count toward Signature milestones.
 - 2026-12-04 N3: On a Roll = (streak − 1) × 0.2 m/s², fading over 10 min; job levels add 0.01 m/s² per level (SPEC §1).
@@ -82,6 +82,9 @@ _(One line per implementation decision, newest first.)_
 - 2026-12-03 (owner, kept in SPEC): bosses give no stats; Mass from crop stars, snacks and gear; Accel from recipe stars,
   job levels and the On a Roll streak buff. Old saves are wiped at the rebuild. No idle CASSIE chatter.
 
+- 2026-12-04 feedback: serve popup lasts `B.bar.noticeMs` (6 s), at most `B.bar.noticeMax` (3) stacked; the tip
+  is not multiplied by the VIP's ×3 pay (it is 25% of the menu price), so VIP cards read e.g. "$62 + $5 tip".
+
 ## Known issues
 
 _(Newest first.)_
@@ -101,6 +104,13 @@ _(Newest first.)_
 ## Owner feedback log
 
 _(Paste batched feedback here or in chat, labelled **bug** or **design**. Newest first.)_
+
+- 2026-12-04 **design**: the Speed Rail is too cheap to matter: remove it and always fill ingredients; the serve result
+  should be a popup, not a panel you OK every time; keep the Menu always open; show fixture flavour text per grade
+  without hovering (Insaniquarium-style progression); question: how are tips told apart from the drink price?
+  **Done:** Speed Rail and mise en place removed (only shooters keep a Layer order step); serve popup with drink/tip split
+  and worked solutions on demand; Menu always open; 25 flavour lines per fixture shown on the card with the next one;
+  seat cards show "$4 + $1 tip". SPEC §4.1 and §4.3 updated.
 
 - 2026-12-04 **design**: keep the current Bar behaviour where taking an order puts the pour UI in place of the
   seats box. **Done in N3.**

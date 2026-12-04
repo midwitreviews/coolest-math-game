@@ -6,7 +6,7 @@ import { newGame } from '../src/systems/newgame.js';
 import { tick } from '../src/systems/tick.js';
 import { computeStats } from '../src/systems/stats.js';
 import { jobLevel } from '../src/systems/jobs.js';
-import { barState, seatCount, canAccept, accept, serve, dismiss, needs, buyShortfall, shortfall, miseAuto, canMuscleMemory, muscleMemory, FIXTURE_IDS, fixtureCost, canBuyFixture, buyFixture, canRenovate, renovate, canBuySpeedRail, buySpeedRail } from '../src/systems/bar.js';
+import { barState, seatCount, canAccept, accept, serve, dismiss, needs, buyShortfall, shortfall, canMuscleMemory, muscleMemory, FIXTURE_IDS, fixtureCost, canBuyFixture, buyFixture, canRenovate, renovate } from '../src/systems/bar.js';
 import { ensureTrays, cropUnlocked, plant, harvest, isRipe, growTimeProblem } from '../src/systems/hydro.js';
 import { shipState, canShip, ship } from '../src/systems/shipping.js';
 import { currentBoss, ensureBoss, bossWaiting, bossMaxHP, bossMinHits, hitsToKill, damageFor } from '../src/systems/boss.js';
@@ -43,8 +43,7 @@ function shopping() {
     if (cur && cur !== 'grey_jumpsuit' && (itemDef(cur).massPct ?? 0) >= d.massPct) continue;
     if (s.money >= d.buy + 10 && buy(id)) equip(s, id);
   }
-  // Bar: the Speed Rail first, then the cheapest fixture (keeping a little for basics), and renovate when ready
-  if (canBuySpeedRail(s)) { buySpeedRail(s); purchases.push([t / 60e3, 'speed rail']); }
+  // Bar: the cheapest fixture (keeping a little for basics), and renovate when ready
   if (canRenovate(s)) { renovate(s, rng); purchases.push([t / 60e3, 'RENOVATE']); }
   for (;;) {
     const f = FIXTURE_IDS.filter(x => canBuyFixture(s, x)).sort((a, c) => fixtureCost(s, a) - fixtureCost(s, c))[0];
@@ -62,7 +61,7 @@ function doBar() {
     if (canMuscleMemory(s, i) && act.chance(0.5)) { muscleMemory(s, i, rng); step(3); return true; }
     if (!canAccept(s, i)) continue;
     const o = accept(s, i, rng, t);
-    if (o.kind === 'drink' && o.stage === 'mise') { if (!miseAuto(s)) { for (const l of o.lines.slice().sort((x, y) => y.rho - x.rho)) o.dropped.push(l.name); o.stage = 'pour'; o.lines.sort((x, y) => y.rho - x.rho); } step(8); }
+    if (o.kind === 'drink' && o.stage === 'mise') { for (const l of o.lines.slice().sort((x, y) => y.rho - x.rho)) o.dropped.push(l.name); o.stage = 'pour'; o.lines.sort((x, y) => y.rho - x.rho); step(8); }
     step(o.kind === 'drink' ? 10 + P.lineSec * o.lines.length : P.snackSec);
     serve(s, quality(), false, rng, t); served[o.id] = (served[o.id] ?? 0) + 1;
     return true;

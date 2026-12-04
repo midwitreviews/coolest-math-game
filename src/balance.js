@@ -125,7 +125,8 @@ export const B = {
     rubberGlovesTolMult: 1.05,
     goldenJiggerTolMult: 1.25,
     xpPerServe: 10,            // base XP for a quality-1 serve (× recipe xp × type xp × streak)
-    speedRailPrice: 15,        // one-off: ingredients drop into the shaker by themselves
+    noticeMs: 6000,            // the serve popup fades after this long (hovering keeps it)
+    noticeMax: 3,              // at most this many serve popups stacked
   },
 
   // ---- Snack extruder ---------------------------------------------

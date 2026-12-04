@@ -2,8 +2,7 @@
 export const TUTORIALS = {
   bar: ['Welcome to the Bar, newest and most replaceable crew member.',
     'Every seat always has a customer. Serve any one you like. Dismissing one brings someone new, and resets your streak. Customers notice.',
-    'First, mise en place: drag the right bottles into the shaker. Some bottles look alike. They are not alike. Read the card.',
-    'Then pour. Hold POUR (or Space) or TRICKLE (or Shift). Press Next (or Enter) when that line is done. The glass reads millilitres; the customers do not.',
+    'Take an order and the ingredients go in by themselves. Then pour. Hold POUR (or Space) or TRICKLE (or Shift). Press Next (or Enter) when that line is done. The glass reads millilitres; the customers do not.',
     'Money buys fixtures. Max all five for the bar you have and you can renovate. More seats, better pay, nicer furniture. I will still be here.',
     'Levels bring tables ordering rounds, VIPs who want layered shooters, Earth tourists with their cups and spoons, and shaken drinks. Each is the same maths, wearing a hat.'],
   hydro: ['Hydroponics. Plants grow at the rates printed on their seed packets, in units chosen by a committee.',
