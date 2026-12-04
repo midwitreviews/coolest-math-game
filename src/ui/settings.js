@@ -5,6 +5,7 @@ import { exportSave, importSave, clearLocal, defaultState } from '../state.js';
 import { setScientific } from '../format.js';
 import { modal, toast } from './modal.js';
 import { configureAudio, sfx } from '../audio.js';
+import { VERSION } from '../version.js';
 
 export const settingsView = {
   render(root) {
@@ -30,6 +31,6 @@ export const settingsView = {
       h('div.panel', h('h3', 'Danger zone'),
         btn('Hard reset', () => modal('Hard reset?', h('p', 'This deletes your save permanently. CASSIE will pretend not to remember you.'),
           [{ label: 'Cancel' }, { label: 'Delete everything', cls: 'danger', onClick: () => { G.resetting = true; clearLocal(); G.state = defaultState(); location.reload(); } }]), 'danger')),
-      h('div.panel.small.dim', 'Force Station demo. Physics content adapted from OpenStax University Physics Vol. 1 (CC BY 4.0). Sounds are synthesized in the browser; no network calls. Press ` (backtick) for the debug panel.'));
+      h('div.panel.small.dim', h('b', `Force Station v${VERSION}`), ' · Chapter 1 demo. Physics content adapted from OpenStax University Physics Vol. 1 (CC BY 4.0). Sounds are synthesized in the browser; no network calls. Press ` (backtick) for the debug panel.'));
   },
 };

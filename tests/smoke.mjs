@@ -122,6 +122,7 @@ for (const t of MINIGAMES) {
 // Sound settings (N7): mute and volume, and a real click starts WebAudio without errors
 await page.evaluate(() => window.FS.showTab('settings'));
 await closeModals();
+check(await page.evaluate(() => /Force Station v\d/.test(document.getElementById('center').textContent)), 'Settings: version number');
 check(await page.evaluate(() => !!document.querySelector('#center [data-mute]') && !!document.querySelector('#center input[type=range]')), 'Settings: mute and volume controls');
 await page.click('#center [data-mute]');
 check(await page.evaluate(() => window.FS.G.state.settings.mute === true), 'Settings: mute toggles on');

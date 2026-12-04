@@ -86,6 +86,7 @@ notes, decisions and feedback are in git history before commit `02aac00`.
 
 ## Decisions
 
+- 2026-12-04: the version lives in `src/version.js` (not `balance.js`: it isn't a tunable). Bump it when the owner asks.
 - 2026-12-04 N7: boss HP now targets about 2–3 correct answers at the Force a learner has on arrival (inspector 120 … rounding 275, Gala 570);
   SPEC §7 updated. With 3–4 the sim learner spent 106 of 136 min on bosses.
 - 2026-12-04 N7: cheaper fixtures (bases 5–8 at the Bar, 6–8 in the Greenhouse, Scanner 10, Seal 12), `xpPerServe` 14, crop XP 18–90 and a
@@ -199,6 +200,9 @@ _(Newest first.)_
 ## Owner feedback log
 
 _(Paste batched feedback here or in chat, labelled **bug** or **design**. Newest first.)_
+
+- 2026-12-04 **design**: approved the N7 boss HP change (2–3 answers); show a version number in Settings, this is v0.13.
+  **Done:** `src/version.js` holds `VERSION`; the Settings footer reads "Force Station v0.13".
 
 - 2026-12-04 go-ahead for N7. **Done:** synthesized sounds with mute and volume, money pops, balance pass (boss HP target changed, see Decisions).
 
