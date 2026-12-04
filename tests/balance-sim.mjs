@@ -107,7 +107,7 @@ function doBoss() {
 }
 let nextLog = 0;
 while (t < 180 * 60e3 && currentBoss(s)) {
-  clearListeners(); initHooks();
+  clearListeners();
   if (t >= nextLog) { const st = computeStats(s, t); log.push([t / 60e3, st.mass, st.accel, st.force, currentBoss(s)?.section ?? '-', jobLevel(s, 'bar'), jobLevel(s, 'hydro'), jobLevel(s, 'shipping'), s.money]); nextLog += 5 * 60e3; }
   shopping();
   const t0 = t;

@@ -8,7 +8,7 @@ each exam boss.
 
 **Play it here: [https://midwitreviews.github.io/coolest-math-game/](https://midwitreviews.github.io/coolest-math-game/)**
 
-Status: the 3-chapter demo (`SPEC.md`) is playable end to end. See `PROGRESS.md`.
+Status: a Chapter 1 demo, being rebuilt to `REDESIGN.md`. See `PROGRESS.md`.
 GitHub Pages republishes the site automatically a minute or two after each push to `main`.
 
 ## Play locally
@@ -29,9 +29,8 @@ python3 -m http.server 8000
 - Plant seeds in **Hydroponics** and work out the minutes to harvest.
 - Open **Current Boss** to take the next evaluation. Each correct answer deals your Force as
   damage; wrong answers cost nothing. **Study** opens the Training Manual for that topic.
-- Buy gear at **Cargo**, equip it on the paper doll (drag, or click item then slot), drink
-  drinks for Accel buffs, eat snacks for permanent Mass.
-- Mastery rank 3 in a problem type unlocks an automation module at the Fabricator (Chapter 2).
+- Buy gear at **Cargo** and equip it on the paper doll (drag, or click item then slot).
+- Ship surplus produce from **Shipping** once the Pedantic Auditor is beaten.
 
 Progress autosaves to your browser (`localStorage`). **Settings** has export/import and a
 hard reset. Press **`** (backtick) or add `?debug=1` to the URL for the debug panel.
@@ -47,9 +46,12 @@ All tunable numbers are in `src/balance.js`.
 
 ## Docs
 
-- `SPEC.md`: what's being built now (3-chapter demo)
+- `REDESIGN.md`: what's being built now (the Chapter 1 demo)
+- `docs/mockups/`: the target look
+- `SPEC.md`: the previous spec (superseded)
 - `DESIGN.md`: the full-game vision
 - `PROGRESS.md`: milestone status, decisions, known issues
 - `CLAUDE.md`: working instructions for Claude Code sessions
 
 Physics content is adapted from OpenStax University Physics Vol. 1, licensed CC BY 4.0.
+Fonts in `fonts/` (Russo One, Exo 2, Play, Share Tech Mono) are under the SIL Open Font License 1.1.

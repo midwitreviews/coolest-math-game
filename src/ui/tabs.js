@@ -11,7 +11,7 @@ const ALL_TABS = [
   { id: 'hydro', name: 'Hydroponics', icon: '🌱', dept: 'Service', job: 'hydro', unlocked: () => true,
     badge: (s, now) => readyCount(s, now) > 0 },
   { id: 'shop', name: 'Cargo', icon: '📦', dept: 'Supply', unlocked: () => true },
-  { id: 'shipping', name: 'Shipping Desk', icon: '🚚', dept: 'Supply', job: 'shipping', unlocked: s => !!s.unlocks.shipping, lock: 'Defeat 1.4 The Pedantic Auditor', badge: s => readyToShip(s) },
+  { id: 'shipping', name: 'Shipping', icon: '🚚', dept: 'Supply', job: 'shipping', unlocked: s => !!s.unlocks.shipping, lock: 'Defeat 1.4 The Pedantic Auditor', badge: s => readyToShip(s) },
   { id: 'manuals', name: 'Training Manuals', icon: '📚', dept: 'Science', unlocked: () => true },
   { id: 'settings', name: 'Settings', icon: '⚙', dept: 'Command', unlocked: () => true },
 ];

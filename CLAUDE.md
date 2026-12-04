@@ -43,7 +43,7 @@ This is **Force Station**: a browser-based incremental RPG that teaches universi
   toggle in Settings. No network calls at runtime. No SS13 or Space Station Idle sprites or code.
 - Juice is welcome where it is feedback (number pops, hit shakes, crate opening, level-up
   flashes). No purely decorative beautification passes.
-- Chapters 2–3 code is to be deleted from `main` (it stays in git history). Don't build on it.
+- Chapters 2–3 code was deleted in N1 (it stays in git history). Don't bring it back.
 
 ## Finishing a milestone
 

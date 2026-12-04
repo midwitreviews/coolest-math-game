@@ -24,7 +24,7 @@ function buildStatbar() {
   sb.accelWrap = h('span.stat', h('span.k', 'Accel'), sb.accel);
   sb.strip = h('div.bossstrip', { title: 'Open the boss tab', on: { click: () => showTab('boss') } });
   mount(el,
-    h('span.stat.title', h('b', 'FORCE STATION')),
+    h('span.stat.title', h('b', 'FORCE STATION'), h('small', 'HALCYON RELAY · DECK 3')),
     h('span.stat.force', { title: 'Force (N, newtons) = Mass × Accel. Each correct boss answer deals your Force as damage.' }, h('span.k', 'Force'), sb.force),
     sb.massWrap, sb.accelWrap,
     h('span.stat.money', { title: 'Money: earned by serving customers at the Bar.' }, sb.money),
@@ -115,7 +115,7 @@ export function renderSidebar() {
   const kids = rows.map(r => {
     if (r.dept !== undefined) return r.dept ? h('div.dept.' + r.dept, r.dept) : null;
     const { tab, ok, badge } = r;
-    return h('button.tab' + (G.tab === tab.id ? '.active' : '') + (ok ? '' : '.locked') + (tab.pinned ? '.pinned' : ''), {
+    return h('button.tab.d-' + tab.dept + (G.tab === tab.id ? '.active' : '') + (ok ? '' : '.locked') + (tab.pinned ? '.pinned' : ''), {
       title: ok ? tab.name : `Locked: ${tab.lock}`, 'data-tab': tab.id,
       on: { click: () => ok ? showTab(tab.id) : modal(`${tab.icon} ${tab.name} (locked)`, h('p', `Unlocks by: ${tab.lock}.`)) } },
       h('span.ic', ok ? tab.icon : '🔒'), h('span.nm' + (tab.name.split(' ').some(w => w.length > 12) ? '.long' : ''), tab.name),

@@ -7,9 +7,9 @@ tested, committed and pushed (see `CLAUDE.md`).
 ## Redesign milestones (Chapter 1 only)
 
 ### N1: Cleanup and the new look
-- [ ] Delete all Chapter 2–3 code (minigames, generators, items, bosses, tests) and the §10 cut list
-- [ ] New save version (wipe + notice)
-- [ ] Space-station look from `docs/mockups/station.css`: bundled OFL fonts, stroke outlines, plates, LCD stat bar
+- [x] Delete all Chapter 2–3 code (minigames, generators, items, bosses, tests), automation, incidents, concept checks, blueprints
+- [x] New save version 4 (older saves wiped with the "Station refurbished" notice)
+- [x] Space-station look from `docs/mockups/station.css`: bundled OFL fonts, stroke outlines, plates, LCD stat bar
 
 ### N2: Bosses
 - [ ] Template framework, mistake diagnosis, the 7 bosses' templates with independent answer tests, hit juice
@@ -126,6 +126,15 @@ Live build: https://midwitreviews.github.io/coolest-math-game/ (GitHub Pages, re
 
 ## How to test the latest milestone
 
+**N1 (cleanup and the new look):** start the game (`python3 -m http.server` → http://localhost:8000). An old save shows
+"Station refurbished" and starts fresh. The look: LCD stat bar (Force in amber), hazard-striped boss strip, riveted
+plates with cyan headings, sidebar tabs with department LEDs, Russo One / Exo 2 / Share Tech Mono fonts (bundled in
+`fonts/`, no network). Every tab still works: Bar, Hydroponics, Cargo, Training Manuals, Settings, and (debug `` ` ``
+→ "Skip to" 1.5) Shipping. No Point Defense, Refinery, Fabricator, Pod Courier, Automation or Incident tabs exist any
+more, and the debug panel lists only chapter 1 items and problem types. `node tests/balance-sim.mjs 4` still finishes
+chapter 1 at ~110 min (the economy is unchanged; N3–N5 replace it).
+
+
 **R8 (balance pass):** `node tests/balance-sim.mjs [seed] [expert]` plays chapter 1 headless with the real systems (a
 scripted learner: 25 s per pour line, 45 s per boss answer at 80% right, mostly good pours; or an expert) and prints
 Mass/Accel/Force, job levels and money every 5 min, plus each boss clear. Learner (8 seeds): chapter 1 in 98–124 min
@@ -230,6 +239,13 @@ Current Boss → answer 3 problems to beat 1.3a. `node --test tests/` and `node 
 ## Decisions
 
 _(One line per implementation decision, newest first.)_
+
+- 2026-12-04 N1: the rest of the §10 cut list (arrival timers, shelf caps, cargo hold, compost, the Cargo tab and gear
+  shop, imports, hidden mastery) goes when N3 (Bar), N4 (Hydroponics) and N5 (Shipping/Locker) rebuild those systems;
+  removing them now would leave the game unplayable between milestones.
+- 2026-12-04 N1: fonts live in `fonts/` (OFL licence files beside them); `css/style.css` keeps the game's class names
+  and takes its look from `docs/mockups/station.css`. Sidebar tabs get a `d-<dept>` class for their LED colour.
+- 2026-12-04 N1: "Shipping Desk" is "Shipping" in the sidebar (it fits; matches the mockups).
 
 - Owner 2026-12-03: Station Log footer removed (events still recorded, rare ones toast; no idle CASSIE quips). CLAUDE.md: synthesized sounds and feedback juice allowed, Ch2–3 code to be deleted. `REDESIGN.md` v2 awaits approval. Owner: old saves can be wiped at the rebuild. Slots give choice (seats, order slots); Bar active in Ch1, Hydroponics soft idle capped by trays; Bar Manager after the Gala. No boss stat rewards: Mass from crop stars, snacks, gear; Accel from recipe stars, job levels, a streak buff. Mastered (★5) recipes and crops stop asking their maths (Muscle Memory, Auto-Timer); occasional, thematic "lenses" add a later concept to an old job (optional, pays into the current chapter).
 - R8 (balance, from `tests/balance-sim.mjs`): XP tables bar [0,25,60,110,180,270,390,540,720,950], hydro
@@ -384,15 +400,14 @@ _(One line per implementation decision, newest first.)_
 
 _(Newest first.)_
 
+- N1: the Bar, Hydroponics, Shipping and Cargo screens are the old systems in the new look (seat cards, shelf, contracts);
+  N3–N5 rebuild them as in REDESIGN.md. Problem prompts use MathML in the browser's maths font, not Exo 2.
+- N1: the narrow (< 900 px) layout was not rechecked after the restyle.
 - Expert pacing is ~45–50 min in the simulation (SPEC target ~30): the job-level boss gates (Bar 4, Hydroponics 3,
   Shipping 2) and minHits 3 set a floor. Lower `bossRequires` levels or early XP further if real experts find it slow.
 - The balance simulation is a model, not a playtest: real timings per answer should replace its guesses after the owner's
   first playthrough.
 
-- Point Defense asteroid waves are still rerolled by a reload (the shield problem is not); the angles are read off the canvas,
-  so a reroll gives no easier maths.
-- Old saves keep any permanent Mass already gained from food; new snacks give money, not Mass.
-- A concept-check popup can be skipped by reloading (it only grants XP, never a penalty).
 - MathML uses the browser's maths font, which looks a little different across browsers (Chrome vs Firefox).
 
 - Golden Jigger's "+25% tolerance in all ch1 minigames" applies to the Bar, Snack Extruder and Hydroponics accuracy, not to
