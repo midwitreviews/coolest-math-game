@@ -5,10 +5,11 @@ import { RNG } from '../src/rng.js';
 import { defaultState, serialize, deserialize, exportSave, importSave, migrate, VERSION } from '../src/state.js';
 import { computeStats, deltaForce } from '../src/systems/stats.js';
 import { rankOf, recordSolve, totalRanks } from '../src/systems/mastery.js';
-import { damageFor, hitsToKill, attemptBoss, currentBoss, ensureBoss, bossProblem, bossWaitText, bossMaxHP } from '../src/systems/boss.js';
+import { damageFor, hitsToKill, attemptBoss, currentBoss, ensureBoss, bossProblem, bossWaitText, bossMaxHP, bossMinHits, useCheatSheet, newBossProblem } from '../src/systems/boss.js';
+import { correctInput } from '../src/systems/bossgrade.js';
 import { roll } from '../src/systems/loot.js';
 import { xpForLevel, levelFromXp } from '../src/systems/jobs.js';
-import { parseNumber, countSigFigs, gradeBoss, gradeMinigame, angleDiff } from '../src/systems/grading.js';
+import { parseNumber, countSigFigs, gradeMinigame, angleDiff } from '../src/systems/grading.js';
 import { catchUp, tick } from '../src/systems/tick.js';
 import { plant, harvest, discard, growTimeProblem, readyCount, isRipe } from '../src/systems/hydro.js';
 import { sellValue, recordSale, priceMult } from '../src/systems/economy.js';
@@ -65,47 +66,80 @@ test('boss damage: no floor, capped at HP / minHits, precision bonus under the c
   assert.equal(damageFor(1, 600), 1);
   assert.equal(damageFor(1000, 600), 600 / B.boss.minHits);
   assert.equal(damageFor(100, 600, 1.5), 150);
-  assert.equal(damageFor(150, 600, 1.5), 200);
+  assert.equal(damageFor(150, 600, 1.5), 225);
+  assert.equal(damageFor(300, 600, 1.5), 600 / B.boss.minHits);
+  assert.equal(damageFor(1000, 600, 1, 4), 150);
   assert.equal(hitsToKill(600, 60, 600), 10);
   assert.equal(hitsToKill(600, 1e9, 600), B.boss.minHits);
   assert.equal(hitsToKill(1, 60, 600), 1);
 });
-test('boss: wrong answers do nothing; base Force needs ceil(HP / 60) hits; rewards are unlocks', () => {
+// A wrong input for any part kind.
+function wrongInput(part) {
+  switch (part.kind) {
+    case 'qty': return { value: '1', unit: part.units[0].u === part.answerUnit ? part.units[1].u : part.units[0].u };
+    case 'fields': return part.fields.map(f => String(f.answer + 7.31));
+    case 'pick': return part.options.map((o, i) => (o.ok ? -1 : i)).filter(i => i >= 0);
+    default: return String(part.answer * 3.7 + 1.3);
+  }
+}
+const answerCurrent = (s, rng) => { const p = bossProblem(s, rng); return attemptBoss(s, correctInput(p.parts[p.part]), rng, 0); };
+
+test('boss: wrong answers do nothing and keep the problem; tries run out into a new problem; base Force needs ceil(HP / 60) hits', () => {
   const s = defaultState(0); const rng = new RNG(3);
   ensureBoss(s);
-  let p = bossProblem(s, rng);
-  const r0 = attemptBoss(s, p, String(p.answer * 2 + 1), rng, 0);
-  assert.equal(r0.correct, false); assert.equal(s.boss.hp, B.bossHP['b1.3a']);
+  const p = bossProblem(s, rng);
+  const r0 = attemptBoss(s, wrongInput(p.parts[0]), rng, 0);
+  assert.equal(r0.correct, false); assert.ok(r0.hint); assert.equal(s.boss.hp, B.bossHP.inspector);
+  assert.equal(s.boss.problem, p, 'same problem after a wrong answer');
+  for (let k = 1; k < B.boss.maxTries; k++) attemptBoss(s, wrongInput(p.parts[0]), rng, 0);
+  assert.notEqual(s.boss.problem, p, 'out of tries: a new problem');
+  assert.notEqual(s.boss.problem.template, p.template, 'from a different template');
+  assert.equal(s.boss.hp, B.bossHP.inspector);
   let solves = 0;
-  while (s.boss.idx === 0) { p = bossProblem(s, rng); attemptBoss(s, p, String(p.answer), rng, 0); solves++; }
-  assert.equal(solves, Math.ceil(B.bossHP['b1.3a'] / 60));
+  while (s.boss.idx === 0) { assert.ok(answerCurrent(s, rng).correct); solves++; }
+  assert.equal(solves, Math.ceil(B.bossHP.inspector / 60));
   assert.ok(s.unlocks.snacks); assert.equal(s.money, B.start.spacebucks);
   assert.equal(s.inv.dough, 5); assert.equal(s.inv.salt, 5);
+  assert.equal(s.boss.problem, null);
 });
-test('bosses wait for practice: 1.3b appears at Bar Lv 4', () => {
-  const s = defaultState(0); const rng = new RNG(4);
-  s.boss.idx = BOSSES.findIndex(b => b.id === 'b1.3b'); ensureBoss(s);
-  assert.match(bossWaitText(s), /Bar Lv 4/);
+test('boss: a Cheat Sheet costs one per part and halves that hit; New problem switches template', () => {
+  const s = defaultState(0); const rng = new RNG(5);
+  s.inv.cheat_sheet = 1;
   const p = bossProblem(s, rng);
-  assert.equal(attemptBoss(s, p, String(p.answer), rng, 0).valid, false);
+  assert.ok(useCheatSheet(s)); assert.equal(s.inv.cheat_sheet ?? 0, 0);
+  if (p.parts[0].steps.length > 2) assert.ok(useCheatSheet(s), 'second step on the same part is free');
+  const r = attemptBoss(s, correctInput(p.parts[0]), rng, 0);
+  assert.ok(r.correct && r.half); assert.equal(r.dmg, 60 * B.boss.cheatSheetDamage);
+  assert.equal(useCheatSheet(s), false, 'none left');
+  const t0 = s.boss.problem.template;
+  newBossProblem(s, rng); assert.notEqual(s.boss.problem.template, t0);
+});
+test('bosses wait for practice: the Syrup Smuggler appears at Bar Lv 4', () => {
+  const s = defaultState(0); const rng = new RNG(4);
+  s.boss.idx = BOSSES.findIndex(b => b.id === 'smuggler'); ensureBoss(s);
+  assert.match(bossWaitText(s), /Bar Lv 4/);
+  assert.equal(attemptBoss(s, '1', rng, 0).valid, false);
   s.jobs.bar.xp = xpForLevel(4);
   assert.equal(bossWaitText(s), '');
-  assert.ok(attemptBoss(s, p, String(p.answer), rng, 0).correct);
+  assert.ok(answerCurrent(s, rng).correct);
   for (const [id, req] of Object.entries(B.bossRequires)) assert.ok(BOSSES.some(b => b.id === id) && req.level >= 2 && req.level <= 10, id);
 });
-test('boss: huge Force still needs minHits correct answers per phase; certs have phases', () => {
+test('boss: huge Force still needs minHits correct parts; the Gala needs 4 and chains its parts', () => {
   const s = defaultState(0); const rng = new RNG(4);
-  s.boss.idx = BOSSES.findIndex(b => b.id === 'cert1'); s.permMass.food = 1e6;
-  for (let ph = 0; ph < 4; ph++) {
-    for (let k = 0; k < B.boss.minHits; k++) {
-      const p = bossProblem(s, rng);
-      assert.equal(p.type, BOSSES[s.boss.idx].phases[ph]);
-      const r = attemptBoss(s, p, p.grade === 'sigfig' ? p.answerStr : String(p.answer), rng, 0);
+  s.permMass.food = 1e6;
+  for (const id of ['inspector', 'gala']) {
+    s.boss.idx = BOSSES.findIndex(b => b.id === id); s.boss.hp = null; s.boss.problem = null;
+    const need = bossMinHits(BOSSES[s.boss.idx]);
+    for (let k = 0; k < need; k++) {
+      const before = s.boss.problem?.part;
+      const r = answerCurrent(s, rng);
       assert.ok(r.correct);
-      assert.equal(r.phaseCleared || r.defeated, k === B.boss.minHits - 1);
+      assert.equal(!!r.defeated, k === need - 1, `${id} hit ${k}`);
+      if (id === 'gala' && !r.problemDone && !r.defeated) assert.equal(s.boss.problem.part, (before ?? 0) + 1);
     }
   }
-  assert.equal(currentBoss(s), null, 'chapter 2 is shelved: no boss after The Gala');
+  assert.equal(B.bossMinHits.gala, 4);
+  assert.equal(currentBoss(s), null, 'no boss after The Gala');
   assert.ok(s.unlocks.chapterEnd);
 });
 test('loot table weights are respected', () => {
@@ -123,21 +157,13 @@ test('xp curve is monotonic', () => {
     assert.equal(levelFromXp(1e12, job), max);
   }
 });
-test('grading: parsing, sig figs, angles, boss tolerance', () => {
+test('grading: parsing, sig figs, angles, minigame accuracy', () => {
   assert.equal(parseNumber('3.2e4'), 32000); assert.equal(parseNumber('-0.5'), -0.5); assert.equal(parseNumber('.5'), 0.5);
   assert.equal(parseNumber('abc'), null); assert.equal(parseNumber('1.2.3'), null); assert.equal(parseNumber(''), null);
   assert.equal(countSigFigs('0.00450'), 3); assert.equal(countSigFigs('520'), 2); assert.equal(countSigFigs('520.'), 3);
   assert.equal(countSigFigs('5.20e3'), 3); assert.equal(countSigFigs('12.0'), 3);
   assert.equal(angleDiff(359, 1), 2); assert.equal(angleDiff(10, 350), 20);
   const p = { answer: 100, grade: 'rel', tol: 0.15 };
-  assert.equal(gradeBoss(p, '100.9').correct, true); assert.equal(gradeBoss(p, '101.1').correct, false);
-  assert.equal(gradeBoss(p, '100.05', true).precisionMult, 1.5); assert.equal(gradeBoss(p, '100.3', true).precisionMult, 1.2);
-  assert.equal(gradeBoss(p, '100.05', false).precisionMult, 1);
-  assert.equal(gradeBoss({ answer: 359.5, grade: 'angle' }, '0.2').correct, true);
-  assert.equal(gradeBoss({ answer: 1000, grade: 'log' }, '1900').correct, true);
-  assert.equal(gradeBoss({ answer: 1000, grade: 'log' }, '2100').correct, false);
-  assert.equal(gradeBoss({ answer: 12.5, answerStr: '12.5', sigfigs: 3, grade: 'sigfig' }, '12.50').correct, false);
-  assert.equal(gradeBoss({ answer: 12.5, answerStr: '12.5', sigfigs: 3, grade: 'sigfig' }, '12.5').correct, true);
   const m = gradeMinigame(p, '107.5'); assert.ok(Math.abs(m.accuracy - 0.5) < 1e-9);
   assert.equal(gradeMinigame(p, '101').perfect, true);
 });
@@ -172,35 +198,23 @@ test('equipment: equip swaps the previous item back to inventory', () => {
   assert.equal(s.equip.boots, 'work_boots'); assert.equal(s.equip.back, 'oxygen_tank');
   assert.equal(equip(s, 'lime'), false);
 });
-test('every boss in order falls to correct answers at base Force in ceil(HP / Force) hits per phase', () => {
+test('every boss in order falls to correct answers at base Force in ceil(HP / Force) hits', () => {
   const s = defaultState(0); const rng = new RNG(77);
   for (const j of Object.keys(s.jobs)) s.jobs[j].xp = xpForLevel(20, j);
   let guard = 0;
   for (const b of BOSSES) {
-    const phases = b.cert ? b.phases.length : 1;
     let solves = 0;
     while (currentBoss(s)?.id === b.id && guard++ < 5000) {
-      const p = bossProblem(s, rng);
-      const r = attemptBoss(s, p, p.grade === 'sigfig' ? p.answerStr : String(p.answer), rng, 0);
-      assert.ok(r.correct, `${b.id}: exact answer judged wrong (${p.type})`);
+      const p = bossProblem(s, rng), part = p.parts[p.part];
+      const r = attemptBoss(s, correctInput(part), rng, 0);
+      assert.ok(r.correct, `${b.id}: exact answer judged wrong (${p.template})`);
       solves++;
     }
-    const most = phases * Math.ceil(bossMaxHP(b) / 60), fewest = phases * Math.ceil(bossMaxHP(b) / (60 * B.boss.precision[0].mult));
-    assert.ok(solves <= most && solves >= fewest, `${b.id}: ${solves} solves`); // exact answers earn the precision bonus after 1.6
+    const most = Math.ceil(bossMaxHP(b) / 60), fewest = Math.ceil(bossMaxHP(b) / (60 * B.boss.precision[0].mult));
+    assert.ok(solves <= most && solves >= fewest, `${b.id}: ${solves} solves`); // exact answers earn the precision bonus after the Rounding Error
   }
   assert.equal(currentBoss(s), null);
   for (const f of ['snacks', 'tourists', 'greenhouse', 'shipping', 'cargoTier2', 'customsOffice', 'precision', 'chapterEnd']) assert.ok(s.unlocks[f], f);
-});
-test('rounded answers just inside the boss tolerance still count', () => {
-  const rng = new RNG(8);
-  for (const b of BOSSES) for (const type of b.cert ? b.phases : b.types) {
-    for (let i = 0; i < 30; i++) {
-      const s = defaultState(0); s.boss.idx = BOSSES.indexOf(b);
-      const p = bossProblem(s, rng);
-      if (p.grade !== 'rel') continue;
-      assert.ok(gradeBoss(p, String(+p.answer.toPrecision(4))).correct, `${type}: 4 s.f. answer rejected`);
-    }
-  }
 });
 test('hydroponics: grow-time limit, harvest by click, withered gives nothing, discard', () => {
   const s = defaultState(0); const rng = new RNG(3);

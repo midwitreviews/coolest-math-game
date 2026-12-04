@@ -32,8 +32,8 @@ Idle Games* I–III (Kongregate, 2016); the OpenStax UP1 Chapter 1 problem sets.
 8. **Show the next two unlocks**, not the whole tree.
 9. **Let people who already know it skip ahead.** Every boss can be fought as soon as it
    appears.
-10. **Juice is feedback.** Pops, shakes, sounds and reveals tell you what happened. Use them
-   for that, not as decoration.
+10. **Make it look and feel good.** Pops, shakes, sounds and reveals tell you what happened,
+   and decoration and polish are welcome anywhere they make the station nicer to be in.
 
 ## 1. The loop
 
@@ -290,15 +290,30 @@ reused, and the maths would only be done once per crop.
 
 ## 7. Bosses
 
-- **Templates:** each boss has 3–5 hand-written word problems with random numbers. Each hit
-  draws a new template. Each template has an independent answer-check test.
-- **HP:** 3–4 problems at the expected Force; 2 at minimum.
+- **OpenStax level (owner, 2026-12-04):** boss problems are essentially the problems from the
+  chapter's OpenStax problem list (for Chapter 1: problems 14–89 on the
+  [Chapter 1 Problems](https://openstax.org/books/university-physics-volume-1/pages/1-problems)
+  page, its Additional and Challenge Problems), in type *and* complexity, re-themed for the
+  station with fresh random numbers. If a boss problem is easier than the book's, we aren't
+  teaching. Each template names the OpenStax problems it is modelled on.
+- **Templates:** each boss has 3–5 templates. Each new problem draws a different template from
+  the last. Each template has an independent answer-check test.
+- **Answer kinds**, so the book's questions can be asked as the book asks them: a number with a
+  unit; a number plus a prefix picked from a list ("between 1 and 1000", #25); exponents of M, L
+  and T or of kg, m and s (#52, #80); several numbers (value ± uncertainty, #76; exponents a, b, c,
+  #88); ticking every dimensionally consistent equation (#50); an estimate within ×2 (§1.5); a
+  value with the correct significant figures (#77).
+- **HP:** 3–4 problems at the expected Force; 2 at minimum (`min(Force, HP / 2)`).
 - **Mistake diagnosis:** each template lists common wrong answers, each with a hint. A wrong
   answer that matches one shows that hint; any other wrong answer shows "Check your units".
-  You keep the same problem until you solve it or press **New problem**.
+  You keep the same problem until you solve it, press **New problem**, or use up its tries
+  (3; 2 for ticking boxes and estimates, so they can't be brute-forced). Then the worked
+  solution is shown and a new problem comes, with no damage dealt.
 - **Cheat Sheet** (from crates and perfect pours): reveals the next step; that hit deals half
   damage.
 - **Study:** a worked example from a *different* template of the same boss.
+- **The Gala** asks one chained problem at a time, (a) to (d) like OpenStax #83. Each correct part
+  is a hit. A part you miss shows its correct value before the next part. At least 4 hits.
 - **Juice:** a correct answer gives a hit shake, damage numbers and a sound; the boss's HP
   bar drains.
 
@@ -620,5 +635,4 @@ A wrong answer key is the worst possible bug. `node --test tests/` must pass bef
 
 ### 13.6 Out of scope for the demo
 
-Chapters 2–17 (see `DESIGN.md`), multiplayer, accounts and servers, prestige, and decorative
-polish that isn't feedback.
+Chapters 2–17 (see `DESIGN.md`), multiplayer, accounts and servers, and prestige.

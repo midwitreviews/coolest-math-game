@@ -12,7 +12,7 @@ notes, decisions and feedback are in git history before commit `02aac00`.
 - [x] Space-station look from `docs/mockups/station.css`: bundled OFL fonts, stroke outlines, plates, LCD stat bar
 
 ### N2: Bosses
-- [ ] Template framework, mistake diagnosis, the 7 bosses' templates with independent answer tests, hit juice
+- [x] Template framework, mistake diagnosis, the 7 bosses' templates with independent answer tests, hit juice
 
 ### N3: Bar
 - [ ] Seats with customer types and Dismiss, mise en place, fixtures and the Lounge renovation, Signature milestones, new levels
@@ -31,18 +31,27 @@ notes, decisions and feedback are in git history before commit `02aac00`.
 
 ## How to test the latest milestone
 
-**N1 (cleanup and the new look):** start the game (`python3 -m http.server` → http://localhost:8000). An old save shows
-"Station refurbished" and starts fresh. The look: LCD stat bar (Force in amber), hazard-striped boss strip, riveted
-plates with cyan headings, sidebar tabs with department LEDs, Russo One / Exo 2 / Share Tech Mono fonts (bundled in
-`fonts/`, no network). Every tab still works: Bar, Hydroponics, Cargo, Training Manuals, Settings, and (debug `` ` ``
-→ "Skip to" 1.5) Shipping. No Point Defense, Refinery, Fabricator, Pod Courier, Automation or Incident tabs exist any
-more, and the debug panel lists only chapter 1 items and problem types. `node tests/balance-sim.mjs 4` still finishes
-chapter 1 at ~110 min (the economy is unchanged; N3–N5 replace it).
+**N2 (bosses):** start the game (`python3 -m http.server` → http://localhost:8000), open the debug panel (`` ` ``)
+and use "Skip to boss" for each of the 7 bosses (Health Inspector §1.2, Syrup Smuggler §1.3, Overgrown Planter §1.3,
+Pedantic Auditor §1.4, Requisition Officer §1.5, Rounding Error §1.6, the Gala §1.7). Each problem is modelled on the
+OpenStax Chapter 1 problems named in its tag (click the tag for the list). "New problem" cycles to another template.
+Type a wrong answer to see the diagnosis hint and the tries pips; run out of tries to see the worked solution. A
+correct answer shakes the card, pops the damage and drains the HP bar. Study opens a worked example of another
+template. The debug panel shows the answer for the current part. The Gala chains parts (a)–(d), and every part is a hit.
+`node --test tests/` checks 500 problems per template against an independent solution.
 
 ## Decisions
 
 _(One line per implementation decision, newest first.)_
 
+- 2026-12-04 N2: boss ids are now inspector, smuggler, overgrown, auditor, requisition, rounding and gala. Unlock rewards
+  stay as they are until N3–N6 rewire them to the spec's unlock order.
+- 2026-12-04 N2: HP is about 3.5 hits at the expected Force (2 hits minimum; the Gala needs at least 4, so its 4-part
+  problems each count). Tries per part: 3, or 2 for guessable kinds (ticking options, exponent boxes, estimates).
+- 2026-12-04 N2: an uncertainty answer is accepted within 20% or as the exact 1-sf rounding. Fermi estimates are accepted within ×2.
+- 2026-12-04 N2: boss sounds wait for N7 (sound milestone). The visual juice is in now.
+- 2026-12-04 (owner): decoration and polish are welcome everywhere (SPEC §0, §13.6, CLAUDE.md updated). Boss problems
+  must be at the level of the OpenStax chapter problems (SPEC §7).
 - 2026-12-04 cleanup: `REDESIGN.md` became `SPEC.md` with an engineering-rules section (§13) carried over from the old
   spec; the old spec and the archived checklists were removed (git history keeps them). `DESIGN.md` was rewritten as a
   loose whole-game vision that matches the spec. Old `(SPEC §x)` references in code comments were dropped.
@@ -59,6 +68,8 @@ _(One line per implementation decision, newest first.)_
 
 _(Newest first.)_
 
+- N2: pacing runs long in the headless sim (learner 131–147 min against a ~2 h target, expert 64 min against 45). N7 tunes it.
+- N2: the job drills (N3–N6) are still easier than the boss problems. They should build up to OpenStax level as they are rebuilt.
 - N1: the Bar, Hydroponics, Shipping and Cargo screens are the old systems in the new look (seat cards, shelf, contracts);
   N3–N5 rebuild them as in SPEC.md. Problem prompts use MathML in the browser's maths font, not Exo 2.
 - N1: the narrow (< 900 px) layout was not rechecked after the restyle.
@@ -70,6 +81,8 @@ _(Newest first.)_
 
 _(Paste batched feedback here or in chat, labelled **bug** or **design**. Newest first.)_
 
+- 2026-12-04 **design**: polish everywhere; N2 go-ahead; boss problems must match the OpenStax chapter problems in
+  complexity. **Done in N2 (SPEC §7).**
 - 2026-12-04 **design**: clean up the repo; keep `DESIGN.md` as a vague vision but make every design doc match what
   we're building. **Done.**
 - 2026-12-04 **design**: Bar layout top to bottom: title/XP, Seats, Pouring, Fixtures. **In SPEC §3, built in N3.**

@@ -26,8 +26,8 @@ Each job's minigame teaches a kind of problem by making you do it. The jobs rais
    occasional thematic lens, not by repeating the drill forever.
 5. **Levels add things to do; money adds power.** Job levels unlock recipes, crops and twists.
    Money buys fixtures and renovations. Bosses give no stats.
-6. **Juice is feedback.** Pops, shakes, short synthesized sounds and crate reveals tell you what
-   happened.
+6. **It should feel good.** Pops, shakes, short synthesized sounds, crate reveals and a station
+   that looks lived-in and polished.
 7. **Finite by design.** The game ends at the Chapter 17 finale. Finishing it should mean you
    understand the book. There is no prestige.
 

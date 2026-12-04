@@ -42,14 +42,13 @@ export const B = {
 
   // ---- Bosses -----------------------------------------------------
   boss: {
-    tolerance: 0.01,           // 1% relative
-    angleTolDeg: 1.0,          // absolute tolerance for angle answers
-    absTol: 0.01,              // absolute tolerance for exponent-type answers
-    fermiFactor: 2,            // fermi boss: within ×2 of reference
-    minHits: 3,                // damage per hit is capped at HP_max / minHits; there is no floor
-    difficulty: 2,             // generator difficulty for regular bosses
-    certDifficulty: 3,         // generator difficulty for certification bosses
-    precision: [               // from 1.6 onward (best matching row applies)
+    tolerance: 0.01,           // 1% relative, unless a template sets its own
+    fermiFactor: 2,            // estimates: within ×2 of the reference
+    minHits: 2,                // damage per hit is capped at HP_max / minHits (SPEC §1); there is no floor
+    maxTries: 3,               // wrong answers on one problem part before its solution is shown
+    maxTriesGuessable: 2,      // the same, for ticking boxes, dimension exponents and estimates
+    cheatSheetDamage: 0.5,     // a hit after using a Cheat Sheet deals this fraction
+    precision: [               // after the Rounding Error (best matching row applies)
       { within: 0.001, mult: 1.5 },
       { within: 0.005, mult: 1.2 },
     ],
@@ -182,15 +181,17 @@ export const B = {
 
 // Boss HP (N). Certification bosses list HP per phase.
 B.bossHP = {
-  'b1.3a': 325, 'b1.3b': 400, 'b1.3c': 450, 'b1.4': 500, 'b1.5': 600, 'b1.6': 700,
-  'cert1': 550,                // per phase (R8: 650 → 550, learners reach the Gala at ~110 N)
+  // about 3.5 correct answers at the Force a learner has when the boss arrives (tests/balance-sim.mjs)
+  inspector: 210, smuggler: 250, overgrown: 285, auditor: 300, requisition: 330, rounding: 350,
+  gala: 630,                   // about 6 correct parts (each Gala problem has 3–4 parts)
 };
+B.bossMinHits = { gala: 4 }; // overrides B.boss.minHits
 
 // Bosses that wait for practice: the boss appears once the job level is reached.
 B.bossRequires = {
-  'b1.3b': { job: 'bar', level: 4 },
-  'b1.3c': { job: 'hydro', level: 3 },
-  'b1.5': { job: 'shipping', level: 2 },
+  smuggler: { job: 'bar', level: 4 },
+  overgrown: { job: 'hydro', level: 3 },
+  requisition: { job: 'shipping', level: 2 },
 };
 
 // Drink recipes. accel: full Accel bonus (m/s²) once filled; price: $ per quality-1 serve;
@@ -338,7 +339,7 @@ B.outposts = {
       { id: 'comet_ice', n: [1, 2], w: 1 }, { id: 'nebula_syrup', n: [1, 2], w: 1 }],
     gear: ['lucky_dice'] },
 };
-B.roadmapLocks = { snacks: 'b1.3a', greenhouse: 'b1.3c', tourists: 'b1.3b', shipping: 'b1.4', customsOffice: 'b1.5' };
+B.roadmapLocks = { snacks: 'inspector', greenhouse: 'overgrown', tourists: 'smuggler', shipping: 'auditor', customsOffice: 'requisition' };
 B.roadmaps.shipping[1].push({ t: 'outpost', id: 'customs', lock: 'customsOffice' });
 
 // Snacks: all need the 1.3a boss. cm: ordered length range; mass: kg of permanent food Mass for a

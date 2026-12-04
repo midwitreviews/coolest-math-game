@@ -7,7 +7,7 @@ import { B } from '../balance.js';
 import { itemDef, slotAccepts } from '../content/items.js';
 import { add, addMoney, equip, unequip } from '../systems/inventory.js';
 import { computeStats, gearStars, gearMassPct, starMult } from '../systems/stats.js';
-import { currentBoss, bossMaxHP, hitsToKill } from '../systems/boss.js';
+import { currentBoss, bossMaxHP, hitsToKill, bossMinHits } from '../systems/boss.js';
 import { fmtMoney, fmtNum, fmtSI } from '../format.js';
 import { toast, tooltip } from './modal.js';
 import { isShelfItem, shelfRoom, shelfCap, storage, shelvingPrice, holdTotal, holdCap } from '../systems/storage.js';
@@ -37,7 +37,7 @@ export function gearPreview(s, id) {
   const parts = [`${b.mass >= a.mass ? '+' : ''}${fmtNum(b.mass - a.mass, 2)} kg`, `${b.force >= a.force ? '+' : ''}${fmtSI(b.force - a.force, 'N')}`];
   if (boss) {
     const hp = s.boss.hp ?? bossMaxHP(boss), max = bossMaxHP(boss);
-    const h1 = hitsToKill(hp, a.force, max), h2 = hitsToKill(hp, b.force, max);
+    const mh = bossMinHits(boss), h1 = hitsToKill(hp, a.force, max, mh), h2 = hitsToKill(hp, b.force, max, mh);
     if (h1 !== h2) parts.push(`hits to kill ${h1} → ${h2}`);
   }
   const prev = s.equip[slot];

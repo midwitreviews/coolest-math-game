@@ -66,27 +66,3 @@ function gradeSigfig(problem, input) {
   return { valid: true, value: v, e: correct ? 0 : 1, correct, valueOk, sfOk,
     accuracy: correct ? 1 : close ? 0.3 : 0, perfect: correct };
 }
-
-// Boss grading: pass/fail at the boss tolerance. Returns { correct, precisionMult }.
-export function gradeBoss(problem, input, precisionOn = false) {
-  if (problem.grade === 'sigfig') {
-    const g = gradeSigfig(problem, input);
-    return { valid: g.valid, correct: g.correct, precisionMult: 1, g };
-  }
-  const v = parseNumber(input);
-  if (v === null) return { valid: false, correct: false, precisionMult: 1 };
-  const e = errorOf(problem, v);
-  let limit, relLike;
-  switch (problem.grade) {
-    case 'angle': limit = B.boss.angleTolDeg; relLike = e / 100; break; // 0.1° counts like 0.1%
-    case 'abs': limit = B.boss.absTol; relLike = null; break;
-    case 'log': limit = Math.log10(B.boss.fermiFactor); relLike = null; break;
-    default: limit = B.boss.tolerance; relLike = e;
-  }
-  const correct = e <= limit + 1e-12;
-  let precisionMult = 1;
-  if (correct && precisionOn && relLike !== null) {
-    for (const row of B.boss.precision) if (relLike <= row.within) { precisionMult = row.mult; break; }
-  }
-  return { valid: true, correct, precisionMult, e, value: v };
-}

@@ -66,6 +66,33 @@ await page.evaluate(() => window.FS.autoplay());
 await closeModals();
 const hp1 = await page.evaluate(() => window.FS.G.state.boss.hp);
 check(hp1 < hp0, `boss: correct answer deals damage (${hp0} → ${hp1})`);
+// A wrong answer typed into the boss screen shows a diagnosis and keeps the problem
+const wrong = await page.evaluate(() => {
+  const s = window.FS.G.state, t0 = s.boss.problem?.template;
+  const inp = document.querySelector('#center .probcard input.ans');
+  if (!inp) return { ok: false, why: 'no input' };
+  inp.value = '123456789'; inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  const sel = document.querySelector('#center .probcard select.unitpick'); if (sel) { sel.value = sel.options[1].value; document.querySelector('#center .probcard .btn.primary').click(); }
+  return { ok: !!document.querySelector('#center .result.bad') && s.boss.problem?.template === t0 };
+});
+check(wrong.ok, 'boss: a wrong answer shows a hint and keeps the problem' + (wrong.why ? ' — ' + wrong.why : ''));
+// Every boss template renders on the boss screen with an answer widget
+const rendered = await page.evaluate(async () => {
+  const { TEMPLATES, generateBossProblem } = await window.FS.bossTemplates();
+  const { BOSSES } = await import('./src/content/bosses.js');
+  const s = window.FS.G.state, bad = [];
+  for (const [i, b] of BOSSES.entries()) for (const t of TEMPLATES[b.id]) {
+    s.boss.idx = i; s.boss.hp = null; for (const j of Object.keys(s.jobs)) s.jobs[j].xp = 1e6;
+    s.boss.problem = generateBossProblem(b.id, window.FS.G.rng, null, t.id);
+    window.FS.showTab('bar'); window.FS.showTab('boss');
+    const c = document.querySelector('#center .probcard');
+    if (!c || !c.querySelector('.answer') || !c.querySelector('.prompt math, .prompt')) bad.push(t.id);
+  }
+  s.boss.idx = 0; s.boss.hp = null; s.boss.problem = null; for (const j of Object.keys(s.jobs)) s.jobs[j].xp = 0;
+  window.FS.showTab('boss');
+  return bad;
+});
+check(rendered.length === 0, 'boss: every template renders with an answer widget' + (rendered.length ? ': ' + rendered.join(', ') : ''));
 
 // Unlock everything and visit every tab again
 await page.evaluate(() => { window.FS.debug.unlockEverything(); window.FS.debug.refresh(); });

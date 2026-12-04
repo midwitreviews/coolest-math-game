@@ -39,8 +39,8 @@ This is **Force Station**: a browser-based incremental RPG that teaches universi
   the new content yourself through the debug panel and screenshot it to check it works.
 - Audio: only short sounds synthesized at runtime (WebAudio, no audio files), with a mute
   toggle in Settings. No network calls at runtime. No SS13 or Space Station Idle sprites or code.
-- Juice is welcome where it is feedback (number pops, hit shakes, crate opening, level-up
-  flashes). No purely decorative beautification passes.
+- Polish is welcome everywhere: juice (number pops, hit shakes, crate opening, level-up flashes)
+  and decoration that makes the station look good. Keep `prefers-reduced-motion` respected.
 - Chapters 2–3 code was deleted in N1 (it stays in git history). Don't bring it back.
 
 ## Finishing a milestone

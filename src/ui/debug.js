@@ -13,6 +13,8 @@ import { B } from '../balance.js';
 import { toast } from './modal.js';
 import { activeBosses } from '../systems/boss.js';
 import { TABS } from './tabs.js';
+import { correctInput } from '../systems/bossgrade.js';
+import { plain } from '../tex.js';
 
 const sel = (opts, cls = '') => h('select' + cls, opts.map(([v, l]) => h('option', { value: v }, l)));
 const num = (v, w = 70) => h('input', { type: 'number', value: v, style: { width: w + 'px' } });
@@ -24,7 +26,7 @@ export function skipToBoss(idx) {
     grantReward(s, BOSSES[s.boss.idx].reward);
     s.boss.idx++; s.stats.bossesCleared = (s.stats.bossesCleared ?? 0) + 1;
   }
-  s.boss.phase = 0; s.boss.hp = null; s.boss.attempts = 0;
+  s.boss.hp = null; s.boss.attempts = 0; s.boss.problem = null;
   ensureBoss(s);
 }
 export function setRank(type, rank) {
@@ -54,6 +56,7 @@ let ansEl = null;
 function updateAnswer() {
   if (!ansEl) return;
   const p = G.currentProblem;
+  if (p?.kind) { const c = correctInput(p); ansEl.textContent = plain(p.answerText) + '  →  ' + JSON.stringify(c); return; }
   ansEl.textContent = p ? `${p.grade === 'sigfig' ? p.answerStr : +p.answer.toPrecision(6)} ${p.unit ?? ''}` : '(no problem on screen)';
 }
 function done(msg) { markDirty('stats', 'side', 'inv'); save(); if (msg) toast(msg); G.ui.rerenderView?.(); }

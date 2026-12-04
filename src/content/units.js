@@ -37,6 +37,13 @@ export const UNITS = {
   'ft/s²': { name: 'feet per second squared', kind: 'acceleration', what: 'Acceleration in imperial units: 1 ft/s² = 0.3048 m/s².' },
   N: { name: 'newton', kind: 'force', what: 'The SI unit of force: 1 N = 1 kg·m/s², the push that speeds up 1 kg by 1 m/s every second. Your Force stat is in N (Force = Mass × Accel).' },
   J: { name: 'joule', kind: 'energy / work', what: 'The SI unit of energy: 1 J = 1 N·m, a 1 N push over 1 m.' },
+  yr: { name: 'year', kind: 'time', what: 'About 365.25 days, or 3.156 × 10⁷ s.' },
+  mol: { name: 'mole', kind: 'amount', what: 'A count of particles: 1 mol is about 6.02 × 10²³ of them. g/mol is the mass of one mole.' },
+  mi: { name: 'mile', kind: 'length', what: 'An imperial length: 1 mi = 1.609 km.' },
+  lbm: { name: 'pound-mass', kind: 'mass', what: 'An imperial mass: 1 lbm = 0.4536 kg.' },
+  'mi/h': { name: 'miles per hour', kind: 'speed', what: 'An imperial road speed: 1 mi/h = 1.609 km/h.' },
+  '%': { name: 'percent', kind: 'ratio', what: 'Per hundred: 15% means 15/100 = 0.15.' },
+  prefix: { name: 'metric prefixes', kind: 'prefixes', what: 'A prefix multiplies a unit by a power of ten: f (femto) 10⁻¹⁵, p (pico) 10⁻¹², n (nano) 10⁻⁹, μ (micro) 10⁻⁶, m (milli) 10⁻³, c (centi) 10⁻², k (kilo) 10³, M (mega) 10⁶, G (giga) 10⁹, T (tera) 10¹², P (peta) 10¹⁵. So 5 μs = 5 × 10⁻⁶ s.' },
   '°': { name: 'degree', kind: 'angle', what: 'A full turn is 360°. In this game angles are measured counter-clockwise from the +x axis.' },
 };
 
@@ -47,7 +54,14 @@ export function unitKeys(u) {
   const n = normUnit(u);
   if (!n) return [];
   if (UNITS[n]) return [n];
-  const parts = n.split('/').map(x => x.trim()).map(x => UNITS[x] ? x : x.replace(/[²³]$/, ''));
-  if (parts.every(x => UNITS[x])) return [...new Set(parts)];
+  const keysOf = x => {
+    if (UNITS[x]) return [x];
+    const y = x.replace(/[²³]$/, '');
+    if (UNITS[y]) return [y];
+    const m = /^(P|T|G|M|k|c|m|μ|n|p|f)(s|m|g|L|J|N)$/.exec(y); // a prefixed SI unit
+    return m ? ['prefix', m[2]] : null;
+  };
+  const parts = n.split('/').map(x => x.trim()).map(keysOf);
+  if (parts.every(Boolean)) return [...new Set(parts.flat())];
   return null; // not a unit we know (e.g. Fermi counts like "sheets")
 }

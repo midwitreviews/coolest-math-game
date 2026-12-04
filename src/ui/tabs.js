@@ -1,12 +1,12 @@
 // Tab registry: department, unlock rule, lock text, view module, badge.
 import { readyCount } from '../systems/hydro.js';
-import { currentBoss, bossWaiting, damageFor, bossMaxHP } from '../systems/boss.js';
+import { currentBoss, bossWaiting, damageFor, bossMaxHP, bossMinHits } from '../systems/boss.js';
 import { readyToShip } from '../systems/shipping.js';
 
 export const DEPTS = ['Service', 'Supply', 'Science', 'Command'];
 const ALL_TABS = [
   // pinned: shown above the department groups
-  { id: 'boss', name: 'Current Boss', icon: '💀', dept: 'Command', pinned: true, unlocked: () => true, badge: (s, now, force) => { const b = currentBoss(s); return !!b && !bossWaiting(s) && s.boss.hp !== null && damageFor(force, bossMaxHP(b)) >= s.boss.hp - 1e-9; } },
+  { id: 'boss', name: 'Current Boss', icon: '💀', dept: 'Command', pinned: true, unlocked: () => true, badge: (s, now, force) => { const b = currentBoss(s); return !!b && !bossWaiting(s) && s.boss.hp !== null && damageFor(force, bossMaxHP(b), 1, bossMinHits(b)) >= s.boss.hp - 1e-9; } },
   { id: 'bar', name: 'Bar', icon: '🍸', dept: 'Service', job: 'bar', unlocked: () => true, badge: s => (s.bar?.seats ?? []).some(Boolean) && !s.bar?.order },
   { id: 'hydro', name: 'Hydroponics', icon: '🌱', dept: 'Service', job: 'hydro', unlocked: () => true,
     badge: (s, now) => readyCount(s, now) > 0 },

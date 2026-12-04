@@ -99,6 +99,7 @@ function boot() {
 
   // Test/debug handle (used by tests/smoke.mjs).
   window.FS = { G, showTab, save, autoplay: (...a) => G.view?.autoplay?.(...a), renderDebug,
+    bossTemplates: () => import('./bosses/index.js'),
     debug: { unlockEverything, skipToBoss, setRank, setLevel, fastForward: min => fastForward(min * B.time.MIN), refresh: () => { markDirty('stats', 'side', 'inv'); showTab(G.tab); } } };
 }
 boot();

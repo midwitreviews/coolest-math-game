@@ -10,7 +10,7 @@
 //   \Delta \alpha … \omega (Greek), \left( \right) (sizes ignored), spacing \, \; \quad \  \!
 // \unit{...} prints an upright unit and is how the unit glossary finds units in a prompt.
 
-const GREEK = { alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', theta: 'θ', lambda: 'λ', mu: 'μ', pi: 'π',
+const GREEK = { alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', theta: 'θ', lambda: 'λ', mu: 'μ', kappa: 'κ', pi: 'π',
   rho: 'ρ', sigma: 'σ', tau: 'τ', phi: 'ϕ', varphi: 'φ', omega: 'ω', Delta: 'Δ', Sigma: 'Σ', Omega: 'Ω', Theta: 'Θ', Phi: 'Φ' };
 const OPS = { times: '×', cdot: '·', div: '÷', pm: '±', mp: '∓', approx: '≈', le: '≤', ge: '≥', ne: '≠', to: '→', Rightarrow: '⇒', implies: '⇒',
   int: '∫', sum: '∑', partial: '∂', infty: '∞', circ: '∘', degree: '°', ldots: '…', propto: '∝', lt: '<', gt: '>', sim: '∼' };

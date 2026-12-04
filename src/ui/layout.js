@@ -3,7 +3,7 @@ import { h, mount, bar, btn } from './dom.js';
 import { G, now, markDirty, save } from '../game.js';
 import { TABS, DEPTS, tabById } from './tabs.js';
 import { computeStats } from '../systems/stats.js';
-import { currentBoss, bossMaxHP, ensureBoss, bossWaitText, damageFor, hitsToKill } from '../systems/boss.js';
+import { currentBoss, bossMaxHP, ensureBoss, bossWaitText, damageFor, hitsToKill, bossMinHits } from '../systems/boss.js';
 import { B } from '../balance.js';
 import { itemDef } from '../content/items.js';
 import { recipeName } from '../content/recipes.js';
@@ -72,23 +72,23 @@ export function renderStatbar() {
 function renderBossStrip(s, force) {
   const boss = ensureBoss(s);
   const wait = boss ? bossWaitText(s, boss) : '';
-  const sig = boss ? `${boss.id}:${s.boss.phase}:${wait ? 'w' : ''}` : 'done';
+  const sig = boss ? `${boss.id}:${wait ? 'w' : ''}` : 'done';
   if (sig !== sb.bossSig) {
     sb.bossSig = sig; sb.prevHits = null;
     if (!boss) { sb.hp = null; mount(sb.strip, h('span.good', 'Chapter 1 complete. Chapter 2 coming soon.')); return; }
-    const phase = boss.cert ? ` (phase ${s.boss.phase + 1}/${boss.phases.length})` : '';
     sb.hp = bar(1, '', 'hp'); sb.dmg = bar(0, '', 'force'); sb.hits = h('b.hits');
-    mount(sb.strip, h('span.bs-name', h('span.k', 'Boss: '), boss.name + phase),
+    mount(sb.strip, h('span.bs-name', h('span.k', 'Boss: '), `${boss.icon} ${boss.name}`),
       wait ? h('span.bs-wait', wait) : h('div.bs-bars', sb.hp, sb.dmg),
       wait ? null : h('span.bs-hits', 'hits to kill: ', sb.hits));
   }
   if (!boss || wait) return;
   const max = bossMaxHP(boss), hp = Math.max(0, s.boss.hp);
-  const dmg = damageFor(force, max);
+  const mh = bossMinHits(boss);
+  const dmg = damageFor(force, max, 1, mh);
   const setW = (b, f) => { const w = (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%'; if (b.firstChild.style.width !== w) b.firstChild.style.width = w; };
   setW(sb.hp, hp / max); setText(sb.hp.lastChild, `${fmtSI(hp, 'N')} / ${fmtSI(max, 'N')}`);
-  setW(sb.dmg, dmg / max); setText(sb.dmg.lastChild, `one hit: ${fmtSI(dmg, 'N')}${dmg >= max / B.boss.minHits - 1e-9 ? ' (cap)' : ''}`);
-  const hits = hitsToKill(hp, force, max);
+  setW(sb.dmg, dmg / max); setText(sb.dmg.lastChild, `one hit: ${fmtSI(dmg, 'N')}${dmg >= max / mh - 1e-9 ? ' (cap)' : ''}`);
+  const hits = hitsToKill(hp, force, max, mh);
   setText(sb.hits, String(hits));
   if (sb.prevHits !== null && hits < sb.prevHits) { sb.hits.classList.remove('flash'); void sb.hits.offsetWidth; sb.hits.classList.add('flash'); }
   sb.prevHits = hits;
