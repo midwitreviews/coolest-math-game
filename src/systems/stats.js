@@ -1,4 +1,4 @@
-// Stats (SPEC §2.1):
+// Stats:
 //   Force = Mass × Accel
 //   Mass  = (base + food Mass) × (1 + Σ equipped gear Mass %)     gear % add, never multiply
 //   Accel = base + Σ recipe Accel bonuses                           each recipe fills to its own cap

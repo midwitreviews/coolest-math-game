@@ -32,7 +32,7 @@ function buildStatbar() {
 }
 const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };
 const setTitle = (el, t) => { if (el.title !== t) el.title = t; };
-// Hover breakdowns (SPEC §2.1).
+// Hover breakdowns.
 export function massBreakdown(s, st) {
   const gear = st.gearParts.map(([id, p]) => `${itemDef(id).name} +${fmtNum(p * 100, 3)}%`).join(', ');
   return `Mass ${fmtSI(st.mass, 'kg')} = (${B.stats.baseMass} base + ${fmtNum(st.food, 4)} food) × ${fmtNum(1 + st.gearPct, 4)} gear` +
@@ -68,7 +68,7 @@ export function renderStatbar() {
   sb.prev = { mass: st.mass, accel: st.accel };
   renderBossStrip(s, st.force);
 }
-// Boss strip on every tab (SPEC §2.3.1): HP bar, yellow Force bar at the same scale, hits to kill.
+// Boss strip on every tab: HP bar, yellow Force bar at the same scale, hits to kill.
 function renderBossStrip(s, force) {
   const boss = ensureBoss(s);
   const wait = boss ? bossWaitText(s, boss) : '';
@@ -98,7 +98,7 @@ let sideSig = '';
 export function renderSidebar() {
   const s = G.state, t = now();
   const force = computeStats(s, t).force;
-  // Locked tabs are hidden, not greyed (SPEC §4); the boss strip and roadmaps say what's next.
+  // Locked tabs are hidden, not greyed; the boss strip and roadmaps say what's next.
   const groups = [[null, TABS.filter(x => x.pinned && VIEWS[x.id] && x.unlocked(s))], ...DEPTS.map(d => [d, TABS.filter(x => x.dept === d && !x.pinned && VIEWS[x.id] && x.unlocked(s))])];
   const rows = [];
   for (const [d, tabs] of groups) {

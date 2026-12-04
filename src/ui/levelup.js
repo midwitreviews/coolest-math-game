@@ -1,4 +1,4 @@
-// Level-up banner (SPEC §2.5): a big non-blocking banner with a CASSIE quip and what the level unlocked.
+// Level-up banner: a big non-blocking banner with a CASSIE quip and what the level unlocked.
 import { h, mount } from './dom.js';
 import { G } from '../game.js';
 import { B } from '../balance.js';

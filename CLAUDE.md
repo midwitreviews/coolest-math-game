@@ -5,28 +5,26 @@ This is **Force Station**: a browser-based incremental RPG that teaches universi
 
 ## Files that matter
 
-- `REDESIGN.md`: **source of truth** for what to build (the Chapter 1 demo, redesigned for fun).
-  The owner approved it on 2026-12-04. Follow it.
+- `SPEC.md`: **source of truth** for what to build (the Chapter 1 demo). The owner approved it on
+  2026-12-04. Follow it. §13 holds the engineering rules (tests, grading, generators, look).
 - `PROGRESS.md`: milestone checklist, decisions log, known issues and the owner's feedback.
   Read it first every session. Update it before you finish.
-- `SPEC.md`: the previous spec, superseded by `REDESIGN.md`. Still the reference for the
-  problem-generator test rules (§10) and anything `REDESIGN.md` doesn't cover.
-- `DESIGN.md`: the full-game vision (chapters 4–17 etc.). Context only. Don't build
-  anything from it unless `REDESIGN.md` says so.
+- `DESIGN.md`: a loose vision of the whole game (chapters 2–17 etc.). Context only. Don't build
+  anything from it unless `SPEC.md` says so. Keep it consistent with `SPEC.md`.
 - `docs/mockups/`: the look and layout to build toward (`station.css` is the style source).
 
 ## How to work
 
-- When asked to "implement REDESIGN.md" (or "continue"), build the **next unchecked milestone**
+- When asked to "implement SPEC.md" (or "continue"), build the **next unchecked milestone**
   in `PROGRESS.md`, then the next, committing after each. If your context is getting long,
   stop at a milestone boundary, update `PROGRESS.md`, commit, and say where you stopped.
   The owner will start a fresh session to continue.
 - Small implementation choices: decide, then record them in one line under "Decisions" in
   `PROGRESS.md`.
-- Design changes (anything that changes rules, rewards or scope in `REDESIGN.md`): ask the
+- Design changes (anything that changes rules, rewards or scope in `SPEC.md`): ask the
   owner first, unless they're fixing an obvious bug.
 - When the owner sends feedback, they'll label items **bug** or **design**. Fix bugs first.
-  Log design decisions in `PROGRESS.md` and update `REDESIGN.md` to match.
+  Log design decisions in `PROGRESS.md` and update `SPEC.md` (and `DESIGN.md` if it is affected) to match.
 
 ## Hard rules
 
@@ -34,7 +32,7 @@ This is **Force Station**: a browser-based incremental RPG that teaches universi
   dependencies.** It must work from any static server and GitHub Pages.
 - **Every tunable number lives in `src/balance.js`.** No magic numbers in game code.
 - **Math correctness is the top priority.** Every problem generator has tests that recheck
-  its answer independently (see SPEC §10 and REDESIGN §7). A wrong answer key is the worst possible bug.
+  its answer independently (see SPEC §7 and §13.4). A wrong answer key is the worst possible bug.
 - Run `node --test tests/` before every commit. It must pass.
 - If Playwright is available (it is in the cloud environment: `require('playwright')`,
   `chromium.launch()`), run `node tests/smoke.mjs` before finishing a milestone. Also play

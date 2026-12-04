@@ -1,4 +1,4 @@
-// A fresh game (SPEC §4.0): the default state plus a first tray of wheat already planted,
+// A fresh game: the default state plus a first tray of wheat already planted,
 // with its answer filled in by CASSIE as the tutorial step.
 import { B } from '../balance.js';
 import { defaultState } from '../state.js';

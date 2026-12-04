@@ -1,4 +1,4 @@
-// Balance simulation (SPEC §11): a scripted "learner" plays chapter 1 with the real systems and prints Force over time.
+// Balance simulation: a scripted "learner" plays chapter 1 with the real systems and prints Force over time.
 // Not a test (not *.test.mjs). Run: node tests/balance-sim.mjs [seed] [skill]   skill: learner (default) | expert
 import { B } from '../src/balance.js';
 import { RNG } from '../src/rng.js';

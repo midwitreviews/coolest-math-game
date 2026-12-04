@@ -1,4 +1,4 @@
-// Shared widgets: job level bar and the roadmap strip (SPEC §2.5).
+// Shared widgets: job level bar and the roadmap strip.
 import { h, bar } from './dom.js';
 import { G } from '../game.js';
 import { jobLevel, xpForLevel, maxLevelOf, JOB_NAMES } from '../systems/jobs.js';
@@ -10,7 +10,7 @@ function levelBar(job) {
   const max = L >= maxLevelOf(job);
   return h('div', { style: { flex: 1 } }, bar(max ? 1 : (xp - a) / Math.max(1, b - a), max ? 'max level' : `${Math.floor(xp)} / ${b} xp`, 'xp'));
 }
-// Mastery is recorded but hidden in chapter 1 (SPEC §2.4): views only show the job level bar.
+// Mastery is recorded but hidden in chapter 1: views only show the job level bar.
 export function masteryPanel(types, job) {
   if (!job) return null;
   if (ROADMAP_JOBS.includes(job)) return roadmapStrip(job);

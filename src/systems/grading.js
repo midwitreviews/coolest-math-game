@@ -1,4 +1,4 @@
-// Answer parsing and grading (SPEC §2.2).
+// Answer parsing and grading.
 import { B } from '../balance.js';
 
 const NUM_RE = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;

@@ -1,4 +1,4 @@
-/* Force Station: space-station flash-game look (REDESIGN §3, docs/mockups/station.css).
+/* Force Station: space-station look, taken from docs/mockups/station.css.
    Fonts are bundled (OFL, see fonts/LICENSE-*.txt); no network at runtime. */
 @font-face { font-family: "Russo One"; src: url(../fonts/russo-one-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: block; }
 @font-face { font-family: "Exo 2"; src: url(../fonts/exo-2-latin-500-normal.woff2) format("woff2"); font-weight: 500; font-display: block; }

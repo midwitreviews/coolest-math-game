@@ -20,28 +20,27 @@ export const B = {
     toastMs: 4 * SEC,
   },
 
-  // ---- Stats (SPEC §2.1) ------------------------------------------------------
+  // ---- Stats ------------------------------------------------------
   stats: {
     // Force = Mass × Accel; Mass = (base + food Mass) × (1 + Σ gear Mass %); Accel = base + Σ recipe bonuses
     baseMass: 60,              // kg
     baseAccel: 1.0,            // m/s²
-    exoticMassEach: 5,         // kg per absorbed exotic matter (shelved chapter 2 Refinery; not in the formula)
   },
 
-  // ---- Gear (SPEC §4.5) -------------------------------------------------------
+  // ---- Gear -------------------------------------------------------
   gear: {
     maxStars: 5,               // duplicates raise an owned item's stars up to this
     starStep: 0.125,           // each star above ★1 adds this fraction of the base effect
   },
 
-  // ---- Grading (SPEC §2.2) ----------------------------------------------------
+  // ---- Grading ----------------------------------------------------
   grading: {
     perfectThreshold: 0.02,    // e ≤ 2% is "perfect"
     nearZeroAbs: 1e-6,
     perfectFracNonRel: 0.1,    // angle/abs/log answers: perfect if e ≤ tol × this         // answers with |ans| below this use absolute error
   },
 
-  // ---- Bosses (SPEC §2.3) -----------------------------------------------------
+  // ---- Bosses -----------------------------------------------------
   boss: {
     tolerance: 0.01,           // 1% relative
     angleTolDeg: 1.0,          // absolute tolerance for angle answers
@@ -56,7 +55,7 @@ export const B = {
     ],
   },
 
-  // ---- Mastery (SPEC §2.4) ----------------------------------------------------
+  // ---- Mastery ----------------------------------------------------
   mastery: {
     window: 20,
     ranks: [ // rank index = position + 1
@@ -68,9 +67,9 @@ export const B = {
     ],
   },
 
-  // ---- Job levels (SPEC §2.5) -------------------------------------------------
+  // ---- Job levels -------------------------------------------------
   jobs: {
-    // Chapter 1 jobs (SPEC §2.5): levels 1–10, xpTables[job][L − 1] = total XP needed for level L.
+    // Chapter 1 jobs: levels 1–10, xpTables[job][L − 1] = total XP needed for level L.
     // Tuned so early levels take ~3–5 min and Lv 10 takes ~1.5–2 h of play overall.
     xpTables: {
       bar: [0, 25, 60, 110, 180, 270, 390, 540, 720, 950],
@@ -81,13 +80,13 @@ export const B = {
     difficultyByLevel: [[1, 1], [4, 2], [8, 3]],
   },
 
-  // ---- Roadmaps (SPEC §2.5, §4.1.7, §4.2.1, §4.3.3) ------------------------------
-  // Starters given when a node unlocks (SPEC §2.5).
+  // ---- Roadmaps ------------------------------
+  // Starters given when a node unlocks.
   starter: { seeds: 3, supplies: 3 },
 
-  // ---- Bar (SPEC §4.1): drinks and snacks, one job -----------------------------
+  // ---- Bar: drinks and snacks, one job -----------------------------
   bar: {
-    recipePoints: 5,           // points to fill a recipe's Accel bonus (SPEC §4.1.5); a serve adds its quality
+    recipePoints: 5,           // points to fill a recipe's Accel bonus; a serve adds its quality
     // seats and customers
     seatsAtLevel: { 1: 1, 3: 2, 7: 3 }, // Bar level → seats (highest reached applies)
     substitutes: { starfruit: ['mutant_starfruit'] }, // used when the real ingredient runs out
@@ -116,32 +115,29 @@ export const B = {
     rubberGlovesTolMult: 1.05,
     goldenJiggerTolMult: 1.25,
     xpPerServe: 10,            // base XP for a quality-1 serve (× recipe xpMult)
-    // shelved first-build tiers: still read by the chapter 2 Auto-Dispenser
-    tiers: [{ level: 1, ings: [1, 1], dense: [0, 0], diff: 1, price: 4, xp: 6 }],
   },
 
-  // ---- Storage (SPEC §2.6) -----------------------------------------------------
+  // ---- Storage -----------------------------------------------------
   storage: {
     shelfBase: 10,             // starting cap per Bar ingredient
     shelvingStep: 5,           // each Shelving bought adds this to every cap
     shelvingPrice: 40,         // × 1.5^n
     shelvingGrowth: 1.5,
     holdBase: 40,              // Cargo hold total capacity (produce overflow; export only)
-    // roadmap shelf bonuses (SPEC §4.1.7 Bar Lv 4; §4.2.1 Hydroponics Lv 9, produce only)
+    // roadmap shelf bonuses
     roadmapBonuses: [{ job: 'bar', level: 4, add: 5 }, { job: 'hydro', level: 9, add: 5, types: ['produce'] }],
-    holdBonuses: [{ job: 'shipping', level: 7, mult: 1.5 }], // SPEC §4.3.3 Lv 7: hold +50%
+    holdBonuses: [{ job: 'shipping', level: 7, mult: 1.5 }], // Shipping Lv 7: hold +50%
   },
 
-  // ---- Snack extruder (SPEC §4.1.3) ---------------------------------------------
+  // ---- Snack extruder ---------------------------------------------
   extruder: {
     tol: 0.12,
     startSpeed: 4,             // cm/s when the hold starts
     accel: 6,                  // cm/s² while held
     rulerMaxCm: 120,
-    xpPerSnack: 12,            // shelved Auto-Extruder only
   },
 
-  // ---- Quartermaster (SPEC §4.3) ----------------------------------------------
+  // ---- Quartermaster ----------------------------------------------
   fermi: {
     perfect: 0.15, good: 0.5, partial: 1.0, // |log10(guess/ref)| thresholds
     cratesPerfect: 2, cratesGood: 1, partialCrateChance: 0.3,
@@ -151,7 +147,7 @@ export const B = {
     accuracyScale: 1.0,        // accuracy = clamp(1 − score / this) for mastery
   },
 
-  // ---- Hydroponics (SPEC §4.4) ------------------------------------------------
+  // ---- Hydroponics ------------------------------------------------
   hydro: {
     trays: 2,                  // at the start
     traysAtLevel: { 3: 1, 7: 1 }, // Hydroponics level → extra trays (roadmap)
@@ -172,7 +168,7 @@ export const B = {
     growJitter: 0.2,           // ± fraction around the crop's grow time
   },
 
-  // ---- Economy (SPEC §7) ------------------------------------------------------
+  // ---- Economy ------------------------------------------------------
   economy: {
     sellDropPerUnit: 0.02,     // each unit sold drops price 2%
     sellFloor: 0.5,
@@ -190,14 +186,14 @@ B.bossHP = {
   'cert1': 550,                // per phase (R8: 650 → 550, learners reach the Gala at ~110 N)
 };
 
-// Bosses that wait for practice (SPEC §2.3, §4.6): the boss appears once the job level is reached.
+// Bosses that wait for practice: the boss appears once the job level is reached.
 B.bossRequires = {
   'b1.3b': { job: 'bar', level: 4 },
   'b1.3c': { job: 'hydro', level: 3 },
   'b1.5': { job: 'shipping', level: 2 },
 };
 
-// Drink recipes (SPEC §4.1.6). accel: full Accel bonus (m/s²) once filled; price: $ per quality-1 serve;
+// Drink recipes. accel: full Accel bonus (m/s²) once filled; price: $ per quality-1 serve;
 // xp: × B.bar.xpPerServe. ingredients: stock units used (water is free). lines: what gets poured, each from
 // one ingredient: by 'vol' (unit-volume) or 'mass' (density, ρ in g/mL), ml: target range in mL, opt: line
 // appears half the time. massLines: [min, max] of the `canMass` lines given by mass. units: volume units.
@@ -243,12 +239,12 @@ B.prices = {
   seed_mutant_starfruit: { sell: 40 },
   cheat_sheet: { sell: 10 },
   rubber_gloves: { buy: 60, sell: 20 }, work_boots: { buy: 60, sell: 20 }, oxygen_tank: { buy: 150, sell: 50 }, hard_hat: { buy: 120 }, padded_vest: { buy: 350 },
-  // Bar supplies (SPEC §4.4.2): snack prices roughly break even against these
+  // Bar supplies: snack prices roughly break even against these
   ice: { buy: 1, sell: 3 }, dough: { buy: 2 }, salt: { buy: 1 }, bun: { buy: 2 }, synthmeat: { buy: 3 }, cheese: { buy: 3 },
   salvage_crate: { sell: 15 },
 };
 
-// Crops (SPEC §4.2). level: Hydroponics level; lock: unlock flag also needed; growMin: real minutes (± growJitter);
+// Crops. level: Hydroponics level; lock: unlock flag also needed; growMin: real minutes (± growJitter);
 // yield: produce per harvest at ×1.0; xp: Hydroponics XP for a perfect harvest.
 B.crops = {
   wheat: { level: 1, growMin: 2, yield: 3, xp: 12 },
@@ -301,7 +297,7 @@ B.roadmaps = {
     10: [{ t: 'perk', text: 'Standing order: pin one contract to repeat when filled' }],
   },
 };
-// Shipping Desk (SPEC §4.3).
+// Shipping Desk.
 B.shipping = {
   refreshMin: 8,               // an empty slot gets a new contract every this many minutes (also offline)
   fasterLevel: 4, fasterMult: 0.75, // from this level, refreshes take × this
@@ -324,7 +320,7 @@ B.shipping = {
   customsMult: 2,              // Customs Office contracts: wants and offer rolls × this
   holdUpgrade: 10,             // Customs Office hold upgrade: + this many hold slots
 };
-// Outposts (SPEC §4.3.2). level: Shipping level (lock: boss flag instead); wants: produce (and imports for Rigel);
+// Outposts. level: Shipping level (lock: boss flag instead); wants: produce (and imports for Rigel);
 // offers: weighted rolls { id, n: [min, max] } or { bundle: {id: n} } or { upgrade }; gear: the gear-roll table.
 B.outposts = {
   kepler: { name: 'Kepler Mining', crew: [40, 120], noun: 'miners', level: 1, wants: ['wheat', 'lime'],
@@ -345,7 +341,7 @@ B.outposts = {
 B.roadmapLocks = { snacks: 'b1.3a', greenhouse: 'b1.3c', tourists: 'b1.3b', shipping: 'b1.4', customsOffice: 'b1.5' };
 B.roadmaps.shipping[1].push({ t: 'outpost', id: 'customs', lock: 'customsOffice' });
 
-// Snacks (SPEC §4.1.6): all need the 1.3a boss. cm: ordered length range; mass: kg of permanent food Mass for a
+// Snacks: all need the 1.3a boss. cm: ordered length range; mass: kg of permanent food Mass for a
 // quality-1 serve (× streak); price: $; xp: × B.bar.xpPerServe; diff: unit-length pool (1 mm/cm/m, 2 + in/ft, 3 + yd);
 // rare: held ingredient needed for it to be ordered.
 B.snacks = {
@@ -371,12 +367,12 @@ B.loot = {
 
 // Cargo Shop stock: tier 1 at start, tier 2 after boss 1.5.
 B.shop = {
-  tier1: ['ice', 'seed_wheat', 'seed_lime'],        // Supplies (SPEC §4.4.2)
+  tier1: ['ice', 'seed_wheat', 'seed_lime'],        // Supplies
   gear: ['rubber_gloves', 'work_boots', 'oxygen_tank'], // the Locker's gear shop
   gearTier2: ['hard_hat', 'padded_vest'],
   bulkPack: 5, bulkDiscount: 0.8, // Cargo tier 2: ×5 packs at this fraction of the price
   snackSupplies: ['dough', 'salt', 'bun', 'synthmeat', 'cheese'], // after the 1.3a boss
-  tier2: [],                    // coffee and starfruit seeds come from Verdant Botany Lab (SPEC §4.4.2)
+  tier2: [],                    // coffee and starfruit seeds come from Verdant Botany Lab
   crateBuyPrice: 120,
 };
 

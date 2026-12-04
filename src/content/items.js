@@ -5,7 +5,7 @@ const I = {};
 function def(id, o) { I[id] = { id, ...o, sell: o.sell ?? B.prices[id]?.sell ?? 1, buy: B.prices[id]?.buy }; }
 
 // Gear: slot, massPct (fraction, e.g. 0.05 = +5% Mass), bonus { key: value } for utility effects.
-// Gear never adds raw Mass or Accel (SPEC §4.5).
+// Gear never adds raw Mass or Accel.
 def('grey_jumpsuit', { name: 'Grey Jumpsuit', icon: '🥼', type: 'gear', slot: 'suit', sell: 1 });
 def('rubber_gloves', { name: 'Rubber Gloves', icon: '🧤', type: 'gear', slot: 'gloves', bonus: { barTol: B.bar.rubberGlovesTolMult - 1 }, desc: 'Bar tolerance +5%' });
 def('padded_vest', { name: 'Padded Vest', icon: '🧥', type: 'gear', slot: 'suit', massPct: 0.10 });
@@ -13,7 +13,7 @@ def('hard_hat', { name: 'Hard Hat', icon: '⛑️', type: 'gear', slot: 'head', 
 def('work_boots', { name: 'Work Boots', icon: '🥾', type: 'gear', slot: 'boots', massPct: 0.05 });
 def('oxygen_tank', { name: 'Oxygen Tank', icon: '🛢️', type: 'gear', slot: 'back', massPct: 0.08 });
 def('golden_jigger', { name: 'Golden Jigger', icon: '🏆', type: 'gear', slot: 'trinket', rare: true, bonus: { barTol: B.bar.goldenJiggerTolMult - 1 }, desc: 'Pour tolerance +25%' });
-// Shipping Desk gear (SPEC §4.5): outpost gear tables
+// Shipping Desk gear: outpost gear tables
 def('lead_apron', { name: 'Lead Apron', icon: '🛡️', type: 'gear', slot: 'suit', massPct: 0.12 });
 def('miners_helmet', { name: "Miner's Helmet", icon: '🔦', type: 'gear', slot: 'head', massPct: 0.08 });
 def('chefs_hat', { name: "Chef's Hat", icon: '🎩', type: 'gear', slot: 'head', bonus: { snackMass: 0.20 }, desc: 'Snacks give +20% Mass' });

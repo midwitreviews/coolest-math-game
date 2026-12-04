@@ -1,4 +1,4 @@
-// Right-column tools: Calculator and Scratchpad (gear lives in Cargo's Locker, SPEC §9).
+// Right-column tools: Calculator and Scratchpad (gear lives in Cargo's Locker).
 // The calculator's "→ Answer" sends its result to the answer box you used last.
 import { h, mount, btn } from './dom.js';
 import { G, save } from '../game.js';
@@ -18,7 +18,7 @@ export function targetAnswerInput() {
 }
 export function sendToAnswer(text) {
   const inp = targetAnswerInput();
-  if (!inp) return false; // the button is disabled when there is no answer box (SPEC §9)
+  if (!inp) return false; // the button is disabled when there is no answer box
   inp.value = text;
   inp.dispatchEvent(new Event('input', { bubbles: true }));
   inp.focus();
@@ -107,7 +107,7 @@ function calculator() {
   };
   sendBtn.disabled = false; syncSend();
   setInterval(syncSend, 300);
-  // Submitting any answer clears the calculator (SPEC §9).
+  // Submitting any answer clears the calculator.
   document.addEventListener('answer-submitted', () => { input.value = ''; out.textContent = '0'; out.classList.remove('err'); });
   const el = h('div.pane.panel.calc', h('h3', 'Calculator'), input, out, h('div.calc-keys', keys), sendBtn,
     h('div.small.dim', 'Trig uses degrees. Type or click; Enter = equals. ', 'The yellow button copies the result into the answer box.'), hist);

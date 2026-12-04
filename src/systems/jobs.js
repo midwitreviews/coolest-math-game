@@ -1,8 +1,8 @@
-// Job XP and levels: RuneScape-style curve, scaled (SPEC §2.5).
+// Job XP and levels: RuneScape-style curve, scaled.
 import { B } from '../balance.js';
 import { emit } from '../events.js';
 
-// Levels 1–10, from B.jobs.xpTables (REDESIGN §4.2).
+// Levels 1–10, from B.jobs.xpTables.
 export function maxLevelOf(job) { return B.jobs.xpTables[job].length; }
 export function xpForLevel(L, job = 'bar') {
   const t = B.jobs.xpTables[job];

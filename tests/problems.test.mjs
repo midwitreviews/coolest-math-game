@@ -28,7 +28,7 @@ function countSF(s) {
 const CHECKS = {
   'unit-volume': (p) => {
     const { value, from, to } = p.params;
-    // The game uses the SPEC's 6-figure factors (29.5735 mL/fl oz); allow 10 ppm vs exact NIST.
+    // The game uses 6-figure factors (29.5735 mL/fl oz); allow 10 ppm vs exact NIST.
     assert.ok(close(p.answer, value * ML[from] / ML[to], 1e-5), `${value} ${from}→${to}: ${p.answer}`);
     assert.ok(p.answer > 0 && p.answer < 1e6);
   },

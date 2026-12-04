@@ -1,4 +1,4 @@
-// Hydroponics (SPEC §4.2): enter minutes until harvest; ripe trays wait for a Harvest click.
+// Hydroponics: enter minutes until harvest; ripe trays wait for a Harvest click.
 import { h, mount, btn, bar } from '../ui/dom.js';
 import { G, now, markDirty, save, setProblem, difficulty, pending as keep, clearPending } from '../game.js';
 import { viewTitle } from '../ui/layout.js';
@@ -75,7 +75,7 @@ export const hydroView = {
         return h('div.tray', h('b', `Tray ${i + 1}: planting ${CROPS[pd.crop].name}`), h('div.prompt', pd.problem.prompt), ab,
           h('div.row', btn('Cancel', () => { delete pending[i]; draw(); }, 'small'), btn('📚 Manual', () => openManualModal(pd.problem.type), 'small')));
       }
-      // Locked crops are hidden (SPEC §2.5): the roadmap shows what's coming.
+      // Locked crops are hidden: the roadmap shows what's coming.
       const crops = Object.keys(B.crops).filter(c => cropUnlocked(s, c));
       return h('div.tray', h('b', `Tray ${i + 1}: empty`), h('div.seedrow', crops.map(c => {
         const seeds = s.inv[CROPS[c].seed] ?? 0, prod = CROPS[c].produce;

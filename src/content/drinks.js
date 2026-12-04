@@ -1,4 +1,4 @@
-// Bar content (SPEC §4.1): customers, silly drink names and ingredients. Orders are built at
+// Bar content: customers, silly drink names and ingredients. Orders are built at
 // random from these lists; the maths (units, densities) is what stays consistent.
 
 export const CUSTOMERS = [

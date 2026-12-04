@@ -1,4 +1,4 @@
-// Bar tab (SPEC §4.1): seats with customers, the ingredient shelf, the layered pour for drinks and the
+// Bar tab: seats with customers, the ingredient shelf, the layered pour for drinks and the
 // extruder for snacks. Bar and Kitchen are one job. Open orders live in the save until served.
 import { h, mount, btn, bar } from '../ui/dom.js';
 import { G, now, markDirty, save, setProblem } from '../game.js';

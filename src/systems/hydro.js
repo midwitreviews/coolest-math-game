@@ -1,4 +1,4 @@
-// Hydroponics logic (SPEC §4.4). Timestamp-based so it runs offline.
+// Hydroponics logic. Timestamp-based so it runs offline.
 import { B } from '../balance.js';
 import { CROPS } from '../content/crops.js';
 import { jobLevel, addXp } from './jobs.js';
@@ -33,7 +33,7 @@ export function cropLockText(state, crop) {
 }
 export function problemTypeFor() { return 'unit-rate'; }
 
-// Rejects impossible grow times (SPEC §4.2): returns a hint string, or '' if the entry is fine.
+// Rejects impossible grow times: returns a hint string, or '' if the entry is fine.
 export function growTimeProblem(crop, enteredMin, trueMin) {
   const name = CROPS[crop]?.name?.toLowerCase() ?? 'crop';
   if (!(enteredMin > 0) || !isFinite(enteredMin)) return 'Enter a positive number of minutes.';
@@ -58,7 +58,7 @@ export function discard(state, idx) {
   state.hydro.trays[idx] = null;
   return true;
 }
-// Harvest by click only (SPEC §4.2). Returns null if the tray is empty or not ripe yet.
+// Harvest by click only. Returns null if the tray is empty or not ripe yet.
 export function harvest(state, idx, rng, now = Date.now()) {
   const t = state.hydro.trays[idx];
   if (!t || !isRipe(t, now)) return null;

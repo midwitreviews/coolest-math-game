@@ -65,7 +65,7 @@ export const manualsView = {
       h('div.panel', h('div.row', keys.map(k => {
         const ok = usable(k);
         const label = `${PROBLEMS[k].section} ${k}${peakRank(s, k) ? ` ★${peakRank(s, k)}` : ''}`;
-        return btn(ok ? label : `🔒 ${label}`, () => show(k), 'small', { disabled: !ok, title: ok ? '' : 'Unlocked by a Chapter 3 boss' });
+        return btn(ok ? label : `🔒 ${label}`, () => show(k), 'small', { disabled: !ok, title: '' });
       }), btn('📏 Units', () => show('units'), 'small'))), page);
     show(opts.type ?? 'unit-volume');
   },

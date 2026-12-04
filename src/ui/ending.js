@@ -1,4 +1,4 @@
-// "Chapter 2: coming soon" screen after The Gala (SPEC §1.1), with run stats.
+// "Chapter 2: coming soon" screen after The Gala, with run stats.
 import { h } from './dom.js';
 import { G, now } from '../game.js';
 import { modal } from './modal.js';

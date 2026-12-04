@@ -1,4 +1,4 @@
-// Fermi question bank (SPEC §4.3). Each template has parameters and computes its own
+// Fermi question bank. Each template has parameters and computes its own
 // reference value from stated "standard assumptions" (shown in the worked solution).
 export const FERMI = [
   { id: 'heartbeats', unit: 'beats', p: r => ({ crew: r.int(20, 400), hours: r.int(6, 12) }),
@@ -74,7 +74,7 @@ export const FERMI = [
     assume: ['Each bookcase is 2 m wide with 6 shelves.', 'About 30 books fit per metre of shelf.'],
     ref: p => p.shelves * 2 * 6 * 30 },
 
-  // Customs forms (SPEC §4.3.1): about a shipment. ctx = { outpost, noun, crew } from the contract.
+  // Customs forms: about a shipment. ctx = { outpost, noun, crew } from the contract.
   { id: 'rotation_drinks', ship: true, unit: 'drinks', p: (r, c) => ({ ...c, weeks: r.int(2, 8) }),
     q: p => `Estimate how many drinks ${p.outpost}'s ${p.crew} ${p.noun} order in a ${p.weeks}-week rotation.`,
     assume: ['Each person orders about 3 drinks a week.'],

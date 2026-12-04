@@ -1,6 +1,6 @@
-// Boss list in order (SPEC §4.6, §5.3, §6.3). `types` alternate per roll; certs have phases.
+// Boss list in order. `types` alternate per roll; certs have phases.
 // reward: { '§': n, items: {id: n}, unlock: [flags] }. Chapter 1 bosses unlock systems,
-// never stats (SPEC §2.3); a starter gift is allowed. Some wait for a job level: B.bossRequires.
+// never stats; a starter gift is allowed. Some wait for a job level: B.bossRequires.
 export const BOSSES = [
   { id: 'b1.3a', ch: 1, section: '1.3', name: 'The Health Inspector', types: ['unit-volume'],
     blurb: 'A clipboard-wielding inspector demands proof that your pours match the regulations. Every measurement, in different units.',

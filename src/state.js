@@ -3,7 +3,7 @@ import { B } from './balance.js';
 
 export const SAVE_KEY = 'forceStation.save';
 export const VERSION = 4;
-// Saves older than this are wiped on load (the redesign, REDESIGN.md), with a one-time notice.
+// Saves older than this are wiped on load (the redesign), with a one-time notice.
 export const WIPE_BELOW = 4;
 export const JOBS = ['bar', 'hydro', 'shipping'];
 

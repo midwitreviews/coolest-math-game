@@ -1,5 +1,5 @@
-// Cargo (SPEC §4.4): Locker (paper doll, owned gear with stars, stat breakdown, gear shop, full inventory) and Supplies.
-// There is no selling (SPEC §2.6).
+// Cargo: Locker (paper doll, owned gear with stars, stat breakdown, gear shop, full inventory) and Supplies.
+// There is no selling.
 import { h, mount, btn } from './dom.js';
 import { G, now, markDirty, save } from '../game.js';
 import { viewTitle, massBreakdown, accelBreakdown } from './layout.js';

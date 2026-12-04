@@ -1,4 +1,4 @@
-// Job roadmaps (SPEC §2.5): what each level unlocks, starters, NEW badges. The node list is B.roadmaps;
+// Job roadmaps: what each level unlocks, starters, NEW badges. The node list is B.roadmaps;
 // the rules a node describes live in their own tables (recipes, crops, seats...).
 import { B } from '../balance.js';
 import { jobLevel } from './jobs.js';

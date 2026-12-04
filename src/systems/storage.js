@@ -1,4 +1,4 @@
-// Storage (SPEC §2.6): every Bar ingredient has a shelf cap; produce that doesn't fit goes to the
+// Storage: every Bar ingredient has a shelf cap; produce that doesn't fit goes to the
 // Cargo hold (export only); if the hold is full too, the excess is composted.
 import { B } from '../balance.js';
 import { itemDef } from '../content/items.js';

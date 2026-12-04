@@ -32,7 +32,7 @@ function doAct(fn) { fn(); markDirty('inv', 'stats', 'side'); save(); }
 
 export function renderInventory() {
   const s = G.state, root = document.getElementById('gear-pane');
-  if (!root) return; // chapter 1: no general inventory panel (SPEC §9); the Locker is in Cargo
+  if (!root) return; // chapter 1: no general inventory panel; the Locker is in Cargo
   if (selected && !(s.inv[selected] > 0)) selected = null;
   const st = computeStats(s, now());
   const doll = h('div.doll', SLOTS.map(slot => {
@@ -75,7 +75,7 @@ export function renderInventory() {
   }
   mount(root,
     h('div.panel', h('h3', 'Equipment'), doll,
-      h('div.small.dim', `Gear: +${fmtNum(st.gearMass, 4)} kg, +${fmtNum(st.gearAccel, 3)} m/s² ${s.permMass.food ? ` · Food +${s.permMass.food.toFixed(2)} kg` : ''}${s.permMass.exotic ? ` · Exotic +${s.permMass.exotic} kg` : ''}`)),
+      h('div.small.dim', `Gear: +${fmtNum(st.gearMass, 4)} kg, +${fmtNum(st.gearAccel, 3)} m/s² ${s.permMass.food ? ` · Food +${s.permMass.food.toFixed(2)} kg` : ''}`)),
     h('div.panel', h('h3', `Inventory (${ids.length})`), actions, grid));
 }
 export function sellItem(id, n) {

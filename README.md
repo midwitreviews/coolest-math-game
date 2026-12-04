@@ -8,7 +8,7 @@ each exam boss.
 
 **Play it here: [https://midwitreviews.github.io/coolest-math-game/](https://midwitreviews.github.io/coolest-math-game/)**
 
-Status: a Chapter 1 demo, being rebuilt to `REDESIGN.md`. See `PROGRESS.md`.
+Status: a Chapter 1 demo, being rebuilt to `SPEC.md`. See `PROGRESS.md`.
 GitHub Pages republishes the site automatically a minute or two after each push to `main`.
 
 ## Play locally
@@ -46,10 +46,9 @@ All tunable numbers are in `src/balance.js`.
 
 ## Docs
 
-- `REDESIGN.md`: what's being built now (the Chapter 1 demo)
+- `SPEC.md`: what's being built now (the Chapter 1 demo)
+- `DESIGN.md`: a loose vision of the whole game
 - `docs/mockups/`: the target look
-- `SPEC.md`: the previous spec (superseded)
-- `DESIGN.md`: the full-game vision
 - `PROGRESS.md`: milestone status, decisions, known issues
 - `CLAUDE.md`: working instructions for Claude Code sessions
 

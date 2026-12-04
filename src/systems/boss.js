@@ -1,5 +1,4 @@
-// Boss system (SPEC §2.3): HP in newtons, each correct answer deals min(Force × precision, HP_max / minHits).
-// Also used by the shelved Incidents.
+// Boss system: HP in newtons, each correct answer deals min(Force × precision, HP_max / minHits).
 import { B } from '../balance.js';
 import { BOSSES } from '../content/bosses.js';
 import { generate } from '../problems/registry.js';
@@ -14,7 +13,7 @@ import { jobLevel, JOB_NAMES } from './jobs.js';
 export function currentBoss(state) { return BOSSES[state.boss.idx] ?? null; }
 export function activeBosses() { return BOSSES; }
 export function bossMaxHP(boss) { return B.bossHP[boss.id]; }
-// A boss whose maths is taught by a job level waits for it (SPEC §2.3). Returns '' when it's here.
+// A boss whose maths is taught by a job level waits for it. Returns '' when it's here.
 export function bossWaitText(state, boss = currentBoss(state)) {
   const req = boss && B.bossRequires[boss.id];
   if (!req || jobLevel(state, req.job) >= req.level) return '';

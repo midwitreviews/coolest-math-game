@@ -1,4 +1,4 @@
-// Mastery per problem type (SPEC §2.4).
+// Mastery per problem type.
 import { B } from '../balance.js';
 import { PROBLEMS } from '../problems/registry.js';
 import { emit } from '../events.js';

@@ -1,4 +1,4 @@
-// Debug panel (SPEC §10.4): backtick or ?debug=1.
+// Debug panel: backtick or ?debug=1.
 import { h, mount, btn } from './dom.js';
 import { G, now, markDirty, save, fastForward } from '../game.js';
 import { ITEMS } from '../content/items.js';

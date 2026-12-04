@@ -1,4 +1,4 @@
-// Shipping Desk (SPEC §4.3): contracts from outposts, customs-form Fermi, imports, rare recipes, gear rolls.
+// Shipping Desk: contracts from outposts, customs-form Fermi, imports, rare recipes, gear rolls.
 import { B } from '../balance.js';
 import { jobLevel, addXp } from './jobs.js';
 import { itemDef } from '../content/items.js';
@@ -94,7 +94,7 @@ export function tickShipping(state, rng, now) {
 }
 export function canShip(state, c) { return !!c && Object.entries(c.wants).every(([id, n]) => available(state, id) >= n); }
 export function starsFor(score) { return B.shipping.stars.find(b => score <= b.max); }
-// Duplicates raise an owned item's stars (SPEC §4.5).
+// Duplicates raise an owned item's stars.
 export function grantGear(state, id) {
   const owned = (state.inv[id] ?? 0) > 0 || Object.values(state.equip).includes(id);
   if (!owned) { add(state, id, 1, { silent: true }); emit(itemDef(id).rare ? 'rare' : 'drop', `${itemDef(id).rare ? 'RARE: ' : 'Gear: '}${itemDef(id).icon} ${itemDef(id).name}!`, { rare: !!itemDef(id).rare, id }); return { id, stars: 1, dup: false }; }

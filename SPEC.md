@@ -1,705 +1,624 @@
-# Force Station: Chapter 1 Spec (rework)
+# Force Station: Chapter 1 spec
 
-This is the build spec for a playable vertical slice covering chapter 1 of
-[OpenStax University Physics Vol. 1](https://openstax.org/books/university-physics-volume-1/pages/1-introduction).
-`DESIGN.md` describes the full game. This file is the source of truth for what to build now.
-If the two disagree, this file wins.
+Status: **approved by the owner on 2026-12-04.** This is the source of truth for what to build now
+(the Chapter 1 demo). `DESIGN.md` is the long-term vision for the whole game; `PROGRESS.md` tracks
+the milestones. The theme is a run-down corporate space station with SS13-flavoured jobs, CASSIE and
+Meridian Logistics. The objective is to teach OpenStax University Physics chapter by chapter:
+minigames teach, bosses test.
 
-_Reworked 2026-12-03 after the owner's first playtest. The first build (chapters 1–3) felt
-meaningless: Force barely mattered, money had no use, jobs didn't feed each other and bosses
-only unlocked tabs. This version narrows the game to chapter 1 and rebuilds it around one
-connected loop. The previous spec is in git history (commit `9f9d130`)._
+Mockups of a few screens (a sketch, not a contract): `docs/mockups/` (open
+`mockup.html?s=bar|hydro|boss|ship|locker` or see the PNGs).
 
-**Goal of the demo:** prove the loop is fun. Success means a tester voluntarily goes back
-to an earlier job to chase a specific drop, recipe or upgrade.
+## 0. Principles
 
-**Feel:** a casual incremental game. Small permanent gains that you can see adding up.
-Nothing is lost by stepping away. Nothing punishes you except a lost streak.
+Sources: Daniel Cook, *The Chemistry of Game Design* (2007); Anthony Pecorella, *The Math of
+Idle Games* I–III (Kongregate, 2016); the OpenStax UP1 Chapter 1 problem sets.
 
-**Priorities:** everything functional > correct math > clear UI > looks. No beautification
-passes beyond §9.
+1. **Tight feedback.** Every answer is graded within seconds, even when its *result* (a crop)
+   takes real time. (Cook: skills are learned through fast action → feedback loops.)
+2. **Incremental, not idle.** The newest job is played actively. Older jobs drop to
+   **soft idle**: a few clicks between sessions, with **capped** offline earnings. Nothing
+   earns without limit while you're away (§9.1).
+3. **A skill is fun once, then it's a tool.** Each concept is introduced, drilled, then *used*
+   by a boss word problem and by later systems. A concept that's never used again is cut.
+4. **Bosses are the next step up.** A boss problem combines this concept with an earlier one,
+   in an OpenStax-style word problem. It is never the drill again.
+5. **Levels add new things to do; money adds power.** Job levels give new recipes, crops and
+   twists. Money buys fixtures and renovations: bigger multipliers, and more choice (seats, order slots, trays).
+6. **Every reward is usable the moment it arrives.** A new recipe arrives with a customer
+   ordering it; every upgrade shows before → after numbers.
+7. **Exponential costs, milestone multipliers** (Pecorella). A purchase is never more than a
+   few minutes away early on, and doubling milestones keep shifting what's worth doing.
+8. **Show the next two unlocks**, not the whole tree.
+9. **Let people who already know it skip ahead.** Every boss can be fought as soon as it
+   appears.
+10. **Juice is feedback.** Pops, shakes, sounds and reveals tell you what happened. Use them
+   for that, not as decoration.
 
----
-
-## 0. The loop in one picture
-
-```
-Hydroponics ──produce──▶ Bar shelf ──▶ Bar: drinks → Accel (per-recipe bonus), money
-     │ overflow                    └─▶ Bar: snacks  → Mass (permanent), money
-     ▼                                         │
- Cargo hold ──▶ Shipping Desk (Fermi customs form) ──▶ imports for advanced recipes,
-                                                      rare recipes, rare gear
- Cargo shop ($) ──▶ basic supplies (ice, dough, salt, ...), seeds, basic gear, Shelving
-
- Force = Mass × Accel ──▶ yellow bar under the boss's HP: "hits to kill"
- Bosses ──▶ unlock new systems (never stats)
-```
-
-Every job needs another: the Bar needs crops and supplies, the Shipping Desk needs surplus
-crops, and what the Shipping Desk returns makes the Bar and Hydroponics better.
-
----
-
-## 1. Tech constraints
-
-- Plain HTML + CSS + JavaScript ES modules. **No build step, no framework, no npm runtime
-  dependencies.** It must run by serving the repo root with any static server
-  (`python3 -m http.server`) and on GitHub Pages.
-- Rendering: DOM for UI; `<canvas>` where a minigame needs it.
-- **No audio of any kind.**
-- No network calls at runtime (no multiplayer, no analytics). System fonts only.
-- Save to `localStorage`. Versioned JSON with a migration function per version bump.
-  Autosave every 10 s and on `visibilitychange`. Settings offer export/import (base64
-  string) and a hard reset with a confirm.
-  - **The rework bumps the save version and wipes older saves**, with a one-time notice
-    ("The station has been refurbished. Your save was reset.").
-- Tests: Node's built-in runner (`node --test`), no dependencies. Optional browser smoke
-  test with Playwright (`tests/smoke.mjs`), which must not be required to play.
-- Seedable RNG (mulberry32) used everywhere randomness matters, so generators are
-  testable and reproducible.
-
-### 1.1 Shelved content (chapters 2–3)
-
-The chapter 2–3 implementations stay in the repo for reference but are **not reachable in
-game**: Point Defense (turret), Refinery, Fabricator, Pod Courier and Drop Pods, Automation
-(modules, slots, jams, overclock), Incidents, chapter 2–3 bosses, ores/materials/blueprints,
-pod engines, ID-card slots.
-
-- One switch, `balance.content.maxChapter = 1`, hides them: no sidebar tab, no debug
-  shortcut, no loot, no shop entry, no offline simulation.
-- Their problem generators and tests stay and keep running (`node --test` covers them).
-- Code for shelved systems may be left untouched even where it no longer matches this spec.
-  It gets rebalanced when its chapter comes back.
-- Beating The Gala shows a **"Chapter 2: coming soon"** screen with run stats
-  (time played, Force, recipes mastered, gear found).
-
----
-
-## 2. Core rules
-
-### 2.1 Stats
+## 1. The loop
 
 ```
-Force (N)    = Mass × Accel
-Mass  (kg)   = (60 base + food Mass) × (1 + Σ gear Mass %)
-Accel (m/s²) = 1.0 base + Σ recipe Accel bonuses
+ INTRO ───────────▶ GRIND ─────────────────────────▶ BOSS ──────────────▶ UNLOCK ─┐
+ one guided         a job minigame: fast graded       3–4 OpenStax-style    the next  │
+ problem + manual   reps, levels add twists, money    word problems; Force  concept's │
+ page               buys power, crates give gear      cuts how many         system    │
+   ▲                                                                                  │
+   └──────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Food Mass** is permanent. Every snack served adds
-  `snack.mass × quality × streak` kg. No cap, no decay.
-- **Gear** never adds raw Mass or Accel. Gear Mass bonuses are percentages that **add**
-  together (Work Boots 5% + Oxygen Tank 8% = ×1.13), so they can't snowball.
-- **Recipe Accel bonuses:** each drink recipe has a bonus (e.g. +0.03 m/s²) that fills as
-  you serve it (§4.1.5). Once full, that recipe gives no more Accel. Total Accel is limited by
-  how many recipes exist, and new recipes come from levels, bosses and contracts.
-- Mastery no longer affects Accel (§2.4).
-- The stat bar always shows Force, Mass, Accel and $. Hovering Mass or Accel shows the
-  breakdown (also on the Cargo Locker, §4.4).
-- Every number with a unit uses SI-prefix formatting (`1.24 kN`). A settings toggle
-  switches to scientific notation.
+**Power:** `Force = Mass × Accel`. Force is only used against bosses: each correct boss answer
+deals `min(Force, HP / 2)` damage. Grinding shortens a fight, but you always solve at least 2
+problems. Bosses give **no** stats (that would only make the next boss easier on a curve we'd
+then have to re-inflate). All power comes from the jobs:
 
-### 2.2 Problem answers and tolerance
+| Stat | Theme | Sources |
+|---|---|---|
+| **Mass** (kg) | food you eat, gear you wear | **Crop stars** (each Hydroponics crop's mastery gives permanent Mass) · **snacks** (permanent Mass per serve, Kitchen) · **gear** from crates (Mass %) · **gear sets** (3 items from one outpost: +10%) |
+| **Accel** (m/s²) | drinks and practice | **Recipe stars** (each drink's mastery) · **job levels** (+0.01 per level, every job) · **On a Roll**: a temporary Accel buff that builds with your Bar streak and fades over ~10 min, so fighting a boss straight after a hot Bar session hits harder |
 
-- Numeric input accepts decimals, negatives and `e` notation (`3.2e4`). No unit typing:
-  the unit is always shown next to the box.
-- Relative error `e = |input − answer| / |answer|`. Use absolute error when the answer is
-  near 0.
-- **Bosses:** correct if within the boss tolerance (`balance.boss.tolerance`, 1%).
-- **Jobs:** graded continuously. `accuracy = clamp(1 − e / tol, 0, 1)` with the
-  per-job `tol` from balance. "Perfect" is `e ≤ balance.perfectThreshold` (2%).
+Food → Mass and drinks → Accel keeps the two stats tied to different jobs, so both jobs matter
+for every boss.
 
-### 2.3 Bosses
+## 2. Chapter 1 at a glance
 
-- Bosses are linear and mandatory. Each one unlocks a **new system**, never stats
-  (table in §4.6). A boss may also give a one-time starter gift for what it unlocks
-  (e.g. 5 dough and 5 salt with snacks).
-- A boss has HP in newtons. Each **correct** answer deals
-  `min(Force × precisionMult, HP_max / balance.boss.minHits)` damage, `minHits = 3`.
-  - **There is no damage floor.** Ignoring Force means needing many hits.
-  - **The cap** means no Force, however high, kills a boss in fewer than 3 correct answers.
-  - `precisionMult`: after the 1.6 boss, answers within 0.1% deal ×1.5 and within 0.5% deal ×1.2.
-- Wrong answers do nothing. No penalty, no cooldown. Every attempt rerolls the numbers.
-- **Some bosses wait for practice:** a boss whose problem type is taught by a job level only
-  appears once that level is reached ("The Syrup Smuggler arrives when you reach Bar Lv 4").
-  See §4.6.
-- Certification bosses have phases, each its own problem type and HP bar.
-- A boss screen shows: story blurb, problem, answer box, HP bar with the Force bar under it,
-  hits to kill, **Study** button (opens the Training Manual for that problem type) and, if
-  owned, **Use Cheat Sheet** (shows the generator's `steps` one at a time; the player still
-  types the final answer).
-- Defeating a boss: CASSIE line, log entry, a big "UNLOCKED" banner naming the new system,
-  and the next boss appears on the boss strip.
+| Step | Concept (OpenStax) | Grind | Boss | The boss problem also uses | Boss unlocks |
+|---|---|---|---|---|---|
+| 0 | 1.2 prefixes | **Bar**: pours in mL/cL/L | — | — | — |
+| 0 | 1.3 rates | **Hydroponics**: rate → minutes | — | — | — |
+| 1 | 1.2 prefixes, sci. notation | Bar | **Health Inspector** | adding lines | **Shipping Desk + crates** (1.1 order of magnitude) |
+| 2 | 1.3 density | Bar Lv 4+ | **Syrup Smuggler** | prefixes, subtracting a container | **Kitchen**: snacks in in/ft/yd |
+| 3 | 1.3 rates | Hydroponics Lv 3+ | **Overgrown Lab** | length conversion (from snacks), hours | **Nutrient Lab** (1.4) |
+| 4 | 1.4 dimensional analysis | Nutrient Lab | **Pedantic Auditor** | SI units | **Customs Office**: full Fermi forms (1.5), Gold crates |
+| 5 | 1.5 Fermi | Shipping customs forms | **Supply Requisition** | volume and density facts from the Bar | **Receipts and the Precision Scale** (1.6) |
+| 6 | 1.6 sig figs + uncertainty | Bar receipts, Scale with ± | **Rounding Error** | rates | **The Gala** |
+| C | 1.7 multi-part problems | all | **The Gala**: chained parts | everything | Chapter 2 screen |
 
-### 2.3.1 Boss strip (on every tab)
+Re-use check (principle 3): prefixes → every pour, the Gala · density → layered shooters,
+Supply Requisition, the Gala · length → Hydroponics in/h, Overgrown Lab · rates → Rounding
+Error, the Gala · dimensions → Nutrient Lab for the rest of the chapter · Fermi → every crate ·
+sig figs → every receipt, the Gala.
 
-- A strip under the stat bar shows the current boss on **every** tab:
-  name, red HP bar, a **yellow Force bar** under it at the same scale (how much one correct
-  answer deals, capped at the `minHits` cap), and **"hits to kill: N"**.
-- The Force bar grows live: every snack and drink served animates it, with a small pop
-  (`+0.3 kg`, `+0.004 m/s²`). When hits to kill drops, the number flashes.
-- Clicking the strip opens the boss tab.
-- If the next boss is waiting for practice, the strip says what it's waiting for.
+## 3. Screens
 
-### 2.4 Mastery (hidden)
+Tabs: **Boss**, **Bar**, **Hydroponics**, **Shipping** (after boss 1), **Locker**,
+**Manuals**, **Settings**. Right column: Calc and Scratch. Top: stat bar and boss strip.
 
-- Still recorded per problem type (rolling window of the last 20 job solves
-  `{accuracy, seconds}`, ranks as before), because shelved automation and jams use it.
-- **Not shown in chapter 1** and gives no Accel. The UI shows job levels and recipe bonuses
-  only.
+- **Upgrades live on the screen they affect.** Each job tab has a **Fixtures** panel. There is
+  no separate shop.
+- **Bar layout, top to bottom (owner):** title and XP bar, then **Seats**, then **Pouring** (the active drink),
+  then **Fixtures** with the renovation strip.
+- **Removed:** Cargo (basics are bought inline, gear comes from crates), the Station Log
+  footer (already done), shelf caps, cargo hold, compost, arrival timers.
+- **Locker:** paper doll, gear cards with rarity and stars, and a breakdown of how Force is
+  computed.
 
-### 2.5 Job levels and roadmaps
+## 4. Bar (Service)
 
-- Chapter 1 jobs: **Bar**, **Hydroponics**, **Shipping Desk**. Each has levels 1–10.
-  XP per level comes from a table in balance, tuned so early levels take ~3–5 min and
-  Lv 10 takes ~1.5–2 h of play overall.
-- **Every level unlocks something:** a crop, recipe, seat, tray, outpost or a small boost.
-  The roadmaps are in §4.
-- **Locked content is hidden.** The seed picker only shows plantable seeds; customers only
-  order unlocked recipes; outposts appear when unlocked. The roadmap is where you see what's
-  coming.
-- **Roadmap strip** at the top of each job tab: current level, XP bar, the next 2–3 nodes
-  ("Lv 2: Limes 🍋"). Clicking it unrolls the full roadmap, which also shows cross-job links
-  ("Limes → used in Margarita, Bar Lv 2") and boss locks ("🔒 beat the Overgrown Lab").
-- **Level-up is an event:** a big banner, a CASSIE quip, the roadmap node lights up, the new
-  thing gets a NEW badge where it lives, and it comes with a free starter where that makes
-  sense (3 seeds for a new crop, 3 units of each new Cargo ingredient for a new recipe).
-- A node may carry a boss lock. The level is still gained; the node unlocks when the boss
-  falls.
+### 4.1 One drink, start to finish (aim: 15–30 s)
 
-### 2.6 Storage
+1. **Seats:** every seat holds a customer, who waits as long as it takes. Each card shows the
+   order, the customer type (§4.2) and what serving them pays (money, and ★ progress if the
+   recipe isn't mastered). Serve **any one**; that seat refills at once.
+   **Dismissing** a customer refills the seat too, but **resets your streak**. Customers you
+   don't want pile up in the other seats, so you either serve them (cheap, keeps the streak)
+   or dismiss them (costs the streak). **More seats = more choice.**
+2. **Mise en place:** drag each ingredient from the shelf into the shaker. Look-alikes (lime
+   juice vs lime cordial, which have different densities) make it a real check. A missing
+   ingredient has a **Buy** button right there (basics only; produce comes from Hydroponics).
+   The **Speed Rail** upgrade does this step for you.
+3. **Pour:** hold POUR/TRICKLE for each line (as now). Coloured layers stack in the glass.
+4. **Serve:** a sound and a coin pop. Pay = `price × quality × streak × multipliers`.
+   **Streak:** +5% per good serve; only a pour below 70% quality breaks it.
+5. **Recipe stars:** each good serve fills that recipe's star bar. Stars give Accel. At ★5 the
+   recipe is **mastered**: it gets Muscle Memory (one-click serves at 60% pay, §9.2), and the Bar
+   Manager will run it after the chapter.
 
-- **Bar shelf:** every ingredient (produce, supplies, imports) has a cap, starting at
-  `balance.storage.shelfBase` (10). Raised by roadmap nodes and by **Shelving** at Cargo
-  (+5 to all caps, repeatable, rising price).
-- **Cargo hold:** produce that doesn't fit on the shelf goes to the hold (export only, total
-  capacity `balance.storage.holdBase`, 40; raised by Shipping Desk levels). The hold exists
-  from the start, so surplus built up before the Shipping Desk opens isn't wasted.
-- If the hold is also full, the harvest still succeeds and the excess is composted, with a
-  log line.
-- Cargo won't sell you more than fits on the shelf.
-- **Seeds** are uncapped.
-- **There is no selling.** Money comes from serving customers. Surplus goes out through
-  the Shipping Desk.
+The Bar is **fully active** in Chapter 1: nothing happens at the Bar while you're away.
 
-### 2.7 Loot and events
+### 4.2 Bar levels (complexity; each one is usable at once)
 
-- All random rewards go through `loot.roll(tableId, rng, modifiers)`. Tables live in
-  `content/` or balance with weights.
-- Every drop, level-up, unlock, boss clear and rare event calls `events.emit(...)`. The
-  **Station Log** ticker shows them, with CASSIE quips mixed in.
-- Rare drops get a highlighted log line and a toast.
+| Lv | New | What it teaches or adds |
+|---|---|---|
+| 1 | Wheat Beer | mL/cL/L (intro: prefixes) |
+| 2 | Margarita | 3 lines |
+| 3 | **Rounds:** a table of 2–4 orders the same drink. Scale the recipe, pour once in L, get paid for all | scaling, choosing a unit |
+| 4 | Berry Smash | a line by mass (intro: density) |
+| 5 | **Layered shooters:** pick the pour order by density (densest at the bottom), each line by mass | density as a tool |
+| 6 | Sugar Rush 🔒 Overgrown Lab | ρ in kg/m³ |
+| 7 | **Earth tourists:** fl oz, cup, tbsp, tsp; they tip double | non-metric volume |
+| 8 | Irish Coffee | 3 lines, 2 by mass |
+| 9 | **Shaken drinks:** shaking adds 20% meltwater; pour so the *finished* drink matches the card | a step that takes thought, using only Ch1 maths |
+| 10 | Starfruit Sling | everything at once |
 
-### 2.8 Concept checks
+**Customer types** (what makes one seat worth more than another):
 
-- In any job round, a 4% chance of a one-try multiple-choice concept question
-  (`content/concepts.js`, the chapter 1 set).
-- Correct: +`balance.concept.xp` job XP. Wrong: CASSIE sass, nothing lost. No timed buffs.
+| Type | From | Order | Worth |
+|---|---|---|---|
+| Crew | start | any unlocked recipe | base pay |
+| Intern | start | the simplest recipe | ×0.6 pay, an easy streak builder |
+| Table of 2–4 | Lv 3 | a Round | pays for the whole table |
+| Earth tourist | Lv 7 | recipe in US units | tips ×2 |
+| VIP | Lv 5 | the hardest twist you have (shooter, shaken) | ×3 pay, ×2 ★ progress |
+| Critic | boss 5 | wants a receipt with sig figs | ×2 pay if the receipt is right |
 
-### 2.9 CASSIE (station AI narrator)
+The odds of each type are in `balance.js`; the **Neon Sign** fixture raises the good ones.
 
-- CASSIE (Central Administrative Station Supervision Intelligence Entity) is a sarcastic,
-  passive-aggressive corporate AI in the SS13 tradition. Text only.
-- First-visit tutorial popup for every tab (2–4 short lines, dismissable, re-readable from
-  a "?" button).
-- Event quips: boss fail, boss clear, unlock, rare drop, level-up, streak milestones and
-  breaks, concept check, idle return. At least 60 lines in `content/cassie.js`. PG, dry and
-  corporate.
+**Kitchen** (after boss 2) shares the Bar tab and its seats (snack customers sit down like
+anyone else): an extruder for snacks ordered in in/ft/yd
+(Pretzel → Hotdog → Sandwich → Space Sub, by Bar level). Snacks give permanent Mass.
 
-### 2.10 Offline progress
+**Receipts** (after boss 5): some customers want the total volume written on the receipt with
+correct sig figs. Get it right for ×1.5 pay. **Precision Scale** (after boss 5): mass lines show
+readings like "212 ± 2 g", and some customers ask for the percent uncertainty for a tip.
 
-On load, simulate elapsed time (cap 8 h): hydroponics growth (trays ripen and wait), Bar
-seats fill with customers, Shipping Desk contracts refresh. Show a "While you were away"
-summary. Nothing is lost while away.
+### 4.3 Fixtures and Renovations (money)
 
----
+A plain list of upgrades, all buyable at once, gets clicked at random until the money runs out.
+What works about Strains is the opposite: **one object, one visible grade, one obvious effect**.
+So Bar upgrades are **fixtures**, physical objects drawn along the bar. Each has a grade α → ω
+(same colours and curve as §9.3), changes how it looks as it climbs, and does one thing.
 
-## 3. Problem types
+| Fixture | Does | At ω | Looks like (by tier) |
+|---|---|---|---|
+| 🥃 **Glassware** | every drink pays more | +150% | paper cup → tumbler → cut glass → crystal |
+| 🫙 **Tip Jar** | tips are bigger | +200% | tin can → jar → brass urn → floating safe |
+| 💡 **Neon Sign** | VIPs, tourists and tables walk in more often | ×3 odds | flickering tube → sign → marquee → hologram |
+| 📋 **Chalkboard** | higher streak cap | ×1.25 → ×3 | chalk → whiteboard → LED → holo-board |
+| 🍋 **Press** | a chance that a drink doesn't use up its produce | 60% | hand squeezer → juicer → press → centrifuge |
 
-Every problem type is one module exporting:
+- **Grades are capped by the bar's tier.** A Dive Bar's fixtures stop at ζ. That makes you spread
+  your money and gives a clear next goal, instead of maxing whatever's cheapest.
+- **Renovation** is the milestone: when all 5 fixtures reach the tier's last grade, pay a lump
+  sum to renovate. The whole Bar screen changes look, you get **+1 seat**, every drink pays
+  **+25%**, and the next 6 grades open.
+
+| Tier | Grades | Seats | Renovation cost |
+|---|---|---|---|
+| Dive Bar | α–ζ | 2 | — |
+| Lounge | η–μ | 3 | $2,000 |
+| Cocktail Bar | ν–σ | 4 | $25,000 (a later chapter) |
+| Orbital Lounge | τ–ω | 5 | $300,000 (a later chapter) |
+
+- **Impact shows on the thing it changes:** hovering a fixture's button previews the new pay
+  on every seated customer ("Dr. Okafor $63 → $72").
+- **Speed Rail** (one-off, $15): the first purchase. Ingredients drop into the shaker by
+  themselves.
+- In the demo, a steady player renovates to the Lounge and gets partway up its grades.
+
+**Signature milestones** (free): a recipe's 10th, 25th, 50th and 100th good serve raise its
+price ×1.5 each (×5 by the 100th). Together with ingredient grades and customer types, this keeps changing which seat is
+worth serving.
+
+## 5. Hydroponics (Service)
+
+### 5.1 Soft idle: plant, leave, harvest
+
+Hydroponics is what runs **between Bar sessions**: plant before you play the Bar, harvest
+after.
+
+1. Pick a seed for an empty tray. The tray shows the crop's growth rate in odd units and its
+   harvest height ("0.35 mm/min, ready at 4.2 cm").
+2. Enter **minutes until harvest**. It's graded **right away** ("You said 12.4 min, it's
+   12.0 min: Good, ×1.0") and the precision sets the yield (Perfect ×1.5 · Good ×1 ·
+   Off ×0.6 · Withered 0). Feedback is instant; only the growing takes real time.
+3. The crop grows in **real time** (also offline) and then **waits, ripe**. A tray holds one
+   harvest, so the amount you can earn while away is capped by your number of trays.
+4. **Harvest** by click: produce pops into stock, and 1–2 seeds come back.
+5. **Crop stars:** each Good or Perfect timer fills that crop's star bar. Stars give permanent
+   **Mass** (bigger for slow crops), so planting a variety pays. A ★5 crop gets an Auto-Timer
+   (§9.2): planted with the right minutes, no question asked.
+
+**Crop choice is a timing choice:** short crops pay best per hour if you'll be back soon;
+long crops pay more per harvest and suit leaving overnight.
+
+| Crop | Grow time | Yield |
+|---|---|---|
+| Wheat | 2 min | 3 |
+| Lime | 5 min | 3 |
+| Berries | 15 min | 5 |
+| Sugarcane | 30 min | 6 |
+| Coffee | 1 h | 8 |
+| Starfruit | 3 h | 10 |
+
+### 5.2 Hydroponics levels
+
+| Lv | New |
+|---|---|
+| 1 | Wheat (mm/min, cm) |
+| 2 | Lime (cm/h vs mm) |
+| 3 | **Transplants:** seedlings start 2–8 cm tall, so you grow only the rest |
+| 4 | Berries (rates in in/h) |
+| 5 | **Two-phase crops:** rate A up to h₁, then rate B. ×2 yield |
+| 6 | Sugarcane 🔒 Overgrown Lab |
+| 7 | Nutrient formulas with exponents (needs the Nutrient Lab) |
+| 8 | Coffee (m/day, target in mm) |
+| 9 | **Mutations:** a Perfect two-phase harvest can give a rare seed |
+| 10 | Starfruit (+ Mutant Starfruit) |
+
+**Nutrient Lab** (after boss 3, teaches 1.4): when planting, a tray can get a nutrient bag. Its
+label has a formula with a gap, e.g. `D = k · V · t` (D in g, V in L, t in days): *units of k?*
+Pick from 4, or type the exponent at higher levels. Right → ×2 yield on that tray.
+
+### 5.3 Greenhouse fixtures and Wings (money)
+
+The same pattern as the Bar:
+
+| Fixture | Does | At ω |
+|---|---|---|
+| 💡 **Grow Lamps** | crops grow faster | 2× speed |
+| 🪴 **Soil** | more produce per harvest | +150% |
+| 🌰 **Seed Bank** | chance a harvest refunds its seed | 90% |
+
+| Tier | Grades | Trays | Cost |
+|---|---|---|---|
+| Bench | α–ζ | 3 | — |
+| Greenhouse Wing | η–μ | 5 | $1,500 |
+| Hydro Deck | ν–σ | 7 | later |
+| Orbital Farm | τ–ω | 9 | later |
+
+**Harvest All + Replant** (one-off, $40) harvests every ripe tray and replants the same crops.
+Each replanted tray rolls **new numbers** (transplant height, units) and asks again, except ★5
+crops, whose Auto-Timer fills it in. Otherwise the answer from the first planting would just be
+reused, and the maths would only be done once per crop.
+
+## 6. Shipping and crates (Supply)
+
+- **Gear only comes from crates.** There is no gear shop.
+- **The order board** holds outpost orders for your surplus ("Kepler Mining wants 12 wheat +
+  4 lime"). Each order shows its outpost, so you know which gear table its crate rolls on.
+  Fill one → **customs form** (an estimate) → a crate: ★ Bronze, ★★ Silver, ★★★ Gold. The slot
+  refills at once. **Dismissing** an order empties its slot for 10 min.
+- **The forms grow with the chapter:** the answer is always a typed estimate graded on a log
+  scale (multiple choice would be a 1-in-4 guess for a Gold crate). Shipping Lv 1–3 asks simple
+  order-of-magnitude questions (1.1: "about how many litres are in the hydro tanks?") with wide
+  star bands: ★★★ within ×3. After the Customs Office (boss 4), forms are multi-factor Fermi
+  estimates with ★★★ within ×2.
+- **Crate opening** is an event: the crate shakes, then a rarity flash and a sound. It holds
+  1 gear roll from that outpost's table (Common / Uncommon / Rare / Legendary; better odds from
+  better crates), **1–3 imports** from that outpost (so recipes that need imports never stall),
+  **Scrap** for Tempering (3 / 6 / 10 by crate tier), and sometimes a rare seed or a Cheat Sheet. A duplicate raises the item's star
+  (★5 max). **Pity:** a new item at least every 4 crates.
+- **Outposts:** Kepler Mining (Mass gear) · Verdant Botany Lab (Hydroponics gear) · Cantina
+  Rigel (Bar gear) · Customs Office (Legendaries: Golden Jigger, Lucky Dice).
+- **Shipping levels:** new outposts, harder forms, bigger orders, **Rush** orders (5 min, Gold
+  crate guaranteed if ★★).
+- **No shipping automation:** every crate needs a customs form you answer yourself.
+- **Dock fixtures** (money, same pattern): 🔍 **Scanner** (shows more of the crate's possible
+  items, then the top one, then two picks to choose from), 🏷️ **Seal** (chance a ★★★ crate goes up
+  a rarity tier, 40% at ω). **Dock tiers** add order slots: Loading Bay 2 → Freight Dock 3 →
+  Cargo Hub 4 → Orbital Port 5.
+
+## 7. Bosses
+
+- **Templates:** each boss has 3–5 hand-written word problems with random numbers. Each hit
+  draws a new template. Each template has an independent answer-check test.
+- **HP:** 3–4 problems at the expected Force; 2 at minimum.
+- **Mistake diagnosis:** each template lists common wrong answers, each with a hint. A wrong
+  answer that matches one shows that hint; any other wrong answer shows "Check your units".
+  You keep the same problem until you solve it or press **New problem**.
+- **Cheat Sheet** (from crates and perfect pours): reveals the next step; that hit deals half
+  damage.
+- **Study:** a worked example from a *different* template of the same boss.
+- **Juice:** a correct answer gives a hit shake, damage numbers and a sound; the boss's HP
+  bar drains.
+
+Example templates (one per boss; answers checked):
+
+1. **Health Inspector:** "Regulations cap a drink at 2.5 × 10⁻¹ L. Your Margarita card: 6.0 cL
+   lime juice, 45 mL ice, 0.12 L water. How many mL of room are left?" → **25 mL**.
+2. **Syrup Smuggler:** "A 2.0 L jug of 'syrup' weighs 2.91 kg; the empty jug weighs 0.35 kg.
+   Syrup is 1.33 g/cm³ and water 1.00 g/cm³. If volumes add, what percent of the jug is water?"
+   → 1.28 g/cm³ → **15%**.
+3. **Overgrown Lab:** "A vine is 85 cm tall and grows 1.2 mm/min. The vent is 2.4 m up. Hours
+   until it reaches the vent?" → 1550 mm ÷ 1.2 mm/min = 1292 min → **21.5 h**.
+4. **Pedantic Auditor:** "A memo says a tray's water use is W = k·A·t, with W in m³, A in m², t
+   in s. SI units of k?" → **m/s**. (Also: OpenStax's y = mt + b, units of m and b.)
+5. **Supply Requisition:** "Estimate the litres of Wheat Beer 240 crew drink in a 30-day
+   month." Graded within ×2; the reference shows its assumptions afterwards.
+6. **Rounding Error:** "You count 40 ± 1 pours in 30.0 ± 0.5 min. Pour rate per hour, and its
+   uncertainty?" → **80 ± 3 per hour** (2.5% + 1.7%).
+7. **The Gala**, chained like OpenStax's marathon problem: (a) 40 guests × 180 mL of punch, in
+   L → 7.2 L; (b) 15% of it is syrup (1.33 g/cm³), mass in kg → 1.44 kg; (c) the scale reads
+   ± 0.05 kg, percent uncertainty → 3.5%; (d) report (b) with correct sig figs. If you get a
+   part wrong, the game shows its correct value before the next part.
+
+## 8. Intros, CASSIE and feedback
+
+- **Every new mechanic starts with one guided problem:** CASSIE walks through it with blanks to
+  fill in (as the first wheat tray does now), then links its manual page.
+- CASSIE speaks only in intros, boss intros/clears and level-up banners. No idle chatter.
+- **Sounds** (synthesized in the browser, mute in Settings): pour, coin, level up, crate shake
+  and reveal, boss hit, wrong answer.
+- **Pops:** + $ at the stat bar, + Accel on recipe stars and levels, + Mass on crop stars, snacks and gear, damage on bosses.
+
+## 9. Economy and pacing
+
+```
+ Hydroponics ──produce──▶ Bar ──$──▶ Upgrades (Bar, Greenhouse, Shipping), basics, seeds
+      └──────surplus──────▶ Shipping orders ──estimate──▶ crates ──▶ gear (Mass)
+ recipe stars, levels, streak ──▶ Accel     crop stars, snacks, gear ──▶ Mass     bosses ──▶ next concept
+```
+
+Targets (checked by `tests/balance-sim.mjs`):
+- a purchase every 1–3 min in the first 30 min
+- a job level every 2–4 min early, slowing to 6–8 min by Lv 8–10
+- the first crate within 5 min of beating boss 1
+- a boss every 12–20 min
+- Chapter 1 in about 2 h for a learner, 45 min for someone who already knows it
+- Hydroponics: a check-in every 5–20 min of Bar play supplies what the Bar needs; overnight
+  trays cover about one Bar session
+
+### 9.1 Slots, soft idle and future chapters
+
+Sources: Cook, *Loops and Arcs* (Lost Garden, 2012): loops are repeated and build mastery
+("wisdom"); arcs deliver a payload once and burn out. Pecorella, *Math of Idle Games* III:
+Egg, Inc. caps offline play at 2 h and designs progress so it doesn't depend on idle time.
+
+Here, **jobs are loops** (repeated practice) and **bosses and chapters are arcs** (a one-time
+payoff). Arcs burn out, so an old job has to keep being a loop that's worth something, even
+after its chapter's arc is over.
+
+**Slots give choice, not throughput.**
+- **Bar seats:** more customers to choose from; dismissing costs your streak (§4.1).
+- **Order slots:** more outposts to choose from; dismissing locks the slot for 10 min (§6).
+- **Trays** are the exception: Hydroponics is the soft-idle job, so trays are capacity (how much
+  grows per visit) and also the offline cap.
+
+**Three modes for a job:**
+
+| Mode | When | What you do | Offline |
+|---|---|---|---|
+| **Active** | the current chapter's main job (Ch1: the Bar) | every serve is a graded problem; this is where stars, XP and Accel come from | nothing |
+| **Soft idle** | Hydroponics from the start; an older job after its chapter | a short check-in: collect, replant or restock, answer a few problems | yes, capped by storage |
+| **Event** | old jobs, now and then | a short active burst on old concepts (a *Rush Night*) for a big payout | — |
+
+**Offline is capped by storage, never by a clock.** A tray holds one harvest; later, the Bar
+till holds a fixed amount of takings. When storage is full, earning stops until you collect.
+Upgrades raise storage a little (more trays, a bigger till), never without limit.
+
+**Graduation: the Bar after Chapter 1.** Beating the Gala hires a **Bar Manager**:
+- Staff serve your **mastered (★5) recipes** into the **till**, at about 30% of what active play
+  earns per minute. The till holds 2 h of takings (Till upgrades: 3 h, 4 h).
+- Active play stays better: ×3 pay, and it's the only way to earn stars, XP and Accel.
+  Staff never earn Force or crates.
+- Staff income is a share of what that recipe earns you actively right now, so it keeps every
+  upgrade and milestone and scales without its own curve.
+
+**Keeping old jobs relevant: see §9.2.**
+
+### 9.2 Keeping early systems fun after their bosses are dead
+
+The risk: once you've beaten the 1.3 bosses, converting cL to mL for the 200th Margarita is a
+chore. Cook calls this burnout: a mastered skill is only fun as a tool for something new. Three
+layers deal with it.
+
+**1. Mastery autopilot: mastered maths stops being asked.**
+- A **★5 recipe** gets **Muscle Memory**: serving it is one click (Serve → instant perfect
+  pour) at **60% pay and no XP**. It's quick filler that keeps the streak alive, but a pour you
+  actually work out pays more. So your active Bar time goes to recipes and twists you *haven't*
+  mastered, which is also where XP, stars and Accel are.
+- A **★5 crop** gets an **Auto-Timer**: it's planted with the right minutes, no question asked.
+  Hydroponics then really is soft idle: harvest, replant, leave.
+- Unmastered recipes, new twists (Rounds, shooters, shaken, receipts) and new crops still ask the
+  maths. So the problems you see are always the ones you're still learning.
+
+**2. Lenses: now and then, a later chapter adds a fitting mechanic to an old job.**
+Only when the new concept is a natural fit for the old job's theme. Most chapters won't add one:
+each job should keep its own identity, and if every minigame asked every chapter's questions,
+they'd all feel the same. A few good candidates (built with their chapters, not now):
+
+| Chapter | Lens | Why it fits |
+|---|---|---|
+| 3 Motion in 1D | **Hydroponics growth spurts:** the growth rate ramps up, so you integrate to find the time (DESIGN.md already planned this for 3.6) | crops already have a growth rate |
+| 14 Fluids | **Keg pressure and irrigation:** flow rates and Bernoulli at the Bar taps and the trays | taps and pipes are already there |
+| 16–17 Waves, sound | **Bar Gig:** tune the house band; a well-tuned band raises tips | a bar with a stage |
+
+A lens is **optional and pays into the current chapter**: e.g. irrigated trays grow a crop the
+Chapter 14 job needs, or a Bar Gig night pays in that chapter's currency. That's the reason to go
+back and solve a few themed problems; the old job doesn't become mandatory again.
+
+**3. Progress that isn't maths:**
+- **Grades α → ω** (§9.3) keep old jobs' surplus useful for the whole game.
+- **The Bar Manager** (after the Gala) runs mastered recipes into a capped till.
+- **Outputs are inputs:** later systems consume drinks, produce and snacks (e.g. crew rations
+  for Chapter 2's mining shifts).
+- **Rush Nights:** an occasional short burst of *old* concepts against a timer, for a big reward
+  in the new chapter's currency. This is spaced review, and the timer makes easy maths exciting.
+- **Later bosses re-use old concepts** inside their word problems (principle 4).
+
+### 9.3 Grades α → ω (the long grind)
+
+Each job has a stockpile that grows faster than its normal uses. A **sink** turns that surplus
+into permanent progress. Every sink uses the same 24 **grades**, the lowercase Greek alphabet:
+
+> α β γ δ ε ζ η θ ι κ λ μ ν ξ ο π ρ σ τ υ φ χ ψ ω
+
+Shown next to the thing: "🍋 Lime **ε**", "Lead Apron **γ**", "Bar Seniority **β**".
+- **Colour:** a ROYGBIV gradient, α red → ω violet (hue 0° → 275° in 24 even steps), so you can
+  read a grade at a glance without knowing the letters. ω also gets a gold glow.
+- **Hover** (or long-press) shows the name: "ε · epsilon · grade 5 of 24 · +56% of max".
+
+**One curve for every graded thing** (these three sinks, and the money fixtures in §4.3, §5.3
+and §6). Grade n (α = 1 … ω = 24):
+
+- **cost** of the next grade = `base × 1.3ⁿ`
+- **benefit** at grade n = `A × ln(1 + n) / ln(25)`, so ω gives exactly A, and each grade gives
+  less than the one before: α 22% of A, ε 56%, κ 74%, σ 92%, ω 100%.
+- All bonuses are **percentages**, so they stay relevant as Force grows by orders of magnitude
+  in later chapters.
+
+| Sink | You burn | Benefit at ω (A) | Why grind it |
+|---|---|---|---|
+| **Strains** (Greenhouse): **Breed** a crop | that crop's produce; base = 3 harvests' worth | drinks and snacks made with it pay **+100%**; shipping it gives **+1 crate rarity tier** chance (up to 50%) | produce has three uses (serve, ship, breed), so it's never just stockpiled |
+| **Tempering** (Locker): **Temper** a gear item | **Scrap**, from every crate and from dismantling gear; base = 5 | that item's effect **+50%** | every crate is useful, even duplicates |
+| **Seniority** (every job) | XP past job Lv 10; base = one Lv 9 → 10's worth | **+10% Accel** per job | maxed jobs still feed Force |
+
+**Pacing estimate across the whole game.** DESIGN.md plans 17 chapters at 1–2 h each; word-problem
+bosses push that to about 2–2.5 h, so **~40 h** for the main path. Assume the surplus going into
+one sink grows about ×1.25 per chapter (more trays, upgrades, soft-idle jobs piling up). A
+simple model (one crop, 60 surplus/h in Chapter 1) gives:
+
+| Chapter | 1 | 2 | 3 | 5 | 8 | 12 | 16 |
+|---|---|---|---|---|---|---|---|
+| Grade reached, breeding one crop steadily | ζ | ι | λ | ν | π | υ | ω |
+
+- **Demo (Chapter 1):** a player who breeds reaches γ–ζ on their favourite crop. That's +43–60%
+  on its drinks, a big, visible win.
+- **ω** is a whole-game goal for players who commit to one crop. A main-path player who breeds
+  lightly ends around λ–ξ.
+- Growth 1.3 was picked from that model: 1.25 hits ω by Chapter 13 (too soon), 1.4 never gets
+  there. Every number is in `balance.js`, to re-tune when Chapter 2 exists.
+
+Money's long sink is fixtures and renovations (§4.3, §5.3, §6). Produce competes between
+three uses: the Bar needs it, Shipping wants it, and breeding burns it. That keeps ingredients
+tight without any caps.
+
+## 10. Cut (approved, do not rebuild)
+
+The owner approved cutting all of these. Some still exist in the old screens until N3–N5 rebuild them.
+
+
+- Arrival timers, shelf caps, Shelving, cargo hold, compost, the Cargo tab and its gear shop
+  (seats stay, as choice; Turn away becomes Dismiss, which costs the streak)
+- Imports and rare recipes as their own systems (rare seeds from crates remain)
+- Hidden mastery (now visible as stars; ★5 recipes are what the Bar Manager runs later)
+- Concept checks (replaced by the guided intro problem)
+- Offline simulation beyond Hydroponics trays (capped by tray count)
+- The Station Log footer (done)
+- **All Chapter 2–3 code**, tabs, items and generators (deleted in N1, still in git history).
+- The old rule that the same generator feeds the job and the boss: bosses use their own
+  templates (§7).
+
+## 11. Build plan (each step playable, tested and pushed)
+
+These are milestones N1–N7 in `PROGRESS.md`. The visual restyle moved into N1, so new screens
+are built once, in the new look; N7 is sound, juice and the balance pass.
+
+1. **Cleanup:** delete Chapter 2–3 code and the cut systems; new save version (wipe).
+2. **Bosses:** template framework, mistake diagnosis, the 7 bosses' templates with tests,
+   hit juice.
+3. **Bar:** seats with customer types and Dismiss, mise en place, fixtures and the Lounge
+   renovation, Signature milestones, new levels (Rounds, layered shooters, tourists, shaken).
+4. **Hydroponics:** instant grading with real-time growth, new crops and levels, trays as the
+   offline cap, Greenhouse fixtures and Wing, Strains.
+5. **Shipping and crates:** order board, order-of-magnitude and Fermi forms, crates, gear
+   tables, pity, Locker, Tempering.
+6. **New concepts:** Kitchen and snacks, Nutrient Lab (1.4), receipts and the Precision Scale
+   (1.6).
+7. **Visual restyle** (space-station look, new fonts), **sound and juice,** then a **balance
+   pass** against §9.
+8. (After Chapter 1, with Chapter 2) the Bar Manager, the till and Rush Nights.
+
+## 12. Known risks and how this design handles them
+
+| Risk | Handling |
+|---|---|
+| A list of upgrades all available at once gets clicked at random | fixtures with tier caps and renovations (§4.3) |
+| Hydroponics shows the true time right after you plant, so replanting could reuse the answer | every planting rolls new numbers (§5.3) |
+| Multipliers stack: grades × fixtures × Signature × customer type × streak × tips | Signature ×1.5 per milestone (not ×2); `balance-sim` reports $/min by source and flags any single source above 40% of income |
+| Recipes that need imports could stall if crates don't drop them | every crate holds 1–3 imports from its outpost (§6) |
+| Order-of-magnitude multiple choice is guessable | typed estimates on a log scale, with wide star bands early (§6) |
+| Tempering needs Scrap, but duplicates past ★5 are rare in a demo | every crate gives some Scrap (§6) |
+| Mastered recipes make Interns and other low-value seats trivial to clear | intended: it's a reward for mastery |
+| The Bar is the only money source, so a player who only farms stalls | intended: the Bar is the active job; Hydroponics only feeds it |
+| Late in the game every boss falls in 2 problems | the HP / 2 cap guarantees 2; HP tuning keeps 3–4 at the expected Force |
+| Seniority (XP past Lv 10) won't be reached in the demo | fine: it's for later chapters |
+| A lot of systems for one demo chapter | the build plan goes in priority order; steps 6–7 can slip without breaking the loop |
+
+## 13. Engineering rules
+
+These carry over from the previous spec and apply to everything above.
+
+### 13.1 Tech
+
+- Plain HTML + CSS + JavaScript ES modules. **No build step, no framework, no runtime npm
+  dependencies.** It runs from any static server (`python3 -m http.server`) and GitHub Pages.
+- DOM for UI; `<canvas>` only where a minigame needs it.
+- **No network calls at runtime.** Fonts are bundled in `fonts/` (OFL, licences beside them).
+- **Audio:** only short sounds synthesized at runtime with WebAudio (no audio files), with a mute
+  toggle in Settings.
+- Save to `localStorage` as versioned JSON, with a migration per version bump (or a wipe with a
+  one-time notice, as N1 did). Autosave every 10 s and on `visibilitychange`. Settings offer
+  export/import (base64) and a hard reset with a confirm.
+- A seedable RNG (`src/rng.js`, mulberry32) wherever randomness matters, so generators are
+  reproducible and testable.
+- **Every tunable number lives in `src/balance.js`**, grouped and commented. No magic numbers in
+  game code: the owner tunes the game by editing that one file.
+
+### 13.2 Answers and grading
+
+- Numeric input accepts decimals, negatives and `e` notation (`3.2e4`). No unit typing: the unit
+  is shown next to the box.
+- Relative error `e = |input − answer| / |answer|`; absolute error when the answer is near 0.
+- Bosses: correct within `B.boss.tolerance`. Jobs: graded continuously,
+  `accuracy = clamp(1 − e / tol, 0, 1)` with the job's `tol`; "perfect" is
+  `e ≤ B.grading.perfectThreshold`.
+- Estimates are graded on a log scale; sig-fig answers are graded as strings.
+- **A problem on screen never rerolls on reload:** it is saved until answered.
+
+### 13.3 Problem generators
+
+Each drill type is one module in `src/problems/`:
 
 ```js
 export default {
-  id: 'unit-volume',
-  section: '1.3',
+  id: 'unit-volume', section: '1.3',
   openstax: 'https://openstax.org/books/university-physics-volume-1/pages/1-3-unit-conversion',
   par: 20,
-  generate(rng, difficulty) {     // difficulty 1..3
-    return { prompt, params, answer, unit, tol, steps: [ 'text…', … ] };
+  generate(rng, difficulty) {   // difficulty 1..3
+    return { prompt, params, answer, unit, tol, steps: ['…'] };
   },
 };
 ```
 
-- `steps` is a worked solution, ending with the answer, used by manuals and Cheat Sheets.
-- **The same generator feeds the job, the boss and the manual's worked example.**
-- Each type needs a test (see §10).
-
-Chapter 1 types:
-
-| id | Section | What it asks | Used by |
-| --- | --- | --- | --- |
-| `unit-volume` | 1.3 | Convert between mL, L, cL; after the 1.3b boss also fl oz (29.5735 mL), cup (236.588 mL), tbsp, tsp | Bar drinks, bosses |
-| `density` | 1.3 | Mass ↔ volume with ρ in g/mL, g/cm³ or kg/m³ | Bar ingredients given by mass, bosses |
-| `unit-length` | 1.3 | in, ft, yd, mm, cm, m | Bar snacks, bosses |
-| `unit-rate` | 1.3 | Rates in mixed units (mm/min vs cm/h) → time | Hydroponics, bosses |
-| `dimensional` | 1.4 | Find the exponent n that makes an equation dimensionally consistent | Boss, concept checks |
-| `fermi` | 1.5 | Order-of-magnitude estimate (log scale) | Shipping Desk customs forms, boss |
-| `sigfigs` | 1.6 | Compute and report with correct significant figures (graded as a string) | Boss, precision mechanic |
-
-Shelved (still built and tested, not reachable): `vec-angle`, `vec-components`, `vec-add`,
-`dot-product`, `const-velocity`, `avg-velocity`, `inst-velocity`, `kinematics`, `free-fall`,
-`integrate-accel`.
-
----
-
-## 4. Chapter 1: Units and Measurement
-
-Tabs: **Current Boss**, **Bar**, **Hydroponics**, **Cargo**, **Shipping Desk** (after 1.4),
-**Training Manuals**, plus the Calculator/Scratchpad tools and Settings. Locked tabs are
-hidden (not greyed) until unlocked; the boss strip and roadmaps say what's next.
-
-### 4.0 Starting state
-
-- $20, 5 wheat on the shelf, 3 wheat seeds, one tray of wheat already planted with a short
-  first grow (`balance.start.firstGrowMin`, ~1 min, its answer pre-filled by a tutorial
-  step), Grey Jumpsuit equipped.
-- Station Water is free and unlimited.
-- One customer is already seated.
-
-### 4.1 Bar (Service): `unit-volume`, `density`, `unit-length`
-
-The Bar and the old Kitchen are one job and one tab, called **Bar**.
-
-#### 4.1.1 Seats and customers
-
-- The Bar has **seats** (1 at Lv 1, more from the roadmap). An empty seat fills with a new
-  customer every `balance.bar.arrivalSec` (~40 s) while the game is open, and offline.
-- Each customer shows: name (random from a joke list), what they want (a recipe), and the
-  ingredients it needs, with any you're missing marked.
-- Two buttons: **Accept** (only if you have every ingredient) and **Turn away**.
-- **No patience, no timers.** Customers wait forever. Nobody leaves on their own.
-- Customers order uniformly from unlocked recipes (weights in balance, default equal).
-  Recipes that need imports aren't ordered until the Shipping Desk is open. Rare recipes are
-  ordered only while you hold their rare ingredient.
-- Accepting consumes 1 unit of each listed ingredient (Station Water is free) and opens the
-  order. Only one order is open at a time; it's saved until served.
-
-#### 4.1.2 Drinks: the pour
-
-- Each ingredient line gives an amount in a unit to convert, e.g.
-  *4.3 cL lime juice · 12 g berry purée (ρ = 1.05 g/mL)*.
-- For each line, hold **Pour** (25 mL/s) or **Trickle** (4 mL/s) and release. Mouse/touch
-  hold or Space/Shift. The glass shows an mL-graduated gauge and a digital mL readout; the
-  target is never shown in mL.
-- **Layers:** each ingredient pours as its own coloured layer stacked on the previous one.
-- **Capacity:** the glass holds `balance.bar.glassMl` (300 mL). The generator guarantees the
-  sum of the recipe's target volumes is at most `balance.bar.glassFill` (85%) of the glass,
-  leaving room for over-pouring. Pouring past the brim is stopped at the brim.
-- Grading: per-ingredient accuracy (tol 15%). Drink quality = mean accuracy.
-- Problem difficulty comes from the recipe (which units, how many lines, how many by mass).
-  After the 1.3b boss, **Earth tourists** (25% of customers) order any drink in US units
-  (fl oz, cup, tbsp, tsp) and tip double.
-
-#### 4.1.3 Snacks: the extruder
-
-- Snack customers order a length: "0.42 yd hotdog", "14 in pretzel".
-- Hold **Extrude**: the snack grows along a cm ruler and speeds up the longer you hold
-  (4 cm/s, +6 cm/s²). Release. Tol 12%.
-- Snacks unlock with the 1.3a boss.
-
-#### 4.1.4 Rewards and streak
-
-- Every serve pays `price × quality × streak` $ and `xp × quality × streak` Bar XP
-  (+ tip at quality ≥ 0.9).
-- **Snack:** + `mass × quality × streak` kg permanent food Mass.
-- **Drink:** progress on that recipe's Accel bonus (§4.1.5).
-- **Streak:** each serve with quality ≥ `balance.bar.streakQuality` (0.7) adds
-  +`balance.bar.streakStep` (0.05) to the multiplier, up to the cap (×1.25, ×1.5 from Bar Lv 5).
-  **Turning a customer away or serving below 0.7 resets it to ×1.0.** The streak multiplies
-  money, XP and snack Mass, not recipe progress.
-- A perfect drink has an 8% chance that the customer tips a 📝 **Cheat Sheet**.
-
-#### 4.1.5 Recipe Accel bonuses
-
-- Each drink recipe has `accel` (its full bonus) and needs `balance.bar.recipePoints` (10)
-  points to fill. A serve with quality ≥ 0.7 adds `quality` points.
-- Bonus given = `accel × min(1, points / 10)`. Shown as 5 stars on the recipe and on the
-  customer card ("Margarita ★★★☆☆ +0.018 / 0.03 m/s²").
-- A full recipe still pays money and XP and counts toward the streak.
-- This is why some orders are worth more than others: unfilled recipes are where Accel is.
-
-#### 4.1.6 Recipes (chapter 1)
-
-Drinks:
-
-| Recipe | Bar Lv | Ingredients (1 stock unit each) | Maths | Accel | $ |
-| --- | --- | --- | --- | --- | --- |
-| Wheat Beer | 1 | wheat, water | 2 lines, mL/cL/L | +0.02 | 4 |
-| Margarita | 2 | lime, ice, water | 2–3 lines, mL/cL/L | +0.03 | 7 |
-| Berry Smash | 4 | berries (purée, by mass), lime, ice | 1 line by density | +0.04 | 10 |
-| Sugar Rush | 6 🔒 Overgrown Lab (sugarcane) | sugarcane (syrup, by mass), lime, water | 1 line by density, kg/m³ | +0.04 | 13 |
-| Irish Coffee | 8 | coffee, sugarcane syrup, whiskey essence (import) | 3 lines, 1–2 by mass | +0.05 | 18 |
-| Starfruit Sling | 10 | starfruit, vacuum vanilla (import), ice | 3–4 lines, 2 by mass | +0.06 | 25 |
-
-Rare drinks (unlocked by receiving their rare ingredient from a contract, §4.5):
-
-| Recipe | Rare ingredient | Twist | Accel | $ |
-| --- | --- | --- | --- | --- |
-| Comet Cooler | Comet Ice | 3 lines | +0.06 | 30 |
-| Nebula Nectar | Nebula Syrup (ρ = 1.6 g/mL) | dense syrup by mass | +0.07 | 35 |
-| Void Float | Vacuum Vanilla ×2 | amounts in tsp/tbsp (needs 1.3b) | +0.07 | 35 |
-
-Snacks (all need the 1.3a boss):
-
-| Snack | Bar Lv | Ingredients | Length range | Mass | $ |
-| --- | --- | --- | --- | --- | --- |
-| Pretzel | 1 | dough, salt | 20–45 cm | 0.15 kg | 4 |
-| Hotdog | 3 | synthmeat, bun | 15–40 cm | 0.25 kg | 6 |
-| Sandwich | 5 | wheat, cheese, synthmeat | 20–80 cm | 0.4 kg | 9 |
-| Space Sub | 8 | bun, synthmeat, cheese, lime | 40–100 cm | 0.6 kg | 13 |
-| Lunar Pretzel (rare) | — | dough, Moon Salt (import) | 20–60 cm | 1.0 kg | 20 |
-
-Snack prices roughly break even against their Cargo ingredients; drinks are where money is
-made. All recipe numbers live in balance.
-
-#### 4.1.7 Bar roadmap
-
-| Lv | Unlock |
-| --- | --- |
-| 1 | Wheat Beer · 1 seat · (Pretzel with the 1.3a boss) |
-| 2 | Margarita |
-| 3 | +1 seat (2) · Hotdog |
-| 4 | Berry Smash (density) · shelf +5 |
-| 5 | Streak cap ×1.5 · Sandwich |
-| 6 | Sugar Rush 🔒 Overgrown Lab |
-| 7 | +1 seat (3) |
-| 8 | Irish Coffee · Space Sub |
-| 9 | Regulars: 1 in 5 customers is a Regular who tips double |
-| 10 | Starfruit Sling |
-
-### 4.2 Hydroponics (Service): `unit-rate`
-
-- Trays: 2 at start, more from the roadmap and the 1.3c boss.
-- **Seed packets** are shown on this tab with counts; clicking one selects it for planting.
-  Next to each crop, its shelf stock ("Bar shelf: 🍋 6/10") so you know when there's no room.
-- Plant: each crop shows its growth rate in odd units and its harvest height
-  ("grows 0.35 mm/min, ready at 4.2 cm"). The player enters **minutes until harvest**.
-  - Entries above `balance.hydro.maxGrowFactor` (3) × the true grow time, or below 0, are
-    rejected with a hint ("That's longer than any wheat has ever grown.").
-- The tray ripens at the entered time and **waits** with a big **Harvest** button. It never
-  withers while waiting. The sidebar tab shows a count of ready trays.
-- **Harvest** (by click only, never automatic): produce pops up ("+4 🍋 ★ Perfect!"), goes to
-  the shelf (overflow to the hold, §2.6).
-- Yield by error between entered and true time:
-
-| Error | Result |
-| --- | --- |
-| ≤ 2% | Perfect: ×1.5 produce, 1–2 seeds, 15% chance of a bonus seed |
-| ≤ 10% | ×1.0 produce, 1–2 seeds |
-| ≤ 25% | ×0.6 produce, 1 seed |
-| > 25% | Withered: nothing, no seeds |
-
-- **Discard** on a growing or ripe tray empties it (the seed is lost), with a confirm.
-- Growth runs in real time and continues offline.
-- Seeds for basic crops (wheat, lime) are sold at Cargo; others come from harvests, the
-  roadmap starter, and contracts.
-
-| Crop | Hydro Lv | Grow time | Base yield | Used in |
-| --- | --- | --- | --- | --- |
-| Wheat | 1 | ~2 min | 3 | Wheat Beer, Sandwich |
-| Lime | 2 | ~3 min | 3 | Margarita, Berry Smash, Sugar Rush, Space Sub |
-| Berries | 4 | ~5 min | 3 | Berry Smash |
-| Sugarcane | 6 🔒 Overgrown Lab | ~7 min | 3 | Sugar Rush, Irish Coffee |
-| Coffee | 8 | ~10 min | 2 | Irish Coffee |
-| Starfruit | 10 | ~15 min | 2 | Starfruit Sling |
-
-- **Signature rare:** *Mutant Starfruit seed*, 5% chance on a perfect Starfruit harvest. Its
-  produce is worth triple at the Shipping Desk and counts as starfruit at the Bar.
-
-#### 4.2.1 Hydroponics roadmap
-
-| Lv | Unlock |
-| --- | --- |
-| 1 | Wheat · 2 trays |
-| 2 | Limes |
-| 3 | +1 tray (3) |
-| 4 | Berries |
-| 5 | Perfect harvests ×1.75 produce and 25% bonus seed |
-| 6 | Sugarcane 🔒 Overgrown Lab |
-| 7 | +1 tray |
-| 8 | Coffee |
-| 9 | Shelf +5 for all produce |
-| 10 | Starfruit (+ Mutant Starfruit rare) |
-
-The 1.3c boss also adds +2 trays.
-
-### 4.3 Shipping Desk (Supply): `fermi`
-
-Unlocked by the 1.4 boss. Replaces Quartermaster's Guess.
-
-#### 4.3.1 Contracts
-
-- The desk has **contract slots** (1 at Lv 1). An empty slot gets a new contract every
-  `balance.shipping.refreshMin` (~8 min, faster with levels), also offline. Contracts never
-  expire (except Rush, below).
-- A contract comes from an **outpost** and shows the whole trade up front:
-  *"Kepler Mining offers 4 Whiskey Essence ⇄ 10 wheat + 6 lime. ★★★ bonus: gear roll."*
-  - **Wants:** 1–3 kinds of produce (from shelf or hold), amounts scaled to Shipping level.
-  - **Offers:** imports (and sometimes seeds), from that outpost's table.
-- **Ship** (only when you have everything) opens the **customs form**: a Fermi question
-  about this shipment, e.g. *"Estimate how many margaritas Kepler's 60 miners drink in a
-  3-week rotation."* The bank (`content/fermi.js`) has ≥ 20 templates, at least half about
-  the station and its goods.
-- Score = `|log10(guess / reference)|`:
-
-| Score | Stars | Reward |
-| --- | --- | --- |
-| ≤ 0.15 | ★★★ | imports ×2 and one roll on the outpost's gear table |
-| ≤ 0.5 | ★★ | imports ×1.5 and a 25% chance of a gear roll |
-| ≤ 1.0 | ★ | imports ×1.25 |
-| worse | — | imports ×1 (the shipment still goes) |
-
-- The goods are consumed either way. No hourly limit: your surplus limits how much you ship.
-- Each ship gives Shipping XP by stars.
-
-#### 4.3.2 Outposts
-
-| Outpost | Unlock | Wants | Offers (imports) | Gear table |
-| --- | --- | --- | --- | --- |
-| Kepler Mining | Lv 1 | wheat, lime | Whiskey Essence, Moon Salt, salt/dough bundles | Mass gear (Lead Apron, Miner's Helmet, Chef's Hat) |
-| Verdant Botany Lab | Lv 3 | berries, sugarcane, coffee | Vacuum Vanilla, rare seeds (coffee, starfruit) | Hydroponics gear (Green Thumb Gloves, Watering Pack) |
-| Cantina Rigel | Lv 5 | starfruit, coffee, any import | Comet Ice, Nebula Syrup, Vacuum Vanilla | Bar gear (Golden Jigger, Bartender's Vest) |
-| Customs Office | 1.5 boss | big mixed contracts | Shelving and hold upgrades, Cheat Sheets, any import | Lucky Dice |
-
-- Receiving a rare ingredient for the first time unlocks its rare recipe (banner + NEW badge).
-- Rare ingredients have two uses: serve them (fills the rare recipe's Accel bonus) or ship
-  them to Cantina Rigel, which pays best for them. Once a rare recipe is full, shipping is
-  their use.
-
-#### 4.3.3 Shipping Desk roadmap
-
-| Lv | Unlock |
-| --- | --- |
-| 1 | Kepler Mining · 1 contract slot |
-| 2 | +1 contract slot |
-| 3 | Verdant Botany Lab |
-| 4 | Contracts refresh 25% faster |
-| 5 | Cantina Rigel |
-| 6 | +1 contract slot |
-| 7 | Cargo hold +50% |
-| 8 | Rush contracts: optional, 10-minute timer, double imports |
-| 9 | ★★★ shipments roll the gear table twice |
-| 10 | Standing order: pin one contract to repeat when filled |
-
-### 4.4 Cargo (Supply)
-
-Unlocked at start. Two sub-tabs.
-
-#### 4.4.1 Locker (default view): gear and the full inventory
-
-- The paper doll (slots: head, suit, gloves, boots, back, trinket ×2), every piece of gear
-  owned (equipped or not, with its stars), and a **stat breakdown** panel:
-  ```
-  Mass 72.4 kg = (60 + 8.3 food) × 1.06 gear
-    Gear: Work Boots +5%, Lead Apron ★2 +13.5% (not equipped)
-  Accel 1.12 m/s² = 1.0 + recipes: Wheat Beer 0.02 (full), Margarita 0.018, ...
-  ```
-- **Gear shop** on the same view. Each item shows its effect against what you're wearing:
-  "Oxygen Tank: +8% Mass → +4.9 kg, +5 N, hits to kill 6 → 5". If it replaces equipped
-  gear, it shows the net change. Gear without a stat says so: "No stat boost · pour
-  tolerance +5%".
-- Drag-and-drop or click-to-equip, as before.
-- Also lists other owned items (Cheat Sheets, rare seeds, imports) as a full inventory.
-
-#### 4.4.2 Supplies
-
-- Buy basics for money: ice, dough, salt, bun, synthmeat, cheese, wheat seeds, lime seeds.
-  Each shows shelf stock and cap; buying is limited to what fits.
-- **Shelving:** +5 to every shelf cap. Price `balance.storage.shelvingPrice × 1.5^n`.
-- Cargo tier 2 (1.5 boss): bulk packs (×5 at a discount) and the tier 2 gear.
-
-### 4.5 Gear
-
-- Gear gives a **Mass %** or a utility effect, never raw Mass or Accel.
-- **One copy of each item.** A duplicate drop merges into the owned copy and raises it a
-  star (max ★5). Each star above ★1 adds +12.5% of the base effect (Lead Apron 12% → ★5
-  18%). The Locker celebrates it ("Lead Apron ★3!").
-
-| Item | Slot | Effect | Source |
-| --- | --- | --- | --- |
-| Grey Jumpsuit | suit | — | start |
-| Work Boots | boots | +5% Mass | Cargo $60 |
-| Rubber Gloves | gloves | pour tolerance +5% | Cargo $60 |
-| Oxygen Tank | back | +8% Mass | Cargo $150 |
-| Hard Hat | head | +4% Mass | Cargo tier 2, $120 |
-| Padded Vest | suit | +10% Mass | Cargo tier 2, $350 |
-| Lead Apron | suit | +12% Mass | Kepler Mining |
-| Miner's Helmet | head | +8% Mass | Kepler Mining |
-| Chef's Hat | head | snacks give +20% Mass | Kepler Mining |
-| Green Thumb Gloves | gloves | perfect-harvest bonus seed chance +15% | Verdant Botany Lab |
-| Watering Pack | back | +6% Mass, +1 produce on perfect harvests | Verdant Botany Lab |
-| Bartender's Vest | suit | +6% Mass, tips +25% | Cantina Rigel |
-| Golden Jigger (rare) | trinket | pour tolerance +25% | Cantina Rigel |
-| Lucky Dice (rare) | trinket | ★★★ shipments: +1 gear roll | Customs Office |
-
-Shelved gear (Mag-Boots, Jetpack, EVA Suit, Mining Laser, Welding Visor, Comet Heart, ID
-cards, cert trinkets, Drone Core, Courier's Medal) is not obtainable.
-
-### 4.6 Chapter 1 bosses
-
-| Order | Boss | Problem type | Appears when | HP (N) | Unlocks |
-| --- | --- | --- | --- | --- | --- |
-| 1.3a | The Health Inspector | `unit-volume` | start | 325 | **Snacks** at the Bar; Cargo sells dough, salt, bun, synthmeat, cheese (+5 dough, 5 salt) |
-| 1.3b | The Syrup Smuggler | `density` | Bar Lv 4 | 400 | **Earth tourists:** US units (fl oz, cup, tbsp, tsp), tourists tip double |
-| 1.3c | The Overgrown Lab | `unit-rate` | Hydroponics Lv 3 | 450 | **Greenhouse wing:** +2 trays, sugarcane (Hydro Lv 6) and Sugar Rush (Bar Lv 6) |
-| 1.4 | The Pedantic Auditor | `dimensional` | — | 500 | **Shipping Desk** (with Kepler Mining) |
-| 1.5 | The Supply Requisition | `fermi` (within ×2) | Shipping Lv 2 | 600 | **Cargo tier 2** (bulk packs, tier 2 gear) and the **Customs Office** outpost |
-| 1.6 | The Rounding Error | `sigfigs` | — | 700 | **Precision damage bonus** for bosses |
-| Cert | **The Gala** (4 phases: `unit-volume`, `density`, `unit-length`, `sigfigs`) | — | — | 4 × 650 | Chapter 2 (the "coming soon" screen) |
-
-HPs are first guesses aimed at ~5 hits for a player who has kept up with the Bar and
-~8–10 for one who hasn't (see §11).
-
----
-
-## 5. (Shelved) Chapter 2: Vectors
-
-Not in the game. See git history (commit `9f9d130`) for the old design. The code stays in
-`src/minigames/turret.js`, `refinery.js`, `fabricator.js`, `src/systems/automation.js` etc.
-
-## 6. (Shelved) Chapter 3: Motion Along a Straight Line
-
-Not in the game. See git history. The code stays in `src/minigames/pod.js` etc.
-
----
-
-## 7. Items
-
-- **Ingredients** (shelf, capped): produce (wheat, lime, berries, sugarcane, coffee,
-  starfruit, mutant starfruit), supplies (ice, dough, salt, bun, synthmeat, cheese), imports
-  (whiskey essence, vacuum vanilla, moon salt, comet ice, nebula syrup).
-- **Seeds** (uncapped): one per crop, plus Mutant Starfruit.
-- **Gear** (§4.5), one copy each, with stars.
-- **Cheat Sheet** (consumable, shown as a counter on the boss panel).
-- Everything else from the old build (ores, ingots, components, blueprints, modules,
-  engines, crates, food items, drink items) is shelved and never granted.
-
----
-
-## 8. Training Manuals
-
-- One page per chapter 1 problem type, plus the Units glossary.
-- Each page contains:
-  - 3–6 sentences explaining the idea, assuming no prior physics.
-  - Key formula(s).
-  - A **worked example** from the generator's `steps`, with a "New example" button.
-  - "Try one" with an answer box and feedback.
-  - The OpenStax section link, credited as: "Adapted from OpenStax University Physics
-    Vol. 1, CC BY 4.0".
-- Reachable from the Manuals tab, from every boss (**Study**) and from every job
-  ("?" → Manual).
-
----
-
-## 9. Look and feel
-
-- **Reference:** Space Station Idle (layout ideas only, not its code or art): dark panels, a
-  left sidebar of jobs grouped by department with their levels, progress bars, compact grids.
-- **Departments and accent colours:** Service (green), Supply (amber), Command (blue).
-- **Style (owner request, 2026-12):** a chunky, colourful early-2010s browser/Flash-game look.
-  Starfield background, glossy gradient buttons with thick dark outlines, rounded panels with
-  drop shadows, bright department colours, big outlined headings, candy-striped progress bars,
-  light cartoon motion (button bounce, pop-in modals/toasts, pulsing badges, stat pops; off
-  under `prefers-reduced-motion`). 17 px base text, nothing below ~13 px. System fonts only.
-- Icons: emoji (Emoji 11.0 or older, Windows 10 safe; `tests/emoji.test.mjs` checks this) or
-  tiny inline SVG/CSS. **No SS13 or Space Station Idle sprites.**
-- **Layout:**
-  - fixed top stat bar (Force, Mass, Accel, $), with the **boss strip** (§2.3.1) under it
-  - left sidebar of tabs (Current Boss at the top, then departments)
-  - centre panel for the active view, with the roadmap strip at the top of each job tab
-  - right column with tool tabs: 🧮 Calc and ✏️ Scratch only (gear lives in Cargo)
-  - bottom Station Log ticker
-- **Inventory only where it's used:** the Bar shows the ingredient shelf (counts and cap
-  bars) prominently; Hydroponics shows seed packets; Cargo's Locker is the full inventory.
-  There is no general inventory panel.
-- Tab badges: Bar (customers waiting), Hydroponics (number of ready trays), Shipping Desk
-  (a contract you can fill), boss (killable in one more hit).
-- Money is shown as `$`.
-- **Problem tools:**
-  - Calculator: + − × ÷ ^, brackets, √, trig in degrees, log/ln, π, ×10ⁿ, Ans.
-    "→ Put result in the answer box" fills the answer box on screen (or the one used last).
-    **It is disabled, with a tooltip, when no answer box is available.**
-    **Submitting any answer clears the calculator.**
-  - Scratchpad: a canvas to draw on; not saved.
-  - Number pad next to every typed answer; can be hidden in Settings.
-- **Maths display:** TeX subset rendered as MathML by `src/tex.js`.
-- **Units:** "New unit" cards on first appearance; a 📏 Units button next to each problem;
-  a Units glossary page. Every unit a generator uses has a glossary entry (tested).
-- **Problems never reroll on reload:** a problem on screen is saved until it is answered.
-
----
-
-## 10. Tests and verification
-
-1. `node --test tests/` must pass. For **every problem type** (including shelved ones):
-   - 500 seeded generations, each with a finite answer, `tol > 0`, and no `NaN` or
-     `undefined` in the prompt or steps.
-   - The answer checked against an independent recomputation from `params`.
-   - The last step contains the answer.
-   - Answers inside a sane range for the prompt.
-2. Unit tests for:
-   - stats (Mass/Accel/Force formulas, additive gear %, gear stars, recipe bonus fill)
-   - boss damage (no floor, `minHits` cap, precision bonus)
-   - **every drink recipe fits the glass** (500 seeded orders per recipe: sum of targets ≤
-     `glassFill × glassMl`)
-   - shelf caps, overflow to hold, compost when the hold is full
-   - streak rules (step, cap, reset on turn-away and on quality < 0.7)
-   - hydroponics yield bands, withered gives nothing, grow-time limit, discard
-   - contract star bands and rewards
-   - **roadmap integrity:** every node references existing content; every recipe's
-     ingredients are obtainable at or before its unlock (imports only once the Shipping Desk
-     can exist); every boss's "appears when" level exists
-   - save/load round-trip, the v-bump wipe, offline catch-up
-3. `tests/smoke.mjs` (Playwright, optional locally): load, no console errors, click every
-   unlocked tab, unlock everything via debug and click again, play one round of each job.
-4. **Debug panel** (backtick or `?debug=1`): grant $ and items, set job levels, skip to any
-   boss (granting earlier unlocks), fill Bar seats, refresh contracts, fast-forward N minutes,
-   show the current answer.
-
----
-
-## 11. balance.js
-
-All tunable numbers live here, grouped and commented: base stats, tolerances, pour and
-extrude rates, glass size, recipe and snack tables, streak rules, seat counts, arrival rate,
-crop table and yields, shelf/hold sizes and Shelving price, XP tables per job, roadmaps,
-outposts and their tables, gear, boss HPs and `minHits`, Fermi star bands, refresh times.
-**No magic numbers in game code.** The owner tunes the game by editing this one file.
-
-**Pacing target:** chapter 1 in about 2 h for a learner, about 30 min for someone who already
-knows the material.
-
-**Force targets (first guess, for tuning):**
-
-| Point | Mass | Accel | Force | Boss HP | Hits |
-| --- | --- | --- | --- | --- | --- |
-| Start | 60 | 1.00 | 60 | 1.3a 325 | 6 |
-| ~10 min | 63 | 1.03 | 65 | 1.3a 325 | 5 |
-| ~25 min | 72 | 1.07 | 77 | 1.3b 400 | 6 |
-| ~40 min | 78 | 1.10 | 86 | 1.3c 450 | 6 |
-| ~55 min | 86 | 1.14 | 98 | 1.4 500 | 6 |
-| ~75 min | 98 | 1.20 | 118 | 1.5 600 | 6 |
-| ~90 min | 110 | 1.26 | 139 | 1.6 700 | 6 |
-| ~110 min | 124 | 1.32 | 164 | Gala 650/phase | 4 |
-
----
-
-## 12. Out of scope for the demo
-
-- Chapters 2–17 (2–3 are built but shelved, §1.1)
-- Automation, incidents, jams
-- Multiplayer, accounts, servers
-- Audio
-- Prestige
-- Polish passes beyond §9
-
-Leave hooks (the `events.emit` choke point and versioned saves). Don't build them.
+`steps` is a worked solution ending with the answer; manuals and Cheat Sheets use it. Boss word
+problems are templates (§7) with the same shape plus a list of common wrong answers and hints.
+
+### 13.4 Tests (math correctness first)
+
+A wrong answer key is the worst possible bug. `node --test tests/` must pass before every commit.
+
+1. **Every generator and every boss template:** 500 seeded generations, each with a finite answer,
+   `tol > 0`, no `NaN` or `undefined` in the prompt or steps; the answer rechecked by an
+   independent recomputation from `params`; the last step contains the answer; answers in a sane
+   range. Each boss template's listed wrong answers must not be accepted as correct.
+2. **Unit tests** for stats and Force, boss damage (`min(Force, HP / minHits)`), the grade curve,
+   fixture and renovation caps, every drink recipe fitting the glass, streak rules, tray yields and
+   the offline cap, order and crate rewards, roadmap integrity (every unlock references existing
+   content; every recipe's ingredients are obtainable by its unlock), save round-trip and the wipe.
+3. **`tests/smoke.mjs`** (Playwright, optional locally): load with no console errors, click every
+   tab, unlock everything via debug and click again, play one round of each job.
+4. **`tests/balance-sim.mjs`**: a scripted learner and expert play Chapter 1 with the real systems
+   and report against the pacing targets in §9.
+5. **Debug panel** (backtick or `?debug=1`): grant $ and items, set job levels, skip to any boss,
+   fast-forward N minutes, show the current answer.
+
+### 13.5 Look, tools and text
+
+- The look is `docs/mockups/station.css` (a run-down space station: LCD stat bar, hazard-striped
+  boss strip, riveted plates, department LEDs). Fonts: Russo One headings, Exo 2 body, Share Tech
+  Mono readouts, Play for Greek. 17 px base text, nothing below ~13 px. Motion respects
+  `prefers-reduced-motion`.
+- Icons: emoji from Emoji 11.0 or older (Windows 10 safe; `tests/emoji.test.mjs`) or tiny inline
+  SVG/CSS. **No SS13 or Space Station Idle sprites or code.**
+- Layout: top stat bar (Force, Mass, Accel, $) with the boss strip under it; left sidebar of tabs
+  by department, Boss first; centre view; right column with 🧮 Calc and ✏️ Scratch.
+- **Calculator:** + − × ÷ ^, brackets, √, trig in degrees, log/ln, π, ×10ⁿ, Ans. "Put result in
+  the answer box" fills the box on screen, and is disabled with a tooltip when there is none.
+  Submitting any answer clears it. **Scratchpad:** a canvas, not saved. A number pad next to
+  every typed answer (can be hidden in Settings).
+- **Maths:** a TeX subset rendered as MathML by `src/tex.js`.
+- **Units:** a "New unit" card the first time a unit appears, a 📏 Units button by each problem,
+  and a glossary page. Every unit a generator uses has a glossary entry (tested).
+- **Training Manuals:** one page per drill type, plus the Units glossary: 3–6 plain sentences,
+  the key formula, a worked example from `steps` ("New example"), "Try one" with feedback, and the
+  OpenStax link credited "Adapted from OpenStax University Physics Vol. 1, CC BY 4.0". Reachable
+  from the Manuals tab, from every boss (**Study**) and from every job.
+- **CASSIE** (Central Administrative Station Supervision Intelligence Entity): sarcastic,
+  passive-aggressive, PG, text only, in `src/content/cassie.js`. A short first-visit tutorial per
+  tab (re-readable from "?"); otherwise she speaks only where §8 says.
+
+### 13.6 Out of scope for the demo
+
+Chapters 2–17 (see `DESIGN.md`), multiplayer, accounts and servers, prestige, and decorative
+polish that isn't feedback.

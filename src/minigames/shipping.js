@@ -1,4 +1,4 @@
-// Shipping Desk (SPEC §4.3): contracts, the customs form (Fermi), imports and gear rolls.
+// Shipping Desk: contracts, the customs form (Fermi), imports and gear rolls.
 import { h, mount, btn } from '../ui/dom.js';
 import { G, now, markDirty, save, setProblem } from '../game.js';
 import { viewTitle } from '../ui/layout.js';

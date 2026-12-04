@@ -1,4 +1,4 @@
-// Bar logic (SPEC §4.1): seats, customer arrivals (online and offline), Accept / Turn away, drink and
+// Bar logic: seats, customer arrivals (online and offline), Accept / Turn away, drink and
 // snack orders, grading rewards, the streak and recipe Accel bonuses. Pure functions of (state, rng, now).
 import { B } from '../balance.js';
 import { jobLevel, addXp } from './jobs.js';
@@ -40,7 +40,7 @@ export function snackUnlocked(state, sid) {
   if (d.rare) return !!barState(state).rareKnown[sid];
   return jobLevel(state, 'bar') >= d.level;
 }
-// Orderable = customers may ask for it now (SPEC §4.1.1).
+// Orderable = customers may ask for it now.
 function holdsRare(state, def) { return (state.inv[def.rare] ?? 0) >= (def.rareCount ?? 1); }
 export function recipeOrderable(state, rid) {
   const r = B.recipes[rid];
@@ -134,7 +134,7 @@ export function accept(state, idx, rng, now) {
 
 // --- order generation --------------------------------------------------------------
 const budget = () => B.bar.glassFill * B.bar.glassMl;
-// One problem per poured line. Guarantees the targets sum to ≤ glassFill × glassMl (SPEC §4.1.2).
+// One problem per poured line. Guarantees the targets sum to ≤ glassFill × glassMl.
 export function drinkLines(rid, rng, { tourist = false } = {}) {
   const r = B.recipes[rid];
   const units = tourist ? B.touristUnits : r.units;

@@ -1,11 +1,11 @@
 /* Force Station: space-station flash-game look (redesign mockup). Candidate replacement for css/style.css. */
-@font-face { font-family: "Russo One"; src: url(fonts/russo-one-latin-400-normal.woff2) format("woff2"); font-weight: 400; }
-@font-face { font-family: "Exo 2"; src: url(fonts/exo-2-latin-500-normal.woff2) format("woff2"); font-weight: 500; }
-@font-face { font-family: "Exo 2"; src: url(fonts/exo-2-latin-700-normal.woff2) format("woff2"); font-weight: 700; }
-@font-face { font-family: "Exo 2"; src: url(fonts/exo-2-latin-800-normal.woff2) format("woff2"); font-weight: 800; }
-@font-face { font-family: "Play"; src: url(fonts/play-greek-700-normal.woff2) format("woff2"); font-weight: 700; unicode-range: U+0370-03FF; }
-@font-face { font-family: "Play"; src: url(fonts/play-latin-700-normal.woff2) format("woff2"); font-weight: 700; }
-@font-face { font-family: "Share Tech Mono"; src: url(fonts/share-tech-mono-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Russo One"; src: url(../../fonts/russo-one-latin-400-normal.woff2) format("woff2"); font-weight: 400; }
+@font-face { font-family: "Exo 2"; src: url(../../fonts/exo-2-latin-500-normal.woff2) format("woff2"); font-weight: 500; }
+@font-face { font-family: "Exo 2"; src: url(../../fonts/exo-2-latin-700-normal.woff2) format("woff2"); font-weight: 700; }
+@font-face { font-family: "Exo 2"; src: url(../../fonts/exo-2-latin-800-normal.woff2) format("woff2"); font-weight: 800; }
+@font-face { font-family: "Play"; src: url(../../fonts/play-greek-700-normal.woff2) format("woff2"); font-weight: 700; unicode-range: U+0370-03FF; }
+@font-face { font-family: "Play"; src: url(../../fonts/play-latin-700-normal.woff2) format("woff2"); font-weight: 700; }
+@font-face { font-family: "Share Tech Mono"; src: url(../../fonts/share-tech-mono-latin-400-normal.woff2) format("woff2"); }
 
 :root {
   --space: #060a13; --edge: #070b12; --plate-hi: #42536e; --plate: #2b3649; --plate-lo: #1d2534; --rim: #7488aa;

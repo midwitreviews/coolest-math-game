@@ -1,4 +1,4 @@
-// Training Manual text per problem type (SPEC §8). Worked examples come from the generators.
+// Training Manual text per problem type. Worked examples come from the generators.
 export const MANUALS = {
   'unit-volume': {
     explain: ['A unit is an agreed-upon amount of something. Volume measures how much space a liquid takes up.',
