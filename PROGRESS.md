@@ -21,7 +21,7 @@ notes, decisions and feedback are in git history before commit `02aac00`.
 - [x] Instant grading, real-time growth, new crops and levels, trays as the offline cap, Greenhouse fixtures and Wing, Strains
 
 ### N5: Shipping and crates
-- [ ] Order board, Fermi forms, crates, gear tables, pity, Locker, Tempering, Dock fixtures
+- [x] Order board, Fermi forms, crates, gear tables, pity, Locker, Tempering, Dock fixtures
 
 ### N6: New concepts
 - [ ] Kitchen and snacks, Nutrient Lab (1.4), receipts and the Precision Scale (1.6)
@@ -30,6 +30,17 @@ notes, decisions and feedback are in git history before commit `02aac00`.
 - [ ] Synthesized sounds with mute, feedback juice, balance pass against SPEC §9
 
 ## How to test the latest milestone
+
+**N5 (Shipping and crates):** beat The Health Inspector (or, in the console, `FS.G.state.unlocks.shipping = true`) and open Shipping.
+- **Order board:** two slots, always full. Each card shows its outpost and what it wants. With the goods in Cargo, **Fill & Ship**
+  opens the customs form in the card: type an estimate (any power of ten is fine). ★★★ within ×3, ★★ ×10, ★ ×30 → Gold / Silver /
+  Bronze crate. ✕ dismisses: the slot stays empty for 10 min. The last form's worked solution is under the crate row.
+- **Crates:** **Open a crate**: it shakes, then flashes in the item's rarity colour and shows the gear (NEW or +★), imports and Scrap.
+- **Dock:** Scanner (α: gear table on the outpost cards, γ: odds per crate tier, ζ: two picks to choose from) and Seal (Gold crates
+  can roll a rarity higher). Max both at ζ, then renovate to the Freight Dock ($1,200): 3 slots.
+- **Locker (Cargo):** no gear shop any more. Each gear card has **Temper** (Scrap; name turns grade-coloured) and **Dismantle** (Scrap back).
+- **Later content:** `FS.G.state.jobs.shipping.xp = 1e5; FS.G.state.unlocks.customsOffice = true; FS.G.state.money = 5000` then reopen:
+  four outposts, Fermi forms (★★★ within ×2), Rush orders with a timer, mixed orders.
 
 **N4 (Hydroponics):** open Hydroponics.
 - **Planting:** click a seed packet (or a seed on an empty tray), answer the minutes. It's graded at once ("You said 2.58 min, it's 2.39 min: Good, ×1"); the crop then grows for its true time. Cancel gives the seed back; more than 25% off withers at once and shows the working.
@@ -58,6 +69,17 @@ notes, decisions and feedback are in git history before commit `02aac00`.
 - **Sims:** `NOBOSS=1 MINUTES=120 node tests/balance-sim.mjs` runs a Bar-only economy.
 
 ## Decisions
+
+- 2026-12-04 N5: a 0★ form still ships, in a Bronze crate (the goods are gone either way; Scrap and imports keep it worth it).
+- 2026-12-04 N5: Scanner thresholds: α shows the gear table, γ the odds, ζ (the Loading Bay's max) two different picks. SPEC's
+  "the top one" became the odds table, which says more.
+- 2026-12-04 N5: forms switch from order-of-magnitude to Fermi when the Customs Office opens (boss 4), not at a Shipping level.
+- 2026-12-04 N5: imports are 1–3 kinds of 2–4 units (`B.crates`, `B.shipping.importUnits`); Shipping Lv 6 adds a kind.
+- 2026-12-04 N5: new gear so every outpost has every rarity it needs: Sun Visor (Verdant), Velvet Apron (Rigel), Clipboard and
+  Auditor's Monocle (Customs). Lucky Dice = one extra gear roll from Gold crates. Rarities live in `B.outposts[*].gear`.
+- 2026-12-04 N5: Tempering cost `5 × 1.3^n` Scrap, effect × (1 + 0.5 × curve); dismantling gives 2/4/8/16 Scrap by rarity × stars.
+- 2026-12-04 N5: a bred crop in an order has a 0.5 × curve(grade) chance to lift its crate a tier (Strains' second effect).
+- 2026-12-04 N5: save version 7 resets the Shipping Desk (keeps the imports seen); gear owned is kept.
 
 - 2026-12-04 N4: a withered timer (> 25% off) empties the tray at once and shows the working, instead of growing for nothing.
 - 2026-12-04 N4: XP and crop stars are given when the timer is graded (at planting); the Auto-Timer (★5) gives neither, like Muscle Memory.
@@ -114,9 +136,12 @@ _(One line per implementation decision, newest first.)_
 
 _(Newest first.)_
 
+- N5: in the full sim only about 8 crates are opened by the chapter's end (136 min), so most players will own 6–8 gear items.
+  N7 checks crate pace and Scrap against SPEC §9.
+- N5: no crate-opening sound yet (N7).
+
 - N4: Hydroponics Lv 7 (nutrient formulas) shows on the roadmap but arrives with the Nutrient Lab in N6. The Overgrown Lab now sets
   the `nutrientLab` flag ready for it.
-- N4: Strains' second effect (shipping a bred crop raises crate rarity) waits for crates in N5.
 - N4: grow times now follow SPEC §5.1 (wheat 2 min … starfruit 3 h), much longer than before. In the Bar-only sim Hydroponics reaches
   Lv 5 by 2 h. N7 checks the check-in rhythm against SPEC §9.
 
@@ -135,6 +160,8 @@ _(Newest first.)_
 ## Owner feedback log
 
 _(Paste batched feedback here or in chat, labelled **bug** or **design**. Newest first.)_
+
+- 2026-12-04 go-ahead for N5. **Done.**
 
 - 2026-12-04 **bug**: hovering a fixture could wrap the seat's pay onto 2 lines and make the page jitter. **Fixed:** the
   pay is two fixed-height lines (drink, then "+ up to $X tip") that never wrap. Go-ahead for N4.

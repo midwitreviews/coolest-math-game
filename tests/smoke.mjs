@@ -105,8 +105,9 @@ check(tabs.includes('shipping') && !tabs.includes('quartermaster'), 'Shipping De
 await page.evaluate(() => window.FS.showTab('shop'));
 check(await page.evaluate(() => ![...document.querySelectorAll('#center button')].some(b => /^Sell/.test(b.textContent))), 'Cargo: no selling');
 check(await page.evaluate(() => [...document.querySelectorAll('.tool-tab')].map(b => b.dataset.tool).join() === 'calc,scratch'), 'right column: Calc and Scratch only');
-check(await page.evaluate(() => { const s = window.FS.G.state; if (Object.values(s.equip).includes('oxygen_tank') || s.inv.oxygen_tank) return true;
-  const before = s.money; document.querySelector('[data-buy="oxygen_tank"]')?.click(); return s.equip.back === 'oxygen_tank' && s.money === before - 150; }), 'Locker: buying gear equips it');
+check(await page.evaluate(() => !document.querySelector('#center [data-buy="oxygen_tank"]')), 'Locker: no gear shop (gear comes from crates)');
+check(await page.evaluate(() => { const s = window.FS.G.state; s.inv.work_boots = 1; window.FS.showTab('hydro'); window.FS.showTab('shop');
+  return !!document.querySelector('#center [data-temper="work_boots"]') && !!document.querySelector('#center [data-dismantle="work_boots"]'); }), 'Locker: owned gear has Temper and Dismantle');
 await page.evaluate(() => window.FS.showTab('hydro'));
 check(await page.evaluate(() => document.querySelectorAll('[data-packet]').length >= 1), 'Hydroponics: seed packets');
 const MINIGAMES = ['bar', 'hydro', 'shipping'];

@@ -87,6 +87,9 @@ const CHECKS = {
       crate_limes: () => q.a * q.b * q.h * 6e-3, crate_berries: () => q.L * 300, coffee_cups: () => 100 * q.kg,
       wheat_grains: () => q.kg * 25000, ice_block: () => 920 * q.s * q.s * q.s, pretzels: () => 2 * q.crew * q.weeks,
       pod_trip: () => q.Mm / (3.6 * q.kms),
+      oom_tank: () => q.L * q.W * q.D * 1e3, oom_seconds: () => q.d * 24 * 3600, oom_drum: () => q.L * 1e3, oom_pours: () => q.h * 3600 / q.s,
+      oom_corridor: () => 2 * q.L, oom_paper: () => q.h * 10 / 0.1, oom_water: () => 2 * q.crew * q.d, oom_breaths: () => q.d * 24 * 60 * 15,
+      oom_cabin: () => q.L * q.W * q.H * 100 ** 3, oom_heartbeats: () => q.h * 4200,
     }[q.template];
     assert.ok(ind, 'no independent formula for ' + q.template);
     assert.ok(close(p.answer, ind(), 1e-9), `${q.template}: ${p.answer} vs ${ind()}`);
@@ -176,6 +179,14 @@ test('unit-rate: Hydroponics options (crop units, transplants, two-phase) rechec
       assert.ok(Math.abs(p.answer - T) / T < 0.12, `${crop} ${JSON.stringify(mode)}: ${p.answer} vs ${T}`);
       for (const [l, t] of c.rateUnits) assert.ok(IND_LEN_M[l] && IND_T_S[t]);
     }
+  }
+});
+
+test('order-of-magnitude forms: every template rechecks; one-step forms only below level 2', () => {
+  const r = new RNG(21);
+  for (const lvl of [1, 2]) for (let i = 0; i < 300; i++) {
+    const p = PROBLEMS.fermi.generate(r, 1, { oom: lvl, ship: { outpost: 'Kepler Mining', noun: 'miners', crew: r.int(40, 120) } });
+    CHECKS.fermi(p); assert.ok(p.oom <= lvl); assert.ok(p.params.template.startsWith('oom_'));
   }
 });
 

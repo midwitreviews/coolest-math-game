@@ -17,10 +17,17 @@ def('golden_jigger', { name: 'Golden Jigger', icon: '🏆', type: 'gear', slot: 
 def('lead_apron', { name: 'Lead Apron', icon: '🛡️', type: 'gear', slot: 'suit', massPct: 0.12 });
 def('miners_helmet', { name: "Miner's Helmet", icon: '🔦', type: 'gear', slot: 'head', massPct: 0.08 });
 def('chefs_hat', { name: "Chef's Hat", icon: '🎩', type: 'gear', slot: 'head', bonus: { snackMass: 0.20 }, desc: 'Snacks give +20% Mass' });
-def('green_thumb_gloves', { name: 'Green Thumb Gloves', icon: '🧤', type: 'gear', slot: 'gloves', bonus: { bonusSeed: 0.15 }, desc: 'Perfect-harvest bonus seed chance +15%' });
+def('green_thumb_gloves', { name: 'Green Thumb Gloves', icon: '🧤', type: 'gear', slot: 'gloves', bonus: { bonusSeed: 0.15 }, desc: 'Seed refund chance +15%' });
 def('watering_pack', { name: 'Watering Pack', icon: '🎒', type: 'gear', slot: 'back', massPct: 0.06, bonus: { perfectProduce: 1 }, desc: '+1 produce on perfect harvests' });
 def('bartenders_vest', { name: "Bartender's Vest", icon: '👔', type: 'gear', slot: 'suit', massPct: 0.06, bonus: { tips: 0.25 }, desc: 'Tips +25%' });
-def('lucky_dice', { name: 'Lucky Dice', icon: '🎲', type: 'gear', slot: 'trinket', rare: true, bonus: { gearRolls: 1 }, desc: '★★★ shipments: +1 gear roll' });
+def('lucky_dice', { name: 'Lucky Dice', icon: '🎲', type: 'gear', slot: 'trinket', rare: true, bonus: { gearRolls: 1 }, desc: 'Gold crates: +1 gear roll' });
+def('sun_visor', { name: 'Sun Visor', icon: '🧢', type: 'gear', slot: 'head', massPct: 0.04, bonus: { growSpeed: 0.15 }, desc: 'Crops grow 15% faster' });
+def('velvet_apron', { name: 'Velvet Apron', icon: '👘', type: 'gear', slot: 'suit', massPct: 0.10, bonus: { tips: 0.15 }, desc: 'Tips +15%' });
+def('clipboard', { name: 'Clipboard', icon: '📋', type: 'gear', slot: 'trinket', bonus: { scrapBonus: 2 }, desc: '+2 Scrap from every crate' });
+def('auditors_monocle', { name: "Auditor's Monocle", icon: '🧐', type: 'gear', slot: 'trinket', bonus: { ch1Tol: 0.10 }, desc: 'Chapter 1 tolerance +10%' });
+def('scrap', { name: 'Scrap', icon: '🔩', type: 'material', desc: 'Tempers gear in the Locker. Comes from crates and dismantled gear.' });
+// Gear rarity comes from the outposts' crate tables.
+for (const o of Object.values(B.outposts)) for (const [id, rarity] of o.gear) I[id].rarity = rarity;
 
 // Bar supplies (Cargo) and imports (Shipping Desk). Station Water is free and never stocked.
 for (const [id, name, icon] of [['dough', 'Dough', '🍞'], ['salt', 'Salt', '🧂'], ['bun', 'Bun', '🥯'], ['synthmeat', 'Synthmeat', '🥩'], ['cheese', 'Cheese', '🧀']])

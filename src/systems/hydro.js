@@ -9,7 +9,7 @@ import { store } from './storage.js';
 import { recordSolve } from './mastery.js';
 import { emit } from '../events.js';
 import { accuracyFromError } from './grading.js';
-import { ch1TolMult } from './stats.js';
+import { ch1TolMult, gearBonus } from './stats.js';
 import { gradeCurve, gradeCost } from './grades.js';
 import { generate } from '../problems/registry.js';
 
@@ -51,7 +51,7 @@ export function ghRenovate(state) {
   ensureTrays(state);
   return true;
 }
-export const lampSpeed = state => 1 + ghEffect(state, 'lamps');
+export const lampSpeed = state => 1 + ghEffect(state, 'lamps') + gearBonus(state, 'growSpeed'); // Sun Visor
 
 // --- crops ---------------------------------------------------------------------------
 export function cropUnlocked(state, crop) {
@@ -166,10 +166,10 @@ export function harvest(state, idx, rng, now = Date.now()) {
   if (!isRipe(t, now)) return null;
   const c = B.crops[t.crop], meta = CROPS[t.crop];
   const band = B.hydro.yieldBands.find(b => b.label === t.band) ?? B.hydro.yieldBands[1];
-  const n = Math.max(1, Math.round(c.yield * t.mult * (1 + ghEffect(state, 'soil'))));
+  const n = Math.max(1, Math.round(c.yield * t.mult * (1 + ghEffect(state, 'soil')))) + (t.band === 'perfect' ? gearBonus(state, 'perfectProduce') : 0); // Watering Pack
   store(state, meta.produce, n);
   let seeds = rng.int(band.seeds[0], band.seeds[1]);
-  const bank = rng.chance(ghEffect(state, 'seedbank'));
+  const bank = rng.chance(ghEffect(state, 'seedbank') + gearBonus(state, 'bonusSeed')); // Green Thumb Gloves
   if (bank) seeds++;
   add(state, meta.seed, seeds, { silent: true });
   let mutant = false;

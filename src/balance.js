@@ -329,57 +329,81 @@ B.roadmaps = {
     10: [{ t: 'crop', id: 'starfruit' }],
   },
   shipping: {
-    1: [{ t: 'outpost', id: 'kepler' }, { t: 'slot', n: 1 }],
-    2: [{ t: 'slot', n: 2 }],
+    1: [{ t: 'outpost', id: 'kepler' }],
+    2: [{ t: 'perk', id: 'kinds', text: 'Mixed orders: up to 3 kinds of produce' }],
     3: [{ t: 'outpost', id: 'verdant' }],
-    4: [{ t: 'perk', text: 'Contracts refresh 25% faster' }],
+    4: [{ t: 'perk', id: 'twostep', text: 'Harder forms: two-step estimates' }],
     5: [{ t: 'outpost', id: 'rigel' }],
-    6: [{ t: 'slot', n: 3 }],
-    7: [{ t: 'perk', text: 'Bigger contracts: outposts want more at every level' }],
-    8: [{ t: 'perk', text: 'Rush contracts: optional, 10-minute timer, double imports' }],
-    9: [{ t: 'perk', text: '★★★ shipments roll the gear table twice' }],
-    10: [{ t: 'perk', text: 'Standing order: pin one contract to repeat when filled' }],
+    6: [{ t: 'perk', id: 'bigger', text: 'Bigger orders, bigger crates: +1 import per crate' }],
+    7: [{ t: 'perk', id: 'scrap', text: 'Scrap +50% from every crate' }],
+    8: [{ t: 'perk', id: 'rush', text: 'Rush orders: 5 minutes, a Gold crate if your form gets ★★' }],
+    9: [{ t: 'perk', id: 'seeds', text: 'Crates hold a rare seed more often' }],
+    10: [{ t: 'perk', id: 'pity', text: 'Pity: a new item at least every 3 crates' }],
   },
 };
-// Shipping Desk.
+// Shipping Desk (SPEC §6): orders → customs form → a crate. Slots come from the Dock tier.
 B.shipping = {
-  refreshMin: 8,               // an empty slot gets a new contract every this many minutes (also offline)
-  fasterLevel: 4, fasterMult: 0.75, // from this level, refreshes take × this
-  slotsAtLevel: { 1: 1, 2: 2, 6: 3 }, // Shipping level → contract slots (highest reached applies)
-  wantKinds: [1, 3],           // produce kinds wanted per contract (capped by what the outpost wants and you can grow)
+  importUnits: [2, 4],         // units of each import kind in a crate
+  dismissMin: 10,              // a dismissed order's slot stays empty this long (also offline)
+  kindsLevel: 2,               // from this level an order can want up to 3 kinds
+  wantKinds: [1, 3],
   wantBase: 5,                 // units per wanted kind at Lv 1 (× 0.75–1.25)
   wantPerLevel: 0.12,          // +12% per Shipping level above 1
-  offerPerKind: 1,             // offer rolls per wanted kind
-  stars: [                     // customs form: |log10(guess / reference)| → stars, imports ×, gear-roll chance
-    { max: 0.15, stars: 3, mult: 2, gear: 1 },
-    { max: 0.5, stars: 2, mult: 1.5, gear: 0.25 },
-    { max: 1.0, stars: 1, mult: 1.25, gear: 0 },
-    { max: Infinity, stars: 0, mult: 1, gear: 0 },
-  ],
+  importWantDiv: 4,            // imports are wanted in quarter amounts
+  twoStepLevel: 4,             // order-of-magnitude forms get two-step questions from here
+  // customs form: |log10(guess / reference)| → stars. Order-of-magnitude forms are wide; Fermi forms (after the
+  // Customs Office) are tighter (SPEC §6).
+  oomStars: [{ max: Math.log10(3), stars: 3 }, { max: Math.log10(10), stars: 2 }, { max: Math.log10(30), stars: 1 }, { max: Infinity, stars: 0 }],
+  fermiStars: [{ max: Math.log10(2), stars: 3 }, { max: Math.log10(5), stars: 2 }, { max: Math.log10(10), stars: 1 }, { max: Infinity, stars: 0 }],
+  crateOf: ['bronze', 'bronze', 'silver', 'gold'], // crate tier by stars (0 stars still ships, in a Bronze crate)
   xp: [12, 25, 40, 60],        // Shipping XP by stars (0–3)
-  rushLevel: 8, rushChance: 0.25, rushMin: 10, rushMult: 2, // optional Rush contracts: timer, imports × this
-  doubleGearLevel: 9,          // ★★★ rolls the gear table twice
-  standingLevel: 10,           // pin one contract to repeat when filled
-  rareWantMult: 3,             // a rare import wanted by Cantina Rigel counts as this many offer rolls
-  customsMult: 2,              // Customs Office contracts: wants and offer rolls × this
+  biggerLevel: 6,              // +1 import per crate
+  scrapLevel: 7, scrapMult: 1.5,
+  rushLevel: 8, rushChance: 0.25, rushMin: 5, rushStars: 2, // a Rush order with ★★ or better gives a Gold crate
+  seedLevel: 9,
+  pityLevel: 10,
+  customsMult: 2,              // Customs Office orders want × this
+  strainCrateChance: 0.5,      // a bred crop in the order: chance of +1 crate tier = this × its Strain curve
 };
-// Outposts. level: Shipping level (lock: boss flag instead); wants: produce (and imports for Rigel);
-// offers: weighted rolls { id, n: [min, max] } or { bundle: {id: n} } or { upgrade }; gear: the gear-roll table.
+// Crates (SPEC §6). rarity: weights for Common / Uncommon / Rare / Legendary; imports: [min, max]; scrap; extras.
+B.crates = {
+  bronze: { rarity: [70, 25, 5, 0], imports: [1, 1], scrap: 3, seedChance: 0.05, sheetChance: 0.05 },
+  silver: { rarity: [45, 38, 15, 2], imports: [1, 2], scrap: 6, seedChance: 0.1, sheetChance: 0.1 },
+  gold: { rarity: [20, 40, 32, 8], imports: [2, 3], scrap: 10, seedChance: 0.2, sheetChance: 0.15 },
+};
+B.crateTiers = ['bronze', 'silver', 'gold'];
+B.rarities = ['common', 'uncommon', 'rare', 'legendary'];
+B.pity = 4;                    // a new item at least every this many crates (3 from Shipping Lv 10)
+B.seedLevelMult = 2;           // Shipping Lv 9: rare-seed chance × this
+// Dock fixtures (SPEC §6), on the §9.3 curve. Scanner reveals by grade; Seal: chance a Gold crate rolls one rarity higher.
+B.dockFixtures = {
+  scanner: { base: 15, A: 1 },
+  seal: { base: 18, A: 0.4 },
+};
+B.scanner = { table: 1, odds: 3, picks: 6 }; // Scanner grade that shows the gear table · its odds · two picks to choose from
+B.dockTiers = [
+  { id: 'bay', maxGrade: 6, slots: 2, cost: 0 },
+  { id: 'freight', maxGrade: 12, slots: 3, cost: 1200 },
+  { id: 'hub', maxGrade: 18, slots: 4, cost: 15000, later: true },
+  { id: 'port', maxGrade: 24, slots: 5, cost: 200000, later: true },
+];
+// Tempering (SPEC §9.3): grade n costs base × 1.3ⁿ Scrap; the item's effect × (1 + A × curve). Dismantling gives scrap by rarity.
+B.temper = { base: 5, A: 0.5, dismantle: { common: 2, uncommon: 4, rare: 8, legendary: 16 } };
+// Outposts. level: Shipping level (lock: boss flag instead); wants: produce (and imports for Rigel); imports: what
+// its crates hold; gear: [id, rarity] — the crate's gear table.
 B.outposts = {
   kepler: { name: 'Kepler Mining', crew: [40, 120], noun: 'miners', level: 1, wants: ['wheat', 'lime'],
-    offers: [{ id: 'whiskey_essence', n: [2, 4], w: 5 }, { id: 'moon_salt', n: [1, 2], w: 2 }, { bundle: { salt: 4, dough: 4 }, w: 3 }],
-    gear: ['lead_apron', 'miners_helmet', 'chefs_hat'] },
+    imports: ['whiskey_essence', 'moon_salt', 'salt', 'dough'],
+    gear: [['work_boots', 'common'], ['hard_hat', 'common'], ['miners_helmet', 'uncommon'], ['oxygen_tank', 'uncommon'], ['padded_vest', 'rare'], ['lead_apron', 'rare']] },
   verdant: { name: 'Verdant Botany Lab', crew: [10, 40], noun: 'botanists', level: 3, wants: ['berries', 'sugarcane', 'coffee_beans'],
-    offers: [{ id: 'vacuum_vanilla', n: [2, 4], w: 5 }, { id: 'seed_coffee', n: [2, 3], w: 2 }, { id: 'seed_starfruit', n: [1, 2], w: 1 }],
-    gear: ['green_thumb_gloves', 'watering_pack'] },
+    imports: ['vacuum_vanilla', 'seed_coffee', 'seed_starfruit', 'seed_sugarcane'],
+    gear: [['green_thumb_gloves', 'common'], ['watering_pack', 'uncommon'], ['sun_visor', 'rare']] },
   rigel: { name: 'Cantina Rigel', crew: [80, 300], noun: 'regulars', level: 5, wants: ['starfruit', 'coffee_beans', 'moon_salt', 'comet_ice', 'nebula_syrup'],
-    offers: [{ id: 'comet_ice', n: [1, 2], w: 3 }, { id: 'nebula_syrup', n: [1, 2], w: 3 }, { id: 'vacuum_vanilla', n: [2, 4], w: 2 }],
-    gear: ['golden_jigger', 'bartenders_vest'] },
+    imports: ['comet_ice', 'nebula_syrup', 'vacuum_vanilla'],
+    gear: [['rubber_gloves', 'common'], ['chefs_hat', 'common'], ['bartenders_vest', 'uncommon'], ['velvet_apron', 'rare']] },
   customs: { name: 'Customs Office', crew: [200, 600], noun: 'inspectors', lock: 'customsOffice', wants: ['wheat', 'lime', 'berries', 'sugarcane', 'coffee_beans', 'starfruit'],
-    offers: [{ id: 'cheat_sheet', n: [1, 2], w: 4 },
-      { id: 'whiskey_essence', n: [2, 4], w: 1 }, { id: 'vacuum_vanilla', n: [2, 4], w: 1 }, { id: 'moon_salt', n: [1, 2], w: 1 },
-      { id: 'comet_ice', n: [1, 2], w: 1 }, { id: 'nebula_syrup', n: [1, 2], w: 1 }],
-    gear: ['lucky_dice'] },
+    imports: ['cheat_sheet', 'whiskey_essence', 'moon_salt', 'comet_ice', 'nebula_syrup'],
+    gear: [['clipboard', 'uncommon'], ['auditors_monocle', 'rare'], ['golden_jigger', 'legendary'], ['lucky_dice', 'legendary']] },
 };
 B.roadmapLocks = { shipping: 'inspector', snacks: 'smuggler', greenhouse: 'overgrown', nutrientLab: 'overgrown', customsOffice: 'auditor' };
 B.roadmaps.shipping[1].push({ t: 'outpost', id: 'customs', lock: 'customsOffice' });
@@ -411,8 +435,6 @@ B.loot = {
 // Cargo Shop stock: tier 1 at start, tier 2 after boss 1.5.
 B.shop = {
   tier1: ['ice', 'seed_wheat', 'seed_lime'],        // Supplies
-  gear: ['rubber_gloves', 'work_boots', 'oxygen_tank'], // the Locker's gear shop
-  gearTier2: ['hard_hat', 'padded_vest'],
   bulkPack: 5, bulkDiscount: 0.8, // Cargo tier 2: ×5 packs at this fraction of the price
   snackSupplies: ['dough', 'salt', 'bun', 'synthmeat', 'cheese'], // after the 1.3a boss
   tier2: [],                    // coffee and starfruit seeds come from Verdant Botany Lab

@@ -8,7 +8,8 @@ import { computeStats } from '../src/systems/stats.js';
 import { jobLevel } from '../src/systems/jobs.js';
 import { barState, seatCount, canAccept, accept, serve, dismiss, needs, buyShortfall, shortfall, canMuscleMemory, muscleMemory, FIXTURE_IDS, fixtureCost, canBuyFixture, buyFixture, canRenovate, renovate } from '../src/systems/bar.js';
 import { ensureTrays, cropUnlocked, plant, harvest, isRipe, growTimeProblem, cropProblem, cropMastered, startPlanting, GH_FIXTURE_IDS, ghCost, canBuyGh, buyGh, canGhRenovate, ghRenovate, canBreed, breed, strainCrops } from '../src/systems/hydro.js';
-import { shipState, canShip, ship } from '../src/systems/shipping.js';
+import { shipState, canShip, ship, openCrate, chooseGear, DOCK_FIXTURE_IDS, dockCost, canBuyDock, buyDock, canDockRenovate, dockRenovate } from '../src/systems/shipping.js';
+import { temperable, canTemper, temper } from '../src/systems/locker.js';
 import { currentBoss, ensureBoss, bossWaiting, bossMaxHP, bossMinHits, hitsToKill, damageFor } from '../src/systems/boss.js';
 import { grantReward } from '../src/systems/boss.js';
 import { BOSSES } from '../src/content/bosses.js';
@@ -16,6 +17,7 @@ import { CROPS } from '../src/content/crops.js';
 import { itemDef } from '../src/content/items.js';
 import { add, addMoney, equip } from '../src/systems/inventory.js';
 import { available } from '../src/systems/storage.js';
+let crates = 0;
 const STOCK = 10; // produce the sim tries to keep in stock
 import { generate } from '../src/problems/registry.js';
 import { clearListeners } from '../src/events.js';
@@ -36,13 +38,15 @@ const log = [], clears = [], served = {}, away = {}, spent = {};
 let lastBossTry = -1e9, bossSince = 0, idx = -1;
 
 function shopping() {
-  const gear = [...B.shop.gear, ...(s.unlocks.cargoTier2 ? B.shop.gearTier2 : [])].filter(id => itemDef(id).massPct && !(s.inv[id] || Object.values(s.equip).includes(id)))
-    .sort((a, b) => itemDef(b).massPct / itemDef(b).buy - itemDef(a).massPct / itemDef(a).buy);
-  for (const id of gear) {
-    const d = itemDef(id), cur = s.equip[d.slot];
-    if (cur && cur !== 'grey_jumpsuit' && (itemDef(cur).massPct ?? 0) >= d.massPct) continue;
-    if (s.money >= d.buy + 10 && buy(id)) equip(s, id);
+  // Dock: cheapest fixture, then the Freight Dock; temper the equipped gear with the most Mass
+  if (canDockRenovate(s)) { dockRenovate(s); purchases.push([t / 60e3, 'FREIGHT DOCK']); }
+  for (;;) {
+    const f = DOCK_FIXTURE_IDS.filter(x => canBuyDock(s, x)).sort((a, c) => dockCost(s, a) - dockCost(s, c))[0];
+    if (!f || s.money < dockCost(s, f) + 40) break;
+    buyDock(s, f); purchases.push([t / 60e3, f]);
   }
+  const worn = Object.values(s.equip).filter(id => id && temperable(id)).sort((a, b) => (itemDef(b).massPct ?? 0) - (itemDef(a).massPct ?? 0));
+  for (const id of worn) while (canTemper(s, id)) temper(s, id);
   // Bar: the cheapest fixture (keeping a little for basics), and renovate when ready
   if (canRenovate(s)) { renovate(s, rng); purchases.push([t / 60e3, 'RENOVATE']); }
   for (;;) {
@@ -106,6 +110,7 @@ function doShip() {
   const i = sh.slots.findIndex(c => canShip(s, c)); if (i < 0) return false;
   step(P.shipSec);
   ship(s, i, sh.slots[i].problem.answer * Math.pow(10, P.sigmaFermi * gauss()), rng, t);
+  while (sh.crates.length) { const r = openCrate(s, rng); if (r && !r.got) chooseGear(s, 0); step(4); crates++; }
   return true;
 }
 // Boss word problems: P.bossSec per answer (a Gala part counts as one), right with probability P.bossOk.
@@ -144,6 +149,7 @@ console.log('   min    Mass   Accel   Force  boss  bar hyd shp  money');
 for (const r of log) console.log(`${f(r[0], 0)} ${f(r[1])} ${f(r[2], 3)} ${f(r[3])}  ${String(r[4]).padEnd(5)} ${String(r[5]).padStart(3)} ${String(r[6]).padStart(3)} ${String(r[7]).padStart(3)} ${f(r[8], 0)}`);
 console.log(`\nBar: tier ${barState(s).tier}, fixtures ${JSON.stringify(barState(s).fixtures)}, ${purchases.length} purchases; first 30 min: ${purchases.filter(p => p[0] <= 30).map(p => p[0].toFixed(0)).join(' ')}`);
 console.log(`renovated at: ${purchases.find(p => p[1] === 'RENOVATE')?.[0].toFixed(0) ?? 'never'} min`);
+console.log(`crates opened: ${crates}, gear owned: ${Object.keys(s.inv).filter(id => s.inv[id] > 0 && itemDef(id).type === 'gear').length + Object.values(s.equip).filter(Boolean).length}, scrap ${s.inv.scrap ?? 0}`);
 console.log('\nboss clears:'); for (const c of clears) console.log(`  ${c.boss.padEnd(11)} at ${c.min.toFixed(0)} min, Force ${c.force.toFixed(0)} N, hits from full ${c.hits}`);
 if (process.env.DEBUG) console.log({ spent, served, away, points: s.bar.recipePoints, inv: s.inv, hold: s.storage.hold, equip: s.equip });
 console.log(`chapter done: ${currentBoss(s) ? 'NO' : 'yes'} at ${(t / 60e3).toFixed(0)} min`);

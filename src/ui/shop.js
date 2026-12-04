@@ -1,4 +1,5 @@
-// Cargo: Locker (paper doll, owned gear with stars, stat breakdown, gear shop, full inventory) and Supplies.
+// Cargo: Locker (paper doll, owned gear with stars and Tempering, stat breakdown, full inventory) and Supplies.
+// Gear only comes from Shipping Desk crates (SPEC §6): there is no gear shop.
 // There is no selling.
 import { h, mount, btn } from './dom.js';
 import { G, now, markDirty, save } from '../game.js';
@@ -6,7 +7,10 @@ import { viewTitle, massBreakdown, accelBreakdown } from './layout.js';
 import { B } from '../balance.js';
 import { itemDef, slotAccepts } from '../content/items.js';
 import { add, addMoney, equip, unequip } from '../systems/inventory.js';
-import { computeStats, gearStars, gearMassPct, starMult } from '../systems/stats.js';
+import { computeStats, gearStars, gearMassPct, starMult, temperMult } from '../systems/stats.js';
+import { temperGrade, temperCost, canTemper, temper, dismantle, dismantleValue } from '../systems/locker.js';
+import { gradeBadge, gradeName } from './grades.js';
+import { RARITY_NAMES } from '../content/dock.js';
 import { currentBoss, bossMaxHP, hitsToKill, bossMinHits } from '../systems/boss.js';
 import { fmtMoney, fmtNum, fmtSI } from '../format.js';
 import { toast, tooltip } from './modal.js';
@@ -24,7 +28,7 @@ const slotFor = (s, d) => d.slot === 'trinket' ? (!s.equip.trinket1 ? 'trinket1'
 // "+8% Mass" (at its stars) or "No stat boost · pour tolerance +5%".
 export function gearEffect(s, id, stars = owned(s, id) ? gearStars(s, id) : 1) {
   const d = itemDef(id), parts = [];
-  if (d.massPct) parts.push(`+${fmtNum(d.massPct * starMult(stars) * 100, 3)}% Mass`);
+  if (d.massPct) parts.push(`+${fmtNum(d.massPct * starMult(stars) * temperMult(s, id) * 100, 3)}% Mass`);
   if (d.desc) parts.push(d.desc);
   return d.massPct ? parts.join(' · ') : `No stat boost · ${d.desc ?? ''}`;
 }
@@ -63,19 +67,17 @@ function locker() {
     const d = itemDef(id), on = Object.values(s.equip).includes(id), n = gearStars(s, id);
     const card = h('div.gearcard' + (on ? '.on' : ''), { draggable: on ? 'false' : 'true', 'data-gear': id,
       on: { dragstart: e => e.dataTransfer.setData('text/plain', id) } },
-      h('div', h('b', `${d.icon} ${d.name} `), h('span.stars', '★'.repeat(n) + '☆'.repeat(B.gear.maxStars - n))),
+      h('div', d.icon, ' ', gradeName(temperGrade(s, id), d.name, 'b'), ' ', gradeBadge(temperGrade(s, id), 'Tempering'), ' ', h('span.stars', '★'.repeat(n) + '☆'.repeat(B.gear.maxStars - n))),
+      h('div.small.dim', `${RARITY_NAMES[d.rarity ?? 'common']}${temperGrade(s, id) ? ` · tempered ×${fmtNum(temperMult(s, id), 3)}` : ''}`),
       h('div.small', gearEffect(s, id)),
       on ? h('div.small.good', 'Equipped') : h('div.small.dim', gearPreview(s, id)),
-      on ? btn('Take off', () => act(() => unequip(s, Object.keys(s.equip).find(k => s.equip[k] === id))), 'small')
-        : btn('Equip', () => act(() => equip(s, id)), 'small primary', { 'data-equip': id }));
+      h('div.row',
+        on ? btn('Take off', () => act(() => unequip(s, Object.keys(s.equip).find(k => s.equip[k] === id))), 'small')
+          : btn('Equip', () => act(() => equip(s, id)), 'small primary', { 'data-equip': id }),
+        btn(`Temper · ${temperCost(s, id)} 🔩`, () => act(() => { if (temper(s, id)) toast(`${d.name} tempered: grade ${temperGrade(s, id)}.`, 'good'); }), 'small', { disabled: !canTemper(s, id), 'data-temper': id,
+          title: `+${fmtNum((temperMult(s, id, temperGrade(s, id) + 1) - 1) * 100, 3)}% of its effect at the next grade (Tempering, up to +${B.temper.A * 100}% at ω)` }),
+        on ? null : btn(`Dismantle +${dismantleValue(s, id)} 🔩`, () => act(() => { const k = dismantle(s, id); if (k) toast(`Dismantled ${d.name}: +${k} Scrap.`); }), 'small danger', { 'data-dismantle': id })));
     return card;
-  });
-  const shopIds = [...B.shop.gear, ...(tier2(s) ? B.shop.gearTier2 : [])];
-  const shopRows = shopIds.map(id => {
-    const d = itemDef(id), have = owned(s, id);
-    const buy = () => act(() => { if (s.money < d.buy || owned(s, id)) return; addMoney(s, -d.buy); add(s, id, 1, { silent: true }); if (!s.equip[slotFor(s, d)] || s.equip[slotFor(s, d)] === 'grey_jumpsuit') equip(s, id); toast(`Bought ${d.name}.`); });
-    return h('tr', h('td', `${d.icon} ${d.name}`), h('td.small', gearEffect(s, id, 1)), h('td.small.dim', have ? '' : gearPreview(s, id)),
-      h('td', have ? h('span.small.good', `Owned ★${gearStars(s, id)}`) : btn(`Buy ${fmtMoney(d.buy)}`, buy, 'small', { disabled: s.money < d.buy, 'data-buy': id })));
   });
   const others = Object.keys(s.inv).filter(id => s.inv[id] > 0 && itemDef(id).type !== 'gear')
     .sort((a, b) => itemDef(a).type.localeCompare(itemDef(b).type) || itemDef(a).name.localeCompare(itemDef(b).name));
@@ -87,9 +89,9 @@ function locker() {
       h('div.panel', h('h3', '👕 You'), doll, h('p.small.dim', 'Click a slot to take gear off; drag or press Equip to wear it. One copy of each item: duplicates add a star.')),
       h('div.panel', h('h3', '📊 Stats'),
         h('pre.breakdown', `Force ${fmtSI(st.force, 'N')} = Mass × Accel\n\n${massBreakdown(s, st)}${unequippedPct.length ? `\n  ${unequippedPct.join(', ')}` : ''}\n\n${accelBreakdown(s, st)}`))),
-    h('div.panel', h('h3', `🎒 Your gear (${mine.length})`), mine.length ? h('div.gearcards', gearCards) : h('p.dim', 'Nothing yet. Buy some below, or earn it from Shipping Desk outposts.')),
-    h('div.panel', h('h3', '🛒 Gear shop'), tier2(s) ? null : h('p.small.dim', 'More gear after the 1.5 boss.'),
-      h('table.t', h('tr', h('th', 'Item'), h('th', 'Effect'), h('th', 'If you wear it'), h('th', '')), shopRows)),
+    h('div.panel', h('h3', `🎒 Your gear (${mine.length})`, h('span.note', `🔩 Scrap: ${s.inv.scrap ?? 0}`)),
+      mine.length ? h('div.gearcards', gearCards) : h('p.dim', 'Nothing yet. Gear comes from Shipping Desk crates.'),
+      h('p.small.dim', 'Tempering burns Scrap to raise one item\'s effect (up to +50% at ω). Dismantling gear you aren\'t wearing gives Scrap; its stars and Tempering go with it.')),
     h('div.panel', h('h3', '📦 Everything else'),
       others.length ? h('div.chips.inv', others.map(id => { const c = h('span.chip', `${itemDef(id).icon} ${itemDef(id).name} ×${s.inv[id]}`); tooltip(c, () => itemTip(id)); return c; })) : h('p.dim', 'Nothing.'),
       hold.length ? h('p.small.dim', 'Cargo hold (export only): ', hold.map(([id, n]) => `${itemDef(id).icon} ${n}`).join(' ')) : null),

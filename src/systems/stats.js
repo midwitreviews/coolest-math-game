@@ -6,6 +6,7 @@ import { B } from '../balance.js';
 import { jobLevel } from './jobs.js';
 import { itemDef } from '../content/items.js';
 import { cropMass } from './hydro.js';
+import { gradeCurve } from './grades.js';
 
 // Gear tolerance bonus for chapter 1 drills (Lab Coat and the like).
 export function ch1TolMult(state) { return 1 + gearBonus(state, 'ch1Tol'); }
@@ -13,7 +14,7 @@ export function gearBonus(state, key) {
   let s = 0;
   for (const id of Object.values(state.equip)) if (id) {
     const v = itemDef(id).bonus?.[key] ?? 0;
-    s += Number.isInteger(v) ? v : v * starMult(gearStars(state, id)); // stars scale % effects; whole-unit bonuses stay
+    s += Number.isInteger(v) ? v : v * starMult(gearStars(state, id)) * temperMult(state, id); // stars and Tempering scale % effects; whole units stay
   }
   return s;
 }
@@ -21,7 +22,10 @@ export function gearStars(state, id) { return Math.min(B.gear.maxStars, Math.max
 // Effect multiplier from stars: ★1 = ×1, each star above adds starStep (★5 = ×1.5).
 export function starMult(stars) { return 1 + B.gear.starStep * (Math.max(1, stars) - 1); }
 // Mass % of one gear item at its current stars.
-export function gearMassPct(state, id) { return (itemDef(id).massPct ?? 0) * starMult(gearStars(state, id)); }
+export function gearMassPct(state, id) { return (itemDef(id).massPct ?? 0) * starMult(gearStars(state, id)) * temperMult(state, id); }
+// Tempering (SPEC §9.3): an item's effect × (1 + A × curve(grade)).
+export const temperGrade = (state, id) => state.temper?.[id] ?? 0;
+export function temperMult(state, id, g = temperGrade(state, id)) { return 1 + B.temper.A * gradeCurve(g); }
 // Accel bonus a drink recipe currently gives.
 export function recipePoints(state, rid) { return state.bar?.recipePoints?.[rid] ?? 0; }
 export function recipeFill(state, rid) { return Math.min(1, recipePoints(state, rid) / B.bar.recipePoints); }

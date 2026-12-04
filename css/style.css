@@ -601,3 +601,35 @@ button.btn.hold { text-transform: none; }
 .strains td { vertical-align: middle; }
 .hydroview.renovated { animation: renovated 1.4s ease-out; }
 @media (prefers-reduced-motion: reduce) { .trays .tray.fresh, .hydroview.renovated { animation: none; } .hydroview .packet:hover { transform: none; } }
+
+/* ---- N5 Shipping and crates ---- */
+.orders .order { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; border: 3px solid var(--edge);
+  background: linear-gradient(180deg, #2a2f3e, #1a1e2a); box-shadow: inset 0 0 0 2px #3a4258; }
+.orders .order.ready { box-shadow: inset 0 0 0 2px var(--lime), 0 0 12px rgba(125,255,90,.35); }
+.orders .order.form { box-shadow: inset 0 0 0 2px var(--cyan); }
+.orders .order.empty { background: repeating-linear-gradient(-45deg, #20232c 0 12px, #1a1d25 12px 24px); }
+.order .orderhead { display: flex; gap: 8px; align-items: center; }
+.chip.rush { background: #ff7a88; border-color: var(--edge); color: #2a0008; font-weight: 700; }
+.crate-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 6px; }
+.crate { font-size: 30px; line-height: 1; text-align: center; padding: 6px 8px; border-radius: 10px; border: 3px solid var(--edge); }
+.crate span { display: block; font-size: 10px; letter-spacing: 1px; }
+.t-bronze { background: linear-gradient(180deg, #b8763a, #7a4a1c); } .t-silver { background: linear-gradient(180deg, #d6dde8, #8a96a8); color: #10141c; }
+.t-gold { background: linear-gradient(180deg, #ffe08a, #ffb627); color: #2a1600; box-shadow: 0 0 12px rgba(255,182,39,.6); }
+.crateopen { text-align: center; padding: 14px; border-radius: 14px; min-width: 360px; transition: box-shadow .3s; }
+.crateopen > .small.dim { color: inherit; opacity: .8; font-weight: 700; }
+.gearpop .dim { color: #9aa8c2; }
+.crateopen .crate-icon { font-size: 84px; line-height: 1.1; display: inline-block; }
+.crate-icon.shake { animation: crateshake .3s ease-in-out infinite; }
+@keyframes crateshake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-9deg) scale(1.05); } 75% { transform: rotate(9deg) scale(1.05); } }
+.crateopen.flash { animation: rarityflash .8s ease-out; }
+@keyframes rarityflash { 0% { filter: brightness(2.4); } 100% { filter: none; } }
+.crateopen.flash.r-rare { box-shadow: 0 0 30px rgba(94,232,255,.8); } .crateopen.flash.r-legendary { box-shadow: 0 0 40px rgba(255,182,39,.95); }
+.cratecontents { display: flex; flex-direction: column; gap: 10px; align-items: center; margin-top: 8px; }
+.gearpop { padding: 10px 14px; border-radius: 12px; border: 3px solid var(--edge); background: #1b2434; color: #e8eefc; min-width: 150px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.gearpop .big { font-size: 44px; }
+.gearpop.r-common { box-shadow: inset 0 0 0 2px #b9c6dc; } .gearpop.r-uncommon { box-shadow: inset 0 0 0 2px var(--lime); }
+.gearpop.r-rare { box-shadow: inset 0 0 0 2px var(--cyan), 0 0 14px rgba(94,232,255,.6); } .gearpop.r-legendary { box-shadow: inset 0 0 0 2px var(--amber), 0 0 18px rgba(255,182,39,.8); }
+.picks { gap: 12px; justify-content: center; }
+span.r-common { color: #d6dde8; } span.r-uncommon { color: var(--lime); } span.r-rare { color: var(--cyan); } span.r-legendary { color: var(--amber); }
+.counter.dock { grid-template-columns: repeat(2, 1fr); background: linear-gradient(180deg, #13202f 0, #13202f 62%, #3a3f4a 62%, #555c6a 70%, #23272f 100%); }
+@media (prefers-reduced-motion: reduce) { .crate-icon.shake, .crateopen.flash { animation: none; } }

@@ -2,7 +2,7 @@
 import { B } from './balance.js';
 
 export const SAVE_KEY = 'forceStation.save';
-export const VERSION = 6;
+export const VERSION = 7;
 // Saves older than this are wiped on load (the redesign), with a one-time notice.
 export const WIPE_BELOW = 4;
 export const JOBS = ['bar', 'hydro', 'shipping'];
@@ -55,6 +55,8 @@ export const MIGRATIONS = {
     });
     s.hydro = { trays, lastCrop: s.hydro?.lastCrop ?? {} }; s.version = 6; return s;
   },
+  // v6 → v7 (N5): contracts became orders that ship for crates. Open contracts are dropped; what you've seen is kept.
+  6: s => { s.shipping = { seen: s.shipping?.seen ?? {}, shipped: s.shipping?.shipped ?? 0 }; s.version = 7; return s; },
 };
 
 export function migrate(s) {

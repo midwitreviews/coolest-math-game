@@ -284,24 +284,29 @@ reused, and the maths would only be done once per crop.
 - **The order board** holds outpost orders for your surplus ("Kepler Mining wants 12 wheat +
   4 lime"). Each order shows its outpost, so you know which gear table its crate rolls on.
   Fill one → **customs form** (an estimate) → a crate: ★ Bronze, ★★ Silver, ★★★ Gold. The slot
-  refills at once. **Dismissing** an order empties its slot for 10 min.
+  refills at once. **Dismissing** an order empties its slot for 10 min. A 0★ form still ships, in a
+  Bronze crate. Shipping Lv 2 orders can mix up to 3 kinds of produce.
 - **The forms grow with the chapter:** the answer is always a typed estimate graded on a log
   scale (multiple choice would be a 1-in-4 guess for a Gold crate). Shipping Lv 1–3 asks simple
   order-of-magnitude questions (1.1: "about how many litres are in the hydro tanks?") with wide
   star bands: ★★★ within ×3. After the Customs Office (boss 4), forms are multi-factor Fermi
-  estimates with ★★★ within ×2.
+  estimates with ★★★ within ×2 (★★ ×5, ★ ×10; the simple forms are ×3 / ×10 / ×30).
 - **Crate opening** is an event: the crate shakes, then a rarity flash and a sound. It holds
   1 gear roll from that outpost's table (Common / Uncommon / Rare / Legendary; better odds from
-  better crates), **1–3 imports** from that outpost (so recipes that need imports never stall),
+  better crates), **1–3 imports** from that outpost (2–4 units each, so recipes that need imports never stall),
   **Scrap** for Tempering (3 / 6 / 10 by crate tier), and sometimes a rare seed or a Cheat Sheet. A duplicate raises the item's star
-  (★5 max). **Pity:** a new item at least every 4 crates.
+  (★5 max). **Pity:** a new item at least every 4 crates (3 from Shipping Lv 10). Lucky Dice: Gold crates hold
+  one extra gear roll.
 - **Outposts:** Kepler Mining (Mass gear) · Verdant Botany Lab (Hydroponics gear) · Cantina
-  Rigel (Bar gear) · Customs Office (Legendaries: Golden Jigger, Lucky Dice).
+  Rigel (Bar gear) · Customs Office (Legendaries: Golden Jigger, Lucky Dice). Each outpost's table
+  lists every item with its rarity in `B.outposts`; a roll with no item of that rarity falls back a
+  rarity (or up, if there is nothing lower).
 - **Shipping levels:** new outposts, harder forms, bigger orders, **Rush** orders (5 min, Gold
-  crate guaranteed if ★★).
+  crate guaranteed if ★★). Roadmap: Lv 2 mixed orders, Lv 4 two-step forms, Lv 6 +1 import, Lv 7
+  Scrap ×1.5, Lv 8 Rush, Lv 9 rare seeds more often, Lv 10 pity every 3 crates.
 - **No shipping automation:** every crate needs a customs form you answer yourself.
-- **Dock fixtures** (money, same pattern): 🔍 **Scanner** (shows more of the crate's possible
-  items, then the top one, then two picks to choose from), 🏷️ **Seal** (chance a ★★★ crate goes up
+- **Dock fixtures** (money, same pattern): 🔍 **Scanner** (α: shows the outpost's gear table; γ: the
+  odds of each item for each crate tier; ζ: two different picks to choose from), 🏷️ **Seal** (chance a ★★★ crate goes up
   a rarity tier, 40% at ω). **Dock tiers** add order slots: Loading Bay 2 → Freight Dock 3 →
   Cargo Hub 4 → Orbital Port 5.
 
