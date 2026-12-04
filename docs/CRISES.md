@@ -94,6 +94,9 @@ both. *Reward:* both buy one.
 
 ### Dimensional analysis (1.4)
 
+*These concepts are introduced at the Lawyer's office (DESIGN.md §10). Bar crises that use them
+only appear after the player has met them there.*
+
 **Corrupted Manual.** A power surge scrambles the robot's mixing manual. A dosing formula is
 missing its constant, and the robot won't guess.
 *Blocks:* the machine for that recipe. *Task:* work out the missing constant's units, to
@@ -105,6 +108,8 @@ one of the three formulas on it can be dimensionally right.
 makes dimensional sense. *Reward:* unlocks an exotic recipe.
 
 ### Estimation and Fermi problems (1.5)
+
+*Introduced at the Lawyer's office. The Endless Hotdog (above) also needs Fermi first.*
 
 **Restoration Party.** The station is celebrating a repaired section, and someone has to order
 stock before the robot can serve the party.
@@ -122,6 +127,8 @@ glasses, and talk the robot down. *Reward:* the engineer sobers up and fixes som
 (a machine upgrade).
 
 ### Significant figures and uncertainty (1.6)
+
+*Introduced at the Lawyer's office. These two could also work as cases there instead of crises.*
 
 **Tab Dispute.** Two crew argue over a shared tab. Each round was measured with a different jug,
 and they want the total to the right precision before anyone pays.
@@ -233,3 +240,36 @@ container. *Reward:* a crate, and the Cargo crew start a league.
 passing freighter. The autopilot refuses on principle.
 *Blocks:* the launcher. *Task:* deliver the manifesto (a moving target, with drift).
 *Reward:* the freighter crew agree with the manifesto and send a crate of their own.
+
+---
+
+## Lawyer's office (mini concepts, all chapters)
+
+These follow the office's own loop (DESIGN.md §10.6): a case type with a precedent settles itself
+until something reopens it.
+
+**Precedent Overturned.** A judge on a passing circuit ship rules that your precedent on
+significant figures was "sloppy". Every tab dispute is open again.
+*Blocks:* that case type's idle permits. *Task:* win the appeal (a harder sig-fig case with
+mixed precision). *Reward:* a stronger precedent: that cabinet files faster.
+
+**The Class Action.** Everyone the Endless Hotdog inconvenienced sues at once.
+*Blocks:* the docket. *Task:* Fermi estimate total damages to negotiate one settlement.
+*Reward:* a settlement in your favor, and a lifetime supply of hotdog jokes.
+
+**The Perpetual Motion Patent.** An engineer files a patent for a machine that "runs forever on
+its own output" and threatens to sue when it's denied.
+*Blocks:* the patent cabinet. *Task:* show the energy claim is impossible (later chapters; early
+on, show the units in the claim don't even match). *Reward:* the engineer gives up and joins
+the station crew, fixing things for free (a machine upgrade).
+
+**Custody of the Kudzu.** Someone turns up claiming the space kudzu is their property and wants
+damages for the cuttings.
+*Blocks:* the kudzu tray (it's evidence). *Task:* show their growth-rate claim (in the
+exhibit) has the wrong units. *Reward:* full custody: the kudzu is yours, at a higher grade.
+
+**Cargo Crew on Trial.** Station security finally charges the Cargo crew over the crates. They
+want you to defend them, and they're not subtle about what happens to your crates if you lose.
+*Blocks:* Cargo's launcher (the crew are in court). *Task:* a cross-examination: the shipping
+manifest's numbers don't add up to the precision claimed. *Reward:* acquittal, and a very rare
+crate from the grateful defendants.

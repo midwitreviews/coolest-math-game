@@ -4,10 +4,10 @@ A working document. Every rule is tagged:
 
 - **Decided**: the owner agreed to it.
 - **Proposed**: suggested, not agreed. Treat as a draft.
-- **Open**: needs a decision. Listed again in [§15 Open questions](#15-open-questions).
+- **Open**: needs a decision. Listed again in [§16 Open questions](#16-open-questions).
 
 Only the owner moves something to Decided. When a decision changes, update the section and add a
-line to the [decisions log](#16-decisions-log).
+line to the [decisions log](#17-decisions-log).
 
 ---
 
@@ -19,7 +19,7 @@ time, until it's a flourishing, crowded hub.
 
 **Decided.** Each department is an idle/incremental minigame. Each one is built around a chapter
 of OpenStax University Physics, chosen so the physics *is* the mechanic, not a quiz on top of it
-(see [§13 Department roadmap](#13-department-roadmap)).
+(see [§14 Department roadmap](#14-department-roadmap)).
 
 **Decided.** The first two departments are the **Bar** and **Botany**, built as co-systems.
 
@@ -40,8 +40,10 @@ These are the tests every system gets checked against.
 4. **Automation replaces actions, not decisions.** Each time something gets automated, the
    player's decisions move up a level. Automation is bought, and never feels like a loss
    (§6). *(Decided that it's bought; the rest Proposed)*
-5. **Absence is never punished.** No decay, no expiring rewards, no login streaks. Coming back
-   is always good. *(Proposed)*
+5. **Absence is never punished.** Punishment means *losing* something for inaction: no decay, no
+   expiring rewards, no login streaks. Progress that pauses (a crisis blocking a machine until
+   you deal with it) isn't punishment. Coming back is always good, and crises should be exciting
+   since they unlock things and give bonuses. *(Decided)*
 6. **The game ends.** The station is fully restored, and there's a final scene. *(Proposed)*
 
 ---
@@ -120,7 +122,7 @@ Shared parameters per department (values live in `src/balance.js`):
 | `baseRate` | Resource per second at unlock, before upgrades |
 | `costGrowth` | How fast its shop prices grow per purchase or tier |
 | `inputs` | What it consumes, and how much per unit produced |
-| `powerBudget` | How much it may boost other departments in total (§11) |
+| `powerBudget` | How much it may boost other departments in total (§12) |
 | `restorationShare` | Its share of each restoration cost, in minutes of its production |
 
 ---
@@ -153,12 +155,12 @@ So each shop answers one question: *what do I do with this resource?*
 ### 5.3 Short, curated lists
 
 **Decided.** Each shop shows only what's relevant right now. New tiers open at station landmarks
-(§10). That keeps the number of choices small even with many shops.
+(§11). That keeps the number of choices small even with many shops.
 
 **Proposed.** Show the next locked tier as silhouettes ("??? requires Engine Room restored"), so
 players have something to aim for.
 
-**Decided.** No universal upgrade shop. Restoration (§10) is the station-wide layer.
+**Decided.** No universal upgrade shop. Restoration (§11) is the station-wide layer.
 
 ### 5.4 Money as a hub
 
@@ -235,10 +237,10 @@ newest unautomated rung is where all hand work happens. For the Bar (Chapter 1):
 | 2 | Imperial / kitchen units (1.3) | Pour |
 | 3 | Density: pour by mass (1.3) | Pour |
 | 4 | Length, metric prefixes, scientific notation (1.2) | Snack extruder |
-| 5 | Dimensional analysis (1.4) | To design |
-| 6 | Estimates and Fermi problems (1.5) | To design |
-| 7 | Significant figures, uncertainty (1.6) | To design (tabs, a precision scale) |
-| 8 | Orders of magnitude (1.1) | To design |
+
+Dimensional analysis, Fermi estimates, significant figures, uncertainty and orders of magnitude
+are taught as quizzes at the **Lawyer's office** (§10), not at the Bar. Bar crises can still use
+them once the player has met them there (the Endless Hotdog is a Fermi estimate).
 
 Each rung brings recipes (or snacks) that are made by hand at the seat, then automated. Their
 hand-made output also upgrades the machines from earlier rungs. The order is a draft.
@@ -265,9 +267,8 @@ the player resolves it by hand. Resolving it gives a **bonus**.
   temporary boost, a story beat. Some crises are the way certain plants and recipes unlock.
 - **At most one crisis per department at a time.** One blocked machine is a nudge; several would
   be a chore.
-- **Absence (pillar 5).** A blocked machine is a small cost, so crises shouldn't stack up while
-  the player is away. Proposed: crises only start while the player is playing, or at most one per
-  department can be waiting on return.
+- **Absence is fine (pillar 5).** A crisis that arrives while the player is away only stalls one
+  machine; nothing is lost. *(Decided)*
 
 ### 6.4 The return session
 
@@ -368,8 +369,8 @@ and ingredient cost.
 (Engineering's parts build the espresso machine for Engineering's coffee).
 
 **Open: boost size.** +50% and +100% per favorite are far too strong. Favorite sizes should come
-out of the department's power budget (§11) and be weighed against its own upgrades, so the
-menu matters without dwarfing everything else. Numbers to be set during balancing (§14).
+out of the department's power budget (§12) and be weighed against its own upgrades, so the
+menu matters without dwarfing everything else. Numbers to be set during balancing (§15).
 
 **Proposed.** Stacking rule: boosts **add within a department** (two +10% favorites give +20%)
 and **multiply across departments**. Each extra drink for one department adds a smaller share of
@@ -430,9 +431,8 @@ synthmeat, buns).
 |---|---|---|
 | **Pour** | Volume conversion, imperial units, density | Decided (carried over) |
 | **Snack extruder** | Length, prefixes, scientific notation | Decided |
-| ? | Dimensional analysis | Open: e.g. a mixing machine whose formula needs the right units |
-| ? | Fermi estimates | Open: e.g. stock orders for events |
-| ? | Sig figs and uncertainty | Open: e.g. settling tabs, a precision scale |
+
+Dimensional analysis, Fermi estimates and sig figs move to the Lawyer's office (§10).
 
 The existing Chapter 1 generators (`src/problems/`) already produce the pour lines and the extra
 Chapter 1 problems: volume conversions, density, significant figures, percent uncertainty,
@@ -485,12 +485,12 @@ Cargo's crates (§9).
 
 Costs grow exponentially while benefits grow logarithmically, so each grade costs more and adds
 less. Whether that's the right shape depends on how quality feeds drink value (§7.2): if drink
-value has to keep up with later costs (§11 rule 2), the benefit side may need to grow faster.
+value has to keep up with later costs (§12 rule 2), the benefit side may need to grow faster.
 
 **Proposed: tier breakpoints.** Plain self-cost upgrades never involve another department. One
 fix: grades come in tiers (e.g. α–ζ, η–μ, ν–σ, τ–ω), and crossing into a new tier also costs
 something from another department (a better lamp from the Bar's shop, a nutrient Cargo
-requisitions). Tier caps could also be tied to station landmarks (§10), like other shop tiers.
+requisitions). Tier caps could also be tied to station landmarks (§11), like other shop tiers.
 
 ### 8.3 The garden as the idle half
 
@@ -533,7 +533,7 @@ sped up.
 
 ### 8.6 Problems
 
-**Open:** there are no Chapter 3 problem generators yet (see §14.1 for where problems come from).
+**Open:** there are no Chapter 3 problem generators yet (see §15.1 for where problems come from).
 Candidates: time to reach a target height at constant rate; with constant acceleration; reading
 growth graphs; average vs instantaneous rate. Whichever act Botany ends up with, these problems
 should be its mechanic, the way unit conversion is the Bar's.
@@ -611,7 +611,115 @@ departments.
 
 ---
 
-## 10. Restoration
+## 10. The Lawyer's office (proposal)
+
+**Decided.** Significant figures, Fermi estimates and dimensional analysis are specific ideas that
+don't need the rote practice that unit conversion, vectors and kinematics do. They don't get a
+department's worth of minigames. Instead, a catch-all department presents these **mini concepts
+as little quizzes**: the **Lawyer's office**.
+
+Everything below is **Proposed.**
+
+### 10.1 The idea
+
+The station has one lawyer: you, on the side. Every dispute, claim, patent and lawsuit on the
+station lands on your desk, and every one of them turns on a bit of physics:
+
+- "My client was charged for 125.40 mL. The jug only reads to the nearest mL." *(sig figs)*
+- "The plaintiff claims the hotdog incident caused a billion credits of damage." *(Fermi)*
+- "The contract's pricing formula doesn't even have consistent units. It's void." *(dimensional
+  analysis)*
+- "The inventor claims his machine puts out more energy than it takes in." *(conservation of
+  energy, much later)*
+
+The lawyer is a silly role, which suits short, punchy quizzes with a joke attached.
+
+### 10.2 Cases
+
+- A **case** is a short quiz: a claim, an exhibit or two (the data), and one question. Big cases
+  add a **cross-examination**: two or three questions in a row.
+- Presentation: a case file on the desk, exhibits clipped to it, an answer box (or a few choices),
+  then a gavel and a big **GRANTED** / **DENIED** stamp. About a minute per case.
+- Grading is generous where the concept is about estimating: a Fermi answer within an order of
+  magnitude wins. Losing is never a dead end: you can **appeal** (a new variant of the same case)
+  or **settle** (a smaller reward, case closed).
+- Cases arrive on a **docket**. They don't expire.
+
+### 10.3 Where cases come from
+
+This is how the Lawyer's office ties into everything else:
+
+- **Crises spawn lawsuits.** The Purist sues the Bar for emotional distress after a robot
+  served him. The kudzu's "owner" turns up demanding custody. The Endless Hotdog has victims.
+- **Cargo's crew are always in trouble.** Defending the anarchists against theft charges is a
+  recurring case type, and getting them off pays in crates.
+- **Patent office.** Crew inventions come in for review. The physics decides whether the patent is
+  granted. This is a case type that can run across every later chapter: perpetual motion
+  machines get denied under the laws of thermodynamics.
+- **Restorations** bring new kinds of disputes (zoning for a reopened section, salvage rights).
+
+### 10.4 Concepts it covers
+
+Mini concepts from every chapter, not just Chapter 1, so the office stays relevant all game:
+
+| Chapter | Mini concepts as cases |
+|---|---|
+| 1 | Sig figs, uncertainty, dimensional analysis, Fermi estimates, orders of magnitude |
+| 2 | Scalars vs vectors, "the distance claimed can't be the displacement" |
+| 3 | Reading motion graphs, average vs instantaneous speed (speeding tickets) |
+| 4 | Relative motion: whose frame of reference is the witness describing? |
+| 5 | Newton's third law: "who pushed whom" in a bar fight |
+| 7–8 | Conservation of energy: fraudulent claims, impossible inventions |
+| Vol. 2 | Thermodynamics patents (perpetual motion, again), electrical code violations |
+
+### 10.5 Rewards
+
+| Reward | What it is |
+|---|---|
+| **Permits** (main resource) | Bureaucracy is how the station expands, so permits buy **expansion** upgrades in every department: a second bar seat, an extra menu slot, a hydroponics tray, a second launch bay. The Lawyer's shop sells these. |
+| **Settlements** | One-off payouts in money or produce. |
+| **Seized goods** | Evidence that "goes missing" from the evidence locker: crates, like Cargo's. |
+| **Unlocks** | The recipe at the center of a dispute ends up yours; you win custody of the kudzu. |
+| **Waivers** | Temporary boosts: a safety waiver lets a machine run faster for a while. |
+
+Permits make the Lawyer's office matter to every department without competing with any of
+them: other departments make things, the Lawyer makes room for them.
+
+### 10.6 The core loop, legal edition
+
+The office follows the same lifecycle as every department (§6):
+
+- **New case type:** argued by hand.
+- **Precedent:** after winning N cases of a type, you've set a **precedent**. From then on, cases
+  of that type settle themselves, and a filing cabinet slowly produces permits idly. Precedent is
+  the office's automation.
+- **Crisis:** "Precedent overturned!" A higher court reopens a case type, and its idle permits stop
+  until you win it again on appeal.
+
+### 10.7 Department template fit
+
+- **Resource:** permits. **Shop:** expansion upgrades for every department.
+- **Inputs:** cases come from other departments' events. Filing fees could cost money (from the
+  Bar).
+- **Favorites at the Bar:** the lawyer drinks espresso. The boost could speed up the docket or the
+  filing cabinet.
+- **Physics:** no single chapter. It's the home for mini concepts from all of them.
+
+### 10.8 Unlock
+
+Unlock it with a story beat: the first crisis that goes badly for someone (The Purist, most
+likely) ends in a lawsuit, and the derelict legal office has to be reopened to answer it.
+
+**Open:**
+
+- When does it open: right after the vertical slice's three departments, or as part of it?
+- Does gating expansion behind permits risk forcing learning (pillar 0)? Cases are short and
+  hard to lose outright, but a fallback (expensive expansion for money alone) may be needed.
+- How many case templates per concept for variety.
+
+---
+
+## 11. Restoration
 
 **Decided.** Unlocking a new department is the meta-progression and **requires resources from all
 departments** unlocked so far.
@@ -633,7 +741,7 @@ departments** unlocked so far.
 
 ---
 
-## 11. Power budget and scaling rules
+## 12. Power budget and scaling rules
 
 **Proposed.** The main risk to extensible balance is departments boosting each other
 multiplicatively: every new department multiplies everything else, and power spirals.
@@ -655,7 +763,7 @@ still need *tuning* as content grows, but not *rethinking*.
 
 ---
 
-## 12. Opening sequence
+## 13. Opening sequence
 
 **Decided:** start with water and a few quick upgrades for an early dopamine boost, then unlock
 Botany.
@@ -678,7 +786,7 @@ That "I want something I can't get" beat is the template for every later unlock.
 
 ---
 
-## 13. Department roadmap
+## 14. Department roadmap
 
 **Proposed.** The textbook's order already reads like a restoration arc: units and mechanics
 (Vol. 1), then heat and electricity (Vol. 2), then optics and modern physics (Vol. 3). The chapter
@@ -689,6 +797,7 @@ order roughly sets the unlock order. Department names are generic station roles.
 | 1 | **Bar** | Vol. 1 Ch 1: Units and Measurement | Mixed-unit recipes; conversion is the pouring skill *(Decided)* |
 | 1 | **Botany** | Vol. 1 Ch 3: Motion Along a Straight Line | Height, growth rate, fertilizer as position, velocity, acceleration |
 | 1 | **Cargo** | Vol. 1 Ch 2 & 4: Vectors, Motion in 2D/3D | Requisitions Bar ingredients Botany can't grow; routing, docking, supply pods *(department Decided)* |
+| 1 | **Lawyer's office** | Mini concepts from every chapter (sig figs, Fermi, dimensional analysis, …) | Cases as short quizzes; permits buy expansions everywhere (§10) |
 | 1 | Janitorial | Vol. 1 Ch 6: Applications of Newton's Laws | Friction and drag: wet floors, traction |
 | 2 | Mining | Vol. 1 Ch 7–9: Work, Energy, Momentum | Drilling and hauling as work; breaking asteroids as collisions |
 | 2 | Construction | Vol. 1 Ch 12: Static Equilibrium and Elasticity | Hull repair and load limits. Natural home for restoration itself |
@@ -717,7 +826,7 @@ Notes:
 
 ---
 
-## 14. Balancing method
+## 15. Balancing method
 
 **Decided.** Balance for fun first. It's primarily an incremental game, and balance decisions are
 never made to force learning (pillar 0). For example: progress never requires a perfect answer,
@@ -725,7 +834,7 @@ since automation is bought with money and a rough answer still delivers.
 
 **Proposed.**
 
-1. Fix the pacing curve (§3) and power budgets (§11) before writing content numbers.
+1. Fix the pacing curve (§3) and power budgets (§12) before writing content numbers.
 2. Write each department's numbers as time costs and orders of magnitude, then derive raw values.
 3. Keep a headless **balance simulation** in `tests/` that plays the game with a simple policy
    (buy the cheapest useful upgrade, keep the menu stocked) and reports time to each landmark.
@@ -733,7 +842,7 @@ since automation is bought with money and a rough answer still delivers.
    department is added.
 4. Tune with the simulation, then confirm by playing.
 
-### 14.1 Where problems come from
+### 15.1 Where problems come from
 
 **Decided.** Problem generators for each chapter are lightly adapted from the **Problems** section
 of that OpenStax University Physics chapter. OpenStax publishes under CC BY 4.0, which allows
@@ -745,7 +854,7 @@ tests.
 
 ---
 
-## 15. Open questions
+## 16. Open questions
 
 Grouped by what they block, most important first.
 
@@ -753,30 +862,31 @@ Grouped by what they block, most important first.
 
 1. How many hand-made outputs should a machine cost (N)? How big are tips? Needs playtesting.
 2. Crisis frequency, and how crises behave while the player is away. (§6.3)
-3. The Bar's concept ladder order, and the minigames for rungs 5 to 8. (§6.2.1, §7.7)
+3. The Bar's concept ladder order. (§6.2.1)
+4. The Lawyer's office: when it opens, and whether permits need a fallback. (§10.8)
 
 **The three departments**
 
-4. Botany's harvest minigame: is the manual grow sped up, or a separate quick sample? (§8.5)
-5. How Cargo delivers Bar ingredients and snack food: crates or order rewards? (§9.1)
-6. Crate rarity tiers and contents; Cargo's favorite drinks. (§9.1)
-7. Plant tiers: self-cost only, or tier breakpoints that need another department? (§8.2)
+5. Botany's harvest minigame: is the manual grow sped up, or a separate quick sample? (§8.5)
+6. How Cargo delivers Bar ingredients and snack food: crates or order rewards? (§9.1)
+7. Crate rarity tiers and contents; Cargo's favorite drinks. (§9.1)
+8. Plant tiers: self-cost only, or tier breakpoints that need another department? (§8.2)
 
 **Balancing**
 
-8. Total game length, and active vs idle share. (§3.3)
-9. Power budget per department, and favorite boost sizes within it. (§7.4, §11)
-10. Quality benefit curve: logarithmic (each grade adds less) or steeper? (§8.2, §11)
-11. Money track: hard cap or taper? (§7.2)
+9. Total game length, and active vs idle share. (§3.3)
+10. Power budget per department, and favorite boost sizes within it. (§7.4, §12)
+11. Quality benefit curve: logarithmic (each grade adds less) or steeper? (§8.2, §12)
+12. Money track: hard cap or taper? (§7.2)
 
 **Can wait**
 
-12. The station's final scene. (§10)
-13. Which departments come after Cargo, and their order. (§13)
+13. The station's final scene. (§11)
+14. Which departments come after Cargo, and their order. (§14)
 
 ---
 
-## 16. Decisions log
+## 17. Decisions log
 
 | Date | Decision |
 |---|---|
@@ -814,3 +924,5 @@ Grouped by what they block, most important first.
 | 2026-12-04 | Seats serve hand-made drinks and must always be new or novel; the menu is the automated side. |
 | 2026-12-04 | Cargo supplies Bar ingredients, snack-extruder food and new plants. Some plants unlock through crises. |
 | 2026-12-04 | The snack extruder is one of the Bar's minigames. The Bar gets several minigames for Chapter 1's concepts. |
+| 2026-12-04 | A crisis that stalls progress isn't punishment; only losing things is. |
+| 2026-12-04 | Sig figs, Fermi estimates and dimensional analysis don't get Bar minigames; a catch-all department teaches mini concepts as quizzes (Lawyer's office proposed). |
