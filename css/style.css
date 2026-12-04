@@ -340,7 +340,7 @@ p.big { font-size: 20px; font-weight: bold; text-align: center; }
 .seat .dim, .seat .small.dim { color: #4a5d78; }
 .seat .good { color: #1d8a00; } .seat .stars { color: #b86a00; font-weight: bold; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.chip { font-size: 13px; background: #dff5d0; border: 2px solid #1d8a00; border-radius: 10px; padding: 1px 7px; }
+.chip { font-size: 13px; background: #dff5d0; color: #0c1828; border: 2px solid #1d8a00; border-radius: 10px; padding: 1px 7px; }
 .chip.missing { background: #ffd6dd; border-color: #c8102e; color: #8a0018; }
 .tag { font-size: 13px; font-weight: bold; background: #ffe36e; border: 2px solid var(--line); border-radius: 8px; padding: 0 6px; align-self: flex-start; }
 .tag.tourist { background: #9fd8ff; }
@@ -388,7 +388,6 @@ pre.breakdown { white-space: pre-wrap; font: 14px/1.45 ui-monospace, Consolas, m
 .packet { background: #f2f9ff; color: #0c1828; border: 3px solid var(--line); border-radius: 10px; padding: 6px 10px; cursor: pointer; text-align: center; min-width: 110px; }
 .packet.empty { opacity: .5; cursor: default; }
 .packet .n { font-weight: bold; }
-.chips.inv .chip { color: #0c1828; }
 
 /* ---- Boss screen (N2) ------------------------------------------------------------------- */
 .bosscard { display: flex; gap: 18px; align-items: stretch; overflow: visible;
@@ -496,7 +495,6 @@ input.ans.small-ans { width: 90px; }
 .cust .pay .preview { color: var(--amber); }
 .cust .meta { font-size: 13px; color: var(--amber); }
 .cust .meta.dim { color: var(--dim); } .cust .meta.good { color: var(--lime); }
-.cust .chips .chip { color: #0c1828; }
 .cust .act { display: flex; gap: 6px; margin-top: auto; padding-top: 6px; flex-wrap: wrap; }
 .cust .act .btn.good { flex: 1; }
 button.btn.cyan { background: linear-gradient(180deg, #b6f5ff 0, #3fe0ff 50%, #13bde6 51%, #0b93b8 100%); color: #03141c; text-shadow: 0 1px 0 rgba(255,255,255,.5); }

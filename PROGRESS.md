@@ -201,6 +201,9 @@ _(Newest first.)_
 
 _(Paste batched feedback here or in chat, labelled **bug** or **design**. Newest first.)_
 
+- 2026-12-04 **bug**: Shipping's ingredient chips were white text on a light background. **Fixed:** `.chip` sets its own dark
+  text colour (the Bar and Cargo had patched it locally); the smoke test checks every tab's chips.
+
 - 2026-12-04 **design**: approved the N7 boss HP change (2–3 answers); show a version number in Settings, this is v0.13.
   **Done:** `src/version.js` holds `VERSION`; the Settings footer reads "Force Station v0.13".
 

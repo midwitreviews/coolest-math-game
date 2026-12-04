@@ -119,6 +119,12 @@ for (const t of MINIGAMES) {
   await closeModals();
   check(r.ok, `${t}: one round played${r.err ? ' — ' + r.err : ''}`);
 }
+// Every chip is readable: no light text on the light chip background (owner bug, v0.13)
+for (const t of ['bar', 'hydro', 'shipping', 'shop']) {
+  await page.evaluate(id => window.FS.showTab(id), t); await closeModals();
+  const light = await page.evaluate(() => [...document.querySelectorAll('.chip')].filter(c => { const [r, g, b] = getComputedStyle(c).color.match(/\d+/g).map(Number); return (r + g + b) / 3 > 200; }).length);
+  check(light === 0, `${t}: chips have dark text`);
+}
 // Sound settings (N7): mute and volume, and a real click starts WebAudio without errors
 await page.evaluate(() => window.FS.showTab('settings'));
 await closeModals();
