@@ -76,4 +76,5 @@ export const CUSTOMER_TYPES = {
   table: { name: 'Table', icon: '👥', note: 'a round for the whole table' },
   vip: { name: 'VIP', icon: '💎', note: '×3 pay, ×2 star progress' },
   tourist: { name: 'Earth tourist', icon: '🌍', note: 'US units, tips ×2' },
+  critic: { name: 'Critic', icon: '🧐', note: 'wants a receipt with the right sig figs: ×2 pay if it is right' },
 };

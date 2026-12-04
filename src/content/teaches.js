@@ -1,7 +1,6 @@
 // "What does this teach?" text for menu items and seed packets, built from the numbers in B so it can't drift from the maths.
 import { B } from '../balance.js';
 import { RECIPES } from './recipes.js';
-import { LENGTH_POOLS } from '../problems/unit-length.js';
 
 const list = (a, w = 'and') => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} ${w} ${a.at(-1)}`);
 export function recipeTeaches(id) {
@@ -9,9 +8,8 @@ export function recipeTeaches(id) {
   return { section: r.section, text: r.teaches };
 }
 export function snackTeaches(id) {
-  const units = LENGTH_POOLS[Math.min(3, Math.max(1, B.snacks[id].diff))].filter(u => u !== 'cm');
-  const imperial = units.some(u => ['in', 'ft', 'yd'].includes(u));
-  return { section: '1.3', text: `Length conversion: the extruder length comes in ${list(units, 'or')}; enter it in cm.${imperial ? ' Imperial units use 1 in = 2.54 cm exactly.' : ''}` };
+  const units = B.snacks[id].from.map(u => ({ in: 'inches', ft: 'feet', yd: 'yards' })[u] ?? u);
+    return { section: '1.3', text: `Length conversion: the extruder length comes in ${list(units, 'or')}; enter it in cm.${B.snacks[id].from.includes('in') ? '' : ' 1 ft = 12 in, 1 yd = 3 ft, and'}${B.snacks[id].from.length > 1 && B.snacks[id].from.includes('in') ? ' 1 ft = 12 in, 1 yd = 3 ft, and' : ''} 1 in = 2.54 cm exactly.` };
 }
 export function cropTeaches(id) {
   const c = B.crops[id];

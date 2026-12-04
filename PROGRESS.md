@@ -24,12 +24,20 @@ notes, decisions and feedback are in git history before commit `02aac00`.
 - [x] Order board, Fermi forms, crates, gear tables, pity, Locker, Tempering, Dock fixtures
 
 ### N6: New concepts
-- [ ] Kitchen and snacks, Nutrient Lab (1.4), receipts and the Precision Scale (1.6)
+- [x] Kitchen and snacks, Nutrient Lab (1.4), receipts and the Precision Scale (1.6)
 
 ### N7: Sound, juice and balance
 - [ ] Synthesized sounds with mute, feedback juice, balance pass against SPEC §9
 
 ## How to test the latest milestone
+
+**N6 (new concepts):** in the console, `Object.assign(FS.G.state.unlocks, { snacks: true, nutrientLab: true, receipts: true, scale: true }); FS.G.state.jobs.bar.xp = 3000; FS.G.state.jobs.hydro.xp = 3000`, then reopen the tab.
+- **Kitchen:** snack customers sit at the Bar. Pretzels are ordered in inches, Hotdogs in in/ft, Sandwiches in in/ft/yd, Space Subs in ft/yd; extrude in cm.
+- **Nutrient Lab:** about half your plantings get a 🧪 nutrient bag on the tray. Pick the units of k (four options) while it grows: right → ×2 produce.
+  From Hydroponics Lv 7 some bags ask for one missing power instead.
+- **Receipts:** seat cards say "🧾 Wants a receipt". After the pour, write the total volume with the right sig figs (×1.5 pay; the 🧐 Critic ×2).
+- **Precision Scale:** mass lines read "44 ± 2 g". Cards that say "⚖️" ask the percent uncertainty after the pour (×2 tip).
+- Normally: the Syrup Smuggler opens the Kitchen, the Overgrown Lab the Nutrient Lab, the Supply Requisition receipts and the scale.
 
 **N5 (Shipping and crates):** beat The Health Inspector (or, in the console, `FS.G.state.unlocks.shipping = true`) and open Shipping.
 - **Order board:** two slots, always full. Each card shows its outpost and what it wants. With the goods in Cargo, **Fill & Ship**
@@ -70,6 +78,15 @@ notes, decisions and feedback are in git history before commit `02aac00`.
 
 ## Decisions
 
+- 2026-12-04 N6: receipts and uncertainty questions come after the pour, one per order, untimed for the tip; Skip serves without the bonus.
+- 2026-12-04 N6: a receipt lists what you actually poured, each line on a measure of 0, 1 or 2 decimal places (at least two different);
+  a half-way tie nudges the finest reading by one unit, and a whole-number total ending in 0 is avoided (ambiguous sig figs).
+- 2026-12-04 N6: percent uncertainty is accepted within 10% or as its 1-sig-fig rounding. Scale ± is 1/2/5 g (≤30 g, ≤100 g, more).
+- 2026-12-04 N6: nutrient bags: 50% of plantings, one try, answered while the crop grows; 9 label formulas; distractors are the usual slips.
+  From Hydroponics Lv 7, 60% are typed powers. A right bag gives 15 XP.
+- 2026-12-04 N6: the Supply Requisition now unlocks receipts, the scale and the Critic; it keeps Cargo's bulk packs (the old tier-2 gear is gone).
+- 2026-12-04 N6: the Critic (weight 1.5) orders a plain drink and always wants a receipt.
+- 2026-12-04: the pour readout and the finished-line amounts are the liquid's colour, lightened to luminance ≥ 0.45 so dark coffee stays readable.
 - 2026-12-04: an ingredient counts as obtainable if it is in Cargo, is produce whose crop you can plant, is an import seen in a
   crate, or is a basic/supply. Snack and crop "teaches" text is built from their unit data; recipe text lives in `content/recipes.js`.
 - 2026-12-04 N5: a 0★ form still ships, in a Bronze crate (the goods are gone either way; Scrap and imports keep it worth it).
@@ -138,12 +155,13 @@ _(One line per implementation decision, newest first.)_
 
 _(Newest first.)_
 
+- N6: the headless sim doesn't play nutrient bags, receipts or the scale, so their effect on pacing is untested until N7.
+- N6: the receipt step has no sound yet (N7).
+
 - N5: in the full sim only about 8 crates are opened by the chapter's end (136 min), so most players will own 6–8 gear items.
   N7 checks crate pace and Scrap against SPEC §9.
 - N5: no crate-opening sound yet (N7).
 
-- N4: Hydroponics Lv 7 (nutrient formulas) shows on the roadmap but arrives with the Nutrient Lab in N6. The Overgrown Lab now sets
-  the `nutrientLab` flag ready for it.
 - N4: grow times now follow SPEC §5.1 (wheat 2 min … starfruit 3 h), much longer than before. In the Bar-only sim Hydroponics reaches
   Lv 5 by 2 h. N7 checks the check-in rhythm against SPEC §9.
 
@@ -162,6 +180,9 @@ _(Newest first.)_
 ## Owner feedback log
 
 _(Paste batched feedback here or in chat, labelled **bug** or **design**. Newest first.)_
+
+- 2026-12-04 **design**: the poured amount should be the liquid's colour; colour the crop buttons too; go-ahead for N6.
+  **Done:** the readout and each finished line's amount glow in the liquid's colour; empty-tray crop buttons show the Strain grade; N6 built.
 
 - 2026-12-04 **design**: planted crops and seed packets show their Strain colour and Greek letter; customers asked for berry
   drinks before berries were unlocked, prevent that in every system; hovering the menu should show what each recipe teaches.

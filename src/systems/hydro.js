@@ -99,9 +99,27 @@ export function startPlanting(state, idx, crop, rng, now, problem = null) {
   const trays = ensureTrays(state);
   if (trays[idx] || !cropUnlocked(state, crop) || !remove(state, CROPS[crop].seed, 1)) return null;
   const p = problem ?? cropProblem(state, crop, rng);
-  trays[idx] = { stage: 'ask', crop, problem: p, shownAt: now };
+  trays[idx] = { stage: 'ask', crop, problem: p, shownAt: now, bag: rollBag(state, rng) };
   if (cropMastered(state, crop)) return answer(state, idx, p.answer, now, { auto: true });
   return { asked: true };
+}
+// Nutrient Lab (SPEC §5.2, after the Overgrown Lab): a planting can come with a nutrient bag whose label asks for the
+// units of a formula's constant. Answer it while the crop grows; right → ×nutrientYield on that harvest.
+export function rollBag(state, rng) {
+  const H = B.hydro;
+  if (!state.unlocks.nutrientLab || !rng.chance(H.nutrientChance)) return null;
+  const typed = jobLevel(state, 'hydro') >= H.nutrientExpLevel && rng.chance(H.nutrientExpShare);
+  return { problem: generate('nutrient', rng, typed ? 3 : 1), done: false, ok: false, shownAt: null };
+}
+export function answerBag(state, idx, value, now = Date.now()) {
+  const t = hydroState(state).trays[idx];
+  if (!t || t.stage !== 'grow' || !t.bag || t.bag.done) return null;
+  const p = t.bag.problem, ok = Math.abs(Number(value) - p.answer) < p.tol;
+  t.bag.done = true; t.bag.ok = ok; t.bag.given = value;
+  recordSolve(state, p.type, ok ? 1 : 0, (now - (t.bag.shownAt ?? t.plantedAt)) / 1000, now);
+  if (ok) addXp(state, 'hydro', B.hydro.nutrientXp);
+  emit(ok ? 'good' : 'info', ok ? `Nutrient bag mixed right: ×${B.hydro.nutrientYield} produce from tray ${idx + 1}.` : 'The nutrient bag was mixed wrong; the tray grows as normal.');
+  return { ok, problem: p };
 }
 // Put the seed back.
 export function cancelPlanting(state, idx) {
@@ -138,7 +156,7 @@ export function answer(state, idx, enteredMin, now, { auto = false, secs = null 
   const res = { crop, band: band.label, err, enteredMin, trueMin: p.answer, mult, xp, star, auto, problem: p, twoPhase };
   if (band.mult === 0) { H.trays[idx] = null; return res; } // withered: nothing grows, the seed is gone
   H.trays[idx] = { stage: 'grow', crop, plantedAt: now, harvestAt: now + p.answer * B.time.MIN, trueMin: p.answer, enteredMin,
-    band: band.label, mult, twoPhase, auto, prompt: p.prompt, problem: p };
+    band: band.label, mult, twoPhase, auto, prompt: p.prompt, problem: p, bag: t.bag ?? null };
   return res;
 }
 // One step for tests and the tutorial tray: take the seed and answer.
@@ -166,7 +184,8 @@ export function harvest(state, idx, rng, now = Date.now()) {
   if (!isRipe(t, now)) return null;
   const c = B.crops[t.crop], meta = CROPS[t.crop];
   const band = B.hydro.yieldBands.find(b => b.label === t.band) ?? B.hydro.yieldBands[1];
-  const n = Math.max(1, Math.round(c.yield * t.mult * (1 + ghEffect(state, 'soil')))) + (t.band === 'perfect' ? gearBonus(state, 'perfectProduce') : 0); // Watering Pack
+  const bagMult = t.bag?.ok ? B.hydro.nutrientYield : 1;
+  const n = Math.max(1, Math.round(c.yield * t.mult * bagMult * (1 + ghEffect(state, 'soil')))) + (t.band === 'perfect' ? gearBonus(state, 'perfectProduce') : 0); // Watering Pack
   store(state, meta.produce, n);
   let seeds = rng.int(band.seeds[0], band.seeds[1]);
   const bank = rng.chance(ghEffect(state, 'seedbank') + gearBonus(state, 'bonusSeed')); // Green Thumb Gloves
@@ -181,7 +200,7 @@ export function harvest(state, idx, rng, now = Date.now()) {
   H.trays[idx] = null;
   H.lastCrop ??= {}; H.lastCrop[idx] = t.crop;
   emit('harvest', `Harvested ${n} ${meta.name} (${t.band}) +${seeds} seed${seeds === 1 ? '' : 's'}.`);
-  return { crop: t.crop, n, seeds, bank, mutant, band: t.band };
+  return { crop: t.crop, n, seeds, bank, mutant, band: t.band, bag: !!t.bag?.ok };
 }
 // Harvest All + Replant (a one-off): every ripe tray is harvested, then the same crop is replanted with NEW numbers
 // (★5 crops plant themselves). Returns { harvested, replanted, asked }.

@@ -10,7 +10,7 @@ import {
   newCustomer, tierDef, nextTier, fixtureGrade, fixtureEffect, fixtureCost, fixtureMaxed, canBuyFixture, buyFixture, renovationReady,
   canRenovate, renovate, quote, mastered, canMuscleMemory, muscleMemory, signatureLevel, nextSignature,
   priceOf, shortfall, buyShortfall, miseDrop, vesselDef, pouredValue, FIXTURE_IDS, tickBar, onRollAccel,
-  orderable, orderLocks,
+  orderable, orderLocks, extraProblem, gradeExtra,
 } from '../systems/bar.js';
 import { recipeTeaches, snackTeaches } from '../content/teaches.js';
 import { rhoGml } from '../problems/bar-twists.js';
@@ -24,6 +24,7 @@ import { roadmapStrip, newTag } from '../ui/widgets.js';
 import { isNew, clearNew } from '../systems/roadmap.js';
 import { openManualModal } from '../ui/boss.js';
 import { unitsButton } from '../ui/units.js';
+import { answerBox } from '../ui/problem.js';
 import { gradeBadge, gradeName } from '../ui/grades.js';
 import { toast, modal, tooltip } from '../ui/modal.js';
 
@@ -138,6 +139,19 @@ export const barView = {
         finish(q, o.lines.every(x => x.grade.perfect));
       } else { setProblem(o.lines[o.cur].p); save(); draw(); }
     }
+    function extraScreen(o) {
+      const p = o.extra.problem, receipt = p.type === 'receipt', T = B.bar.types[o.type ?? 'crew'];
+      const box = answerBox(p, v => submitExtra(v), { label: receipt ? 'Hand over' : 'Answer', placeholder: receipt ? 'total, e.g. 125.4' : 'percent' });
+      box.focus();
+      return h('div.panel.orderpanel', h('h3', `${receipt ? '🧾 Receipt' : '⚖️ Precision Scale'} · ${orderTitle(o)} for ${o.name}`,
+        h('span.note', receipt ? `right → pay ×${T.receiptPay ?? B.bar.receiptPay}` : `right → tip ×${B.bar.uncTipMult}`)),
+        h('div.row.top', orderCard(o),
+          h('div.col', { style: { flex: '1', minWidth: '260px' } },
+            h('div.receipt-slip', h('div.small', p.prompt)), box,
+            h('div.small.dim', receipt ? 'Sig figs count: type trailing zeros after the point if they belong (e.g. 120.0).' : 'Percent uncertainty = ± ÷ reading × 100. One significant figure is fine.'),
+            h('div.row', btn('Skip (serve without the bonus)', () => submitExtra(null), 'small'),
+              btn('📚 Manual', () => openManualModal(receipt ? 'receipt' : 'uncertainty'), 'small')))));
+    }
     function serveSnack() {
       const o = order(); if (!o || o.kind !== 'snack') return;
       stopHold();
@@ -147,7 +161,21 @@ export const barView = {
       finish(g.accuracy, g.perfect);
     }
     function finish(quality, perfect) {
+      const o = order();
+      if (o.kind === 'drink' && (o.receipt || o.unc) && !o.extra) {
+        const p = extraProblem(G.state, o, G.rng);
+        if (p) { o.extra = { problem: p, quality, perfect }; o.stage = 'extra'; o.pouredAt = now(); setProblem(p); save(); draw(); return; }
+      }
       result = serve(G.state, quality, perfect, G.rng, now());
+      serveNotice(result);
+      setProblem(null);
+      commit();
+    }
+    // The receipt or percent-uncertainty step (SPEC §4.2). Skipping serves without the bonus.
+    function submitExtra(v) {
+      const o = order(); if (!o?.extra) return;
+      const ok = v != null && gradeExtra(o.extra.problem, v);
+      result = serve(G.state, o.extra.quality, o.extra.perfect, G.rng, now(), { ok, given: v, problem: o.extra.problem });
       serveNotice(result);
       setProblem(null);
       commit();
@@ -205,6 +233,8 @@ export const barView = {
       if (c.kind === 'drink') {
         if (mastered(s, c.id)) meta.push(h('div.meta.stars', `${stars(1)} mastered${canMuscleMemory(s, i) ? ` · one-click at ${pct(B.bar.muscleMemoryPay)}` : ''}`));
         else meta.push(h('div.meta.stars', `${recipeStarsText(s, c.id)}${B.bar.types[type].stars > 1 ? ' · double ★ progress' : ''}`));
+        if (c.receipt) meta.push(h('div.meta.amber', `🧾 Wants a receipt: total volume, right sig figs → pay ×${B.bar.types[type].receiptPay ?? B.bar.receiptPay}`));
+        if (c.unc) meta.push(h('div.meta.amber', `⚖️ Will ask a mass line's % uncertainty → tip ×${B.bar.uncTipMult}`));
         const nx = nextSignature(s, c.id);
         if (nx) meta.push(h('div.meta.dim', `Signature: ${st().good[c.id] ?? 0}/${nx} good → price ×${B.bar.signatureMult}`));
       } else meta.push(h('div.meta.good', `+${fmtNum(B.snacks[c.id].mass, 2)} kg Mass at 100% (× streak)`));
@@ -238,10 +268,10 @@ export const barView = {
             : o.tourist ? 'Earth tourist: US units, and they tip double.' : null;
       return h('div.order-card', h('div.small.dim', `${cap(o.name)} ordered:`), h('b', orderTitle(o)),
         head ? h('div.small', head) : null,
-        o.lines.map((x, i) => h('div.ing' + (o.stage === 'pour' && i === o.cur ? '.cur' : o.stage === 'pour' && i < o.cur ? '.done' : ''),
+        o.lines.map((x, i) => h('div.ing' + (o.stage === 'pour' && i === o.cur ? '.cur' : (o.stage === 'pour' || o.stage === 'extra') && i < o.cur ? '.done' : ''),
           h('span.swatch-dot', { style: { background: colour(x.name) } }),
-          `${o.stage === 'pour' ? (i === o.cur ? '▶ ' : i < o.cur ? '✓ ' : '· ') : '· '}${lineText(x)}`,
-          o.stage === 'pour' && i < o.cur ? h('span.small', ' (', h('b.lcdchip', { style: { color: textColour(x.name) } }, fmtVessel(x.poured, o.vessel)), `, ${pct(x.grade.accuracy)})`) : null)),
+          `${o.stage === 'pour' ? (i === o.cur ? '▶ ' : i < o.cur ? '✓ ' : '· ') : o.stage === 'extra' ? '✓ ' : '· '}${lineText(x)}`,
+          (o.stage === 'pour' || o.stage === 'extra') && i < o.cur ? h('span.small', ' (', h('b.lcdchip', { style: { color: textColour(x.name) } }, fmtVessel(x.poured, o.vessel)), `, ${pct(x.grade.accuracy)})`) : null)),
         h('div.small.dim', `Vessel: ${o.vessel} (${vessel.unit === 'L' ? `${vessel.ml / 1000} L` : `${vessel.ml} mL`}).`));
     }
     function bottleEl(b, o) {
@@ -330,9 +360,15 @@ export const barView = {
           o.lines.map(x => h('tr', h('td', lineText(x)), h('td', fmtVessel(x.poured, o.vessel)), h('td', `${fmtNum(x.p.answer, 4)} ${x.p.unit}`),
             h('td', { cls: x.grade.perfect ? 'good' : x.grade.accuracy < 0.5 ? 'bad' : '' }, pct(x.grade.accuracy) + (x.grade.perfect ? ' ★' : '')))))
         : h('p', `Ordered ${o.problem.display} = ${fmtNum(o.problem.answer, 4)} cm. You made ${o.length.toFixed(1)} cm.`);
-      const probs = o.kind === 'drink' ? o.lines.map(x => x.p) : [o.problem];
+      const probs = o.kind === 'drink' ? [...o.lines.map(x => x.p), ...(r.extra ? [r.extra.problem] : [])] : [o.problem];
       modal(`${orderTitle(o)} for ${o.name}: ${pct(r.quality)}`, h('div', rows, mixNote(r),
         h('h3', 'Worked solutions'), probs.map(p => h('div', h('div.small.dim', p.prompt), h('ol.steps', p.steps.map(x => h('li', x)))))), [{ label: 'Close' }]);
+    }
+    function extraNote(x, type) {
+      const p = x.problem, right = p.answerStr ?? `${fmtNum(p.answer, 3)}%`;
+      if (p.type === 'receipt') return x.ok ? h('div.good', `🧾 Receipt right (${right} mL): pay ×${B.bar.types[type ?? 'crew'].receiptPay ?? B.bar.receiptPay}`)
+        : h('div.bad', `🧾 Receipt: ${x.given == null ? 'skipped' : `you wrote ${x.given}`}; it's ${right} mL`);
+      return x.ok ? h('div.good', `⚖️ Uncertainty right (${right}): tip ×${B.bar.uncTipMult}`) : h('div.bad', `⚖️ Uncertainty: ${x.given == null ? 'skipped' : `you said ${x.given}%`}; it's ${right}`);
     }
     function mixNote(r) {
       if (!r.mixed) return null;
@@ -351,6 +387,7 @@ export const barView = {
         r.signature ? h('div.amber', `Signature drink! ${r.signature} good serves: price ×${fmtNum(Math.pow(B.bar.signatureMult, signatureLevel(G.state, o.id)), 3)}`) : null,
         r.mass ? h('div.good', `+${fmtNum(r.mass, 2)} kg Mass for good`) : null,
         r.sheet ? h('div', 'They left you a 📝 Cheat Sheet') : null,
+        r.extra ? extraNote(r.extra, r.type) : null,
         mixNote(r),
         good ? h('div.dim', `Streak ×${r.streak.toFixed(2)} · +${Math.round(r.xp)} XP`) : h('div.bad', `Below ${pct(B.bar.streakQuality)}: streak reset, no star progress`),
       ];
@@ -460,7 +497,7 @@ export const barView = {
       head.firstChild.textContent = `🍸 The ${TIER_NAMES[t.id]}`;
       for (const x of B.barTiers) root.classList.toggle(`bar-tier-${x.id}`, x === t);
       root.classList.add('barview');
-      const main = o ? (o.kind === 'snack' ? extruderScreen(o) : o.stage === 'mise' ? miseScreen(o) : pourScreen(o)) : seatsPanel();
+      const main = o ? (o.kind === 'snack' ? extruderScreen(o) : o.stage === 'mise' ? miseScreen(o) : o.stage === 'extra' ? extraScreen(o) : pourScreen(o)) : seatsPanel();
       mount(body, roadmapStrip('bar'), main, fixturesPanel(), menuPanel());
       updateLive();
     }
@@ -488,7 +525,8 @@ export const barView = {
             if (o.shooter) names.sort((a, c) => rhoGml(o.lines.find(l => l.name === c).p.params) - rhoGml(o.lines.find(l => l.name === a).p.params));
             for (const n of names) miseDrop(s, n);
           }
-          while (order()) { o.lines[o.cur].poured = targetMl(o.lines[o.cur].p); nextLine(); }
+          while (order() && order().stage === 'pour') { o.lines[o.cur].poured = targetMl(o.lines[o.cur].p); nextLine(); }
+          if (order()?.stage === 'extra') { const p = order().extra.problem; submitExtra(p.answerStr ?? String(p.answer)); }
         } else { o.length = o.problem.answer; serveSnack(); }
         return result;
       },

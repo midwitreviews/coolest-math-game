@@ -4,6 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RNG } from '../src/rng.js';
 import { PROBLEMS, TYPE_IDS } from '../src/problems/registry.js';
+import { countSigFigs } from '../src/systems/grading.js';
+import { NUTRIENT_TEMPLATES } from '../src/problems/nutrient.js';
 import { fa, tn } from '../src/problems/common.js';
 import { toHTML, plain } from '../src/tex.js';
 import { FERMI } from '../src/content/fermi.js';
@@ -25,7 +27,44 @@ function countSF(s) {
   return s.replace(/^0+/, '').replace(/0+$/, '').length;
 }
 
+// Nutrient labels: rebuild k's units independently (parse the key strings, add exponents by hand) and check that
+// k · (right-hand side) has the units of the left-hand side; exactly one option may do that.
+function keyToMap(key) { const m = {}; for (const t of key.split(' ').filter(Boolean)) { const [u, p] = t.split('^'); m[u] = Number(p); } return m; }
+function nutrientOk(t, kMap) {
+  const tot = {}; const add = (m, n) => { for (const [u, p] of Object.entries(m)) tot[u] = (tot[u] ?? 0) + p * n; };
+  add(kMap, 1); for (const [, , un, p] of t.F) add(un, p); add(t.L[2], -1);
+  return Object.values(tot).every(p => p === 0);
+}
+// Receipts: add the readings as exact decimal strings (no floats), round half up at the fewest decimal places.
+function receiptKey(readings) {
+  const D = Math.max(...readings.map(r => (r.split('.')[1] ?? '').length)), dp = Math.min(...readings.map(r => (r.split('.')[1] ?? '').length));
+  const asInt = r => { const [a, b = ''] = r.split('.'); return Number(a + b.padEnd(D, '0')); };
+  const sum = readings.reduce((acc, r) => acc + asInt(r), 0), drop = 10 ** (D - dp);
+  const q = Math.floor(sum / drop), rem = sum % drop, rounded = rem * 2 >= drop ? q + 1 : q;
+  const str = String(rounded).padStart(dp + 1, '0');
+  return dp ? `${str.slice(0, -dp)}.${str.slice(-dp)}` : str;
+}
 const CHECKS = {
+  receipt: (p) => {
+    assert.equal(p.answerStr, receiptKey(p.params.readings));
+    assert.equal(countSigFigs(p.answerStr), p.sigfigs);
+    assert.ok(new Set(p.params.readings.map(r => (r.split('.')[1] ?? '').length)).size >= 2, 'two precisions');
+    assert.ok(!/^\d*0$/.test(p.answerStr), 'no ambiguous trailing zero');
+  },
+  uncertainty: (p) => { assert.ok(Math.abs(p.answer - 100 * p.params.unc / p.params.mass) < 1e-12); assert.equal(p.unit, '%'); },
+  nutrient: (p) => {
+    const t = NUTRIENT_TEMPLATES.find(x => x.id === p.params.template);
+    if (p.params.mode === 'choice') {
+      assert.equal(p.choices.length, 4, 'four options');
+      const ok = p.choiceKeys.map(k => nutrientOk(t, keyToMap(k)));
+      assert.equal(ok.filter(Boolean).length, 1, 'exactly one right option'); assert.equal(ok.indexOf(true) + 1, p.answer);
+    } else {
+      // The right units satisfy consistency; vary the blank's power: only the answer works.
+      const base = {}; const add = (m, n) => { for (const [u, q] of Object.entries(m)) base[u] = (base[u] ?? 0) + q * n; };
+      add(t.L[2], 1); for (const [, , un, q] of t.F) add(un, -q);
+      for (let n = -4; n <= 4; n++) assert.equal(nutrientOk(t, { ...base, [p.params.blank]: n }), n === p.answer, `power ${n}`);
+    }
+  },
   'unit-volume': (p) => {
     const { value, from, to } = p.params;
     // The game uses 6-figure factors (29.5735 mL/fl oz); allow 10 ppm vs exact NIST.

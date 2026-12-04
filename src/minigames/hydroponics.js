@@ -8,7 +8,7 @@ import { CROPS } from '../content/crops.js';
 import { GH_FIXTURES, GH_TIER_NAMES } from '../content/greenhouse.js';
 import { itemDef } from '../content/items.js';
 import {
-  ensureTrays, cropUnlocked, startPlanting, cancelPlanting, answer, growTimeProblem, harvest, discard, isRipe, cropFill, cropMastered,
+  ensureTrays, cropUnlocked, startPlanting, cancelPlanting, answer, growTimeProblem, harvest, discard, isRipe, cropFill, cropMastered, answerBag,
   hydroState, ghTier, nextGhTier, ghGrade, ghEffect, ghCost, ghMaxed, canBuyGh, buyGh, ghRenovationReady, canGhRenovate, ghRenovate,
   GH_FIXTURE_IDS, buyReplant, harvestAll, strainCrops, strainGrade, strainEffect, strainCost, canBreed, breed,
 } from '../systems/hydro.js';
@@ -106,13 +106,31 @@ export const hydroView = {
       const res = t.tutorial ? h('p.cassie.small', `CASSIE: I planted this one and did the maths for you: ${mins(t.enteredMin)}. Height ÷ rate, same units. Next time it's your job.`)
         : h('div.small', resultText({ ...t, band: t.band }));
       const tools = h('div.row', t.problem ? btn('Worked solution', () => workedModal(t.problem), 'small') : null, btn('Discard', () => confirmDiscard(i), 'small danger', { 'data-discard': i }));
+      const bag = bagEl(t, i);
       if (isRipe(t, now())) {
-        return h('div.tray.ripe' + cls, h('div.trayhead', title, band), res, h('div.ripe-msg', '🌾 Ripe and waiting'),
+        return h('div.tray.ripe' + cls, h('div.trayhead', title, band), res, bag, h('div.ripe-msg', '🌾 Ripe and waiting'),
           h('div.row', btn('🌾 Harvest', () => doHarvest(i), 'primary big', { 'data-harvest': i })), tools);
       }
       const txt = h('span'), barWrap = h('div');
       timers.push({ t, txt, barWrap });
-      return h('div.tray.growing' + cls, h('div.trayhead', title, band), res, h('div.small', 'Ripe in ', txt), barWrap, tools);
+      return h('div.tray.growing' + cls, h('div.trayhead', title, band), res, h('div.small', 'Ripe in ', txt), barWrap, bag, tools);
+    }
+    // Nutrient Lab bag (SPEC §5.2): the label's formula and its question, while the crop grows. One try.
+    function bagEl(t, i) {
+      const b = t.bag;
+      if (!b) return null;
+      const p = b.problem;
+      if (b.done) {
+        return h('div.bag' + (b.ok ? '.ok' : '.bad'), h('div.small', b.ok ? `🧪 Nutrient bag mixed right: ×${B.hydro.nutrientYield} produce at harvest.` : '🧪 Nutrient bag mixed wrong: normal harvest.'),
+          b.ok ? null : btn('Worked solution', () => workedModal(p), 'small'));
+      }
+      b.shownAt ??= Date.now();
+      const done = v => { const r = answerBag(G.state, i, v); if (!r) return; toast(r.ok ? `Right! Tray ${i + 1} gives ×${B.hydro.nutrientYield} produce.` : 'Not quite: the bag goes in anyway, at normal strength.', r.ok ? 'good' : 'bad'); commit(); };
+      const ask = p.params.mode === 'choice'
+        ? h('div.bagchoices', p.choices.map((c, k) => btn(`\\(${c}\\)`, () => done(k + 1), 'small', { 'data-bagchoice': `${i}:${k + 1}` })))
+        : answerBox(p, v => done(v), { label: 'Mix', placeholder: 'power' });
+      return h('div.bag', h('div.bagtitle', '🧪 Nutrient bag · answer for ×' + B.hydro.nutrientYield + ' produce (one try)'), h('div.small', p.prompt), ask,
+        btn('📚 Manual', () => openManualModal('dimensional'), 'small'));
     }
     // A crop's name in its Strain grade's colour, with the grade letter (SPEC §4.3 look).
     function cropTitle(s, c, prefix = '') {

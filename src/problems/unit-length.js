@@ -14,7 +14,7 @@ export default {
     let from, to, value;
     if (opts.targetCm) {
       to = 'cm';
-      const choices = pool.filter(u => u !== 'cm');
+      const choices = opts.fromUnits ?? pool.filter(u => u !== 'cm'); // the Kitchen orders in in/ft/yd (SPEC §4.2)
       from = rng.pick(choices);
       value = roundSig(opts.targetCm / LEN_CM[from], 2);
     } else {

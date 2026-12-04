@@ -2,6 +2,7 @@ import { B } from '../balance.js';
 import { roundSig } from '../rng.js';
 import { OS, fa, M, U, Q, MQ, MU, FR, ANS } from './common.js';
 import { fmtVal } from '../format.js';
+import { scaleUnc } from './uncertainty.js';
 
 export const SUBSTANCES = [
   { name: 'syrup', rho: 1.33 }, { name: 'honey', rho: 1.42 }, { name: 'ethanol', rho: 0.789 },
@@ -37,8 +38,9 @@ export default {
       const mSI = mass * MASS_KG[massUnit];
       const vSI = mSI / rhoSI;
       answer = vSI / VOL_M3[volUnit]; unit = volUnit;
-      params = { mode, mass, massUnit, rho: rhoVal, rhoUnit, volUnit, substance: sub.name };
-      prompt = `${MQ(mass, massUnit)} of ${sub.name} (${M(`\\rho = ${Q(rhoVal, rhoUnit)}`)}). What volume is that, in ${MU(volUnit)}?`;
+      const unc = opts.massUnc && massUnit === 'g' ? scaleUnc(mass) : null; // the Precision Scale's reading, e.g. 63 ± 2 g
+      params = { mode, mass, massUnit, rho: rhoVal, rhoUnit, volUnit, substance: sub.name, ...(unc ? { massUnc: unc } : {}) };
+      prompt = `${unc ? M(`${Q(mass, 'g')} \\pm ${Q(unc, 'g')}`) : MQ(mass, massUnit)} of ${sub.name} (${M(`\\rho = ${Q(rhoVal, rhoUnit)}`)}). What volume is that, in ${MU(volUnit)}?`;
       steps = [
         `Volume = mass ÷ density: ${M(`V = ${FR('m', '\\rho')}`)}.`,
         `In SI units: ${M(`m = ${Q(fmtVal(mSI, 6), 'kg')}`)} and ${M(`\\rho = ${Q(fmtVal(rhoSI, 6), 'kg/m³')}`)}, so ${M(`V = ${FR(Q(fmtVal(mSI, 6), 'kg'), Q(fmtVal(rhoSI, 6), 'kg/m³'))} = ${Q(fmtVal(vSI, 6), 'm³')}`)}.`,

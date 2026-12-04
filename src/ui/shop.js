@@ -19,7 +19,7 @@ import { itemTip } from './inventory.js';
 
 export const DOLL = ['head', 'suit', 'gloves', 'boots', 'back', 'trinket1', 'trinket2'];
 const SLOT_LABEL = { head: 'Head', suit: 'Suit', gloves: 'Gloves', boots: 'Boots', back: 'Back', trinket1: 'Trinket', trinket2: 'Trinket' };
-const tier2 = s => !!(s.unlocks.cargoTier2 || s.unlocks.shopTier2);
+const tier2 = s => !!s.unlocks.cargoTier2;
 const owned = (s, id) => (s.inv[id] ?? 0) > 0 || Object.values(s.equip).includes(id);
 const ownedGear = s => [...new Set([...Object.values(s.equip).filter(Boolean), ...Object.keys(s.inv).filter(id => s.inv[id] > 0 && itemDef(id).type === 'gear')])]
   .filter(id => id !== 'grey_jumpsuit');

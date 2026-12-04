@@ -16,7 +16,7 @@ export function answerBox(problem, onSubmit, opts = {}) {
     onSubmit(v, input);
   };
   input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); submit(); } });
-  const label = problem?.exponent ? h('span.unit', 'n =') : null;
+  const label = problem?.exponent ? h('span.unit', problem.expLabel ?? 'n =') : null;
   const unit = problem?.exponent ? null : h('span.unit', problem?.unit ?? '');
   const row = h('div.row', label, input, unit, btn(opts.label ?? 'Submit', submit, 'primary'), unitsButton(problem), msg);
   const el = h('div.answer', row, keypad(() => input, submit));

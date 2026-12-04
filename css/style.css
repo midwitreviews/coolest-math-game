@@ -642,3 +642,15 @@ span.r-common { color: #d6dde8; } span.r-uncommon { color: var(--lime); } span.r
 .hydroview .packet.empty { opacity: .72; }
 .tray .trayhead .gr, .packet .gr { vertical-align: 1px; }
 .lcdchip { font-family: var(--mono); background: #031219; border-radius: 6px; padding: 0 6px; text-decoration: none; display: inline-block; }
+/* N6 Nutrient Lab bags on growing trays */
+.bag { border: 3px dashed #7ae8ff; border-radius: 12px; padding: 8px 10px; background: rgba(20,40,60,.55); display: flex; flex-direction: column; gap: 6px; }
+.bag.ok { border-style: solid; border-color: var(--lime); } .bag.bad { border-style: solid; border-color: #ff7a88; opacity: .85; }
+.bagtitle { font: 14px var(--head); color: var(--cyan); letter-spacing: .5px; }
+.bagchoices { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.bagchoices .btn { text-transform: none; font-size: 16px; padding: 6px 8px; }
+/* N6 receipts and the Precision Scale */
+.c-critic { background: #ff9ad5; }
+.receipt-slip { background: #fffdf2; color: #1b1608; border: 3px solid var(--edge); border-radius: 6px; padding: 10px 12px; font-family: var(--mono);
+  background-image: repeating-linear-gradient(180deg, transparent 0 22px, rgba(0,0,0,.05) 22px 23px); box-shadow: 0 4px 0 var(--edge); }
+.meta.amber { color: var(--amber); }
+.bagchoices .btn math { font-size: 1.45em; } .bagchoices .btn { min-height: 46px; }

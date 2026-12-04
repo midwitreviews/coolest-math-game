@@ -10,6 +10,7 @@ import { RECIPES, SNACKS, BOTTLES } from '../content/recipes.js';
 import { itemDef } from '../content/items.js';
 import { add, addMoney } from './inventory.js';
 import { gearBonus } from './stats.js';
+import { gradeMinigame, parseNumber } from './grading.js';
 import { emit } from '../events.js';
 
 const FREE = new Set(['water']); // Station Water is free and unlimited
@@ -100,7 +101,7 @@ export function menu(state) {
     snacks: Object.keys(B.snacks).filter(s => snackUnlocked(state, s)),
   };
 }
-export function typeUnlocked(state, t) { return jobLevel(state, 'bar') >= (B.bar.types[t].level ?? 1); }
+export function typeUnlocked(state, t) { const d = B.bar.types[t]; return jobLevel(state, 'bar') >= (d.level ?? 1) && (!d.lock || !!state.unlocks[d.lock]); }
 export function shakenUnlocked(state) { return jobLevel(state, 'bar') >= B.bar.shakenLevel; }
 
 // --- customers -------------------------------------------------------------------
@@ -116,7 +117,17 @@ function weighted(rng, weights) {
   for (const [k, w] of e) { r -= w; if (r <= 0) return k; }
   return e[e.length - 1][0];
 }
-export function newCustomer(state, rng, { type: forceType, recipe } = {}) {
+// Receipts and the Precision Scale (SPEC §4.2, after the Supply Requisition): some drink orders end with a receipt
+// (total volume, right sig figs, × pay) or a percent uncertainty for a mass line (× tip).
+export function newCustomer(state, rng, opts = {}) {
+  const c = baseCustomer(state, rng, opts);
+  if (!c || c.kind !== 'drink' || opts.recipe) return c;
+  const r = B.recipes[c.id];
+  if (c.type === 'critic' || (state.unlocks.receipts && c.type !== 'intern' && !r.shooter && rng.chance(B.bar.receiptChance))) c.receipt = true;
+  else if (state.unlocks.scale && c.twist !== 'shaken' && r.lines.some(l => l.by === 'mass') && rng.chance(B.bar.uncChance)) c.unc = true;
+  return c;
+}
+function baseCustomer(state, rng, { type: forceType, recipe } = {}) {
   const all = menu(state);
   if (!all.drinks.length) return null;
   // Only what you can make; if somehow nothing is, fall back to the whole menu so seats never stay empty.
@@ -133,6 +144,7 @@ export function newCustomer(state, rng, { type: forceType, recipe } = {}) {
     }
     case 'table': return { kind: 'drink', id: rng.pick(plain), type, name, twist: 'round', n: rng.int(B.bar.types.table.n[0], B.bar.types.table.n[1]) };
     case 'tourist': return { kind: 'drink', id: rng.pick(plain), type, name, tourist: true };
+    case 'critic': return { kind: 'drink', id: rng.pick(plain), type, name };
     case 'vip': {
       const shooter = m.drinks.find(r => B.recipes[r].shooter);
       const opts = [...(shooter ? ['shooter'] : []), ...(shakenUnlocked(state) ? ['shaken'] : [])];
@@ -240,12 +252,12 @@ export function orderLines(state, c, rng) {
     const defs = r.lines.filter(l => !l.opt || rng.chance(0.5)).map(l => ({ ing: l.ing, name: l.name }));
     return { vessel: 'glass', lines: shakenLines(rng, defs, r.units, { budgetMl: budget('glass') }) };
   }
-  const lines = drinkLines(c.id, rng, { tourist: !!c.tourist });
+  const lines = drinkLines(c.id, rng, { tourist: !!c.tourist, scale: !!state.unlocks.scale });
   if (c.twist === 'round') return { vessel: 'pitcher', lines: lines.map(l => ({ ...l, p: roundLine(l.p, c.n) })) };
   return { vessel: 'glass', lines };
 }
 // One problem per poured line. Guarantees the targets sum to ≤ glassFill × the glass.
-export function drinkLines(rid, rng, { tourist = false } = {}) {
+export function drinkLines(rid, rng, { tourist = false, scale = false } = {}) {
   const r = B.recipes[rid];
   const units = tourist ? B.touristUnits : r.units;
   for (let attempt = 0; ; attempt++) {
@@ -261,7 +273,7 @@ export function drinkLines(rid, rng, { tourist = false } = {}) {
     if (sum > room) targets = targets.map(t => t * room / sum);
     const lines = defs.map((l, i) => {
       const p = l.by === 'mass'
-        ? generate('density', rng, 1, { mode: 'm2v', substance: { name: l.name, rho: l.rho }, rhoUnit: rng.pick(r.rhoUnits ?? ['g/mL', 'g/cm³']),
+        ? generate('density', rng, 1, { mode: 'm2v', substance: { name: l.name, rho: l.rho }, rhoUnit: rng.pick(r.rhoUnits ?? ['g/mL', 'g/cm³']), massUnc: scale,
           massUnit: 'g', volUnit: 'mL', targetVolML: targets[i] })
         : generate('unit-volume', rng, 1, { targetML: targets[i], units });
       p.tol = B.bar.tol;
@@ -272,7 +284,7 @@ export function drinkLines(rid, rng, { tourist = false } = {}) {
 }
 export function snackProblem(sid, rng) {
   const d = B.snacks[sid];
-  const p = generate('unit-length', rng, d.diff, { targetCm: rng.float(d.cm[0], d.cm[1]) });
+  const p = generate('unit-length', rng, d.diff, { targetCm: rng.float(d.cm[0], d.cm[1]), fromUnits: d.from });
   p.tol = B.extruder.tol;
   return p;
 }
@@ -280,7 +292,21 @@ export function snackProblem(sid, rng) {
 export function lineText(l) {
   const q = l.p.params;
   if (l.p.twist === 'shaken') return `${q.pct}% ${l.name}`;
-  return l.p.type === 'density' ? `${q.mass} g ${l.name} (ρ = ${q.rho} ${q.rhoUnit})` : `${q.value} ${q.from} ${l.name}`;
+  return l.p.type === 'density' ? `${q.mass}${q.massUnc ? ` ± ${q.massUnc}` : ''} g ${l.name} (ρ = ${q.rho} ${q.rhoUnit})` : `${q.value} ${q.from} ${l.name}`;
+}
+// The question after the pour, if the customer wants one: a receipt or a percent uncertainty. Null if none.
+export function extraProblem(state, o, rng) {
+  if (o.kind !== 'drink') return null;
+  if (o.receipt) return generate('receipt', rng, 1, { amounts: o.lines.map(l => l.poured), names: o.lines.map(l => l.name) });
+  const m = o.unc && o.lines.find(l => l.p.params?.massUnc);
+  return m ? generate('uncertainty', rng, 1, { mass: m.p.params.mass, unc: m.p.params.massUnc, name: `the ${m.name}` }) : null;
+}
+// Grade it: a receipt needs the right value AND sig figs; a percent uncertainty within uncTol, or its 1-sig-fig rounding.
+export function gradeExtra(p, input) {
+  if (p.type === 'receipt') return gradeMinigame(p, input).correct === true;
+  const v = parseNumber(input);
+  if (v === null) return false;
+  return Math.abs(v - p.answer) / p.answer <= p.tol || v === Number(p.answer.toPrecision(1));
 }
 
 // --- layering a shooter ----------------------------------------------------------------
@@ -336,7 +362,7 @@ export function quote(state, c, quality = 1, speed = 1) {
   return { pay, tip, total: pay + tip };
 }
 // quality in [0, 1]; perfect: every line perfect. Returns a summary for the UI.
-export function serve(state, quality, perfect, rng, now) {
+export function serve(state, quality, perfect, rng, now, extra = null) {
   const b = barState(state), o = b.order;
   if (!o) return null;
   const drink = o.kind === 'drink';
@@ -344,13 +370,15 @@ export function serve(state, quality, perfect, rng, now) {
   if (o.mixed) { quality *= B.bar.shooterMixMult; perfect = false; }
   const good = quality >= B.bar.streakQuality;
   if (!good) b.streak = 1; // a poor serve pays without the streak
-  const sec = Math.max(0, (now - (o.acceptedAt ?? now)) / 1000);
+  const sec = Math.max(0, ((o.pouredAt ?? now) - (o.acceptedAt ?? now)) / 1000); // the receipt doesn't count against the tip
   const speed = tipSpeed(o, sec);
   const q = quote(state, o, quality, speed);
+  if (extra?.ok && extra.problem.type === 'receipt') { const m = t.receiptPay ?? B.bar.receiptPay; q.total += q.pay * (m - 1); q.pay *= m; }
+  if (extra?.ok && extra.problem.type === 'uncertainty') { q.total += q.tip * (B.bar.uncTipMult - 1); q.tip *= B.bar.uncTipMult; }
   addMoney(state, q.total);
   const xp = B.bar.xpPerServe * def.xp * t.xp * quality * b.streak;
   addXp(state, 'bar', Math.round(xp));
-  const res = { kind: o.kind, id: o.id, name: o.name, type: o.type, quality, perfect, pay: q.pay, tip: q.tip, tipAcc: tipAccuracy(quality), tipSpeed: speed, sec, xp, streakUsed: b.streak, order: o, mixed: !!o.mixed };
+  const res = { kind: o.kind, id: o.id, name: o.name, type: o.type, quality, perfect, pay: q.pay, tip: q.tip, tipAcc: tipAccuracy(quality), tipSpeed: speed, sec, xp, streakUsed: b.streak, order: o, mixed: !!o.mixed, extra };
   if (drink) {
     if (good) {
       const before = b.recipePoints[o.id] ?? 0;

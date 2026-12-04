@@ -160,11 +160,21 @@ The odds of each type are in `balance.js`; the **Neon Sign** fixture raises the 
 
 **Kitchen** (after boss 2) shares the Bar tab and its seats (snack customers sit down like
 anyone else): an extruder for snacks ordered in in/ft/yd
-(Pretzel → Hotdog → Sandwich → Space Sub, by Bar level). Snacks give permanent Mass.
+(Pretzel → Hotdog → Sandwich → Space Sub, by Bar level). Snacks give permanent Mass. The ruler reads cm:
+Pretzels come in inches, Hotdogs in in or ft, Sandwiches in in, ft or yd, Space Subs in ft or yd.
 
 **Receipts** (after boss 5): some customers want the total volume written on the receipt with
 correct sig figs. Get it right for ×1.5 pay. **Precision Scale** (after boss 5): mass lines show
 readings like "212 ± 2 g", and some customers ask for the percent uncertainty for a tip.
+- Both come **after the pour**, as one question in the pour panel (an order asks one or the other,
+  never both); the time spent on it doesn't count against the tip. **Skip** serves without the bonus.
+- The receipt lists what you actually poured, each line read on a measure of its own precision
+  (measuring cup to 1 mL, jigger to 0.1 mL, pipette to 0.01 mL), so the sum's decimal places follow
+  the coarsest one. It needs the right value **and** sig figs.
+- The scale's ± is 1 g up to 30 g, 2 g up to 100 g, 5 g above. A percent uncertainty within 10%,
+  or its 1-sig-fig rounding, doubles the tip.
+- 30% of drink orders (not interns or shooters) want a receipt; 35% of orders with a mass line ask
+  for the uncertainty. The **Critic** always wants a receipt (×2 pay if it's right).
 
 ### 4.3 Fixtures and Renovations (money)
 
@@ -258,6 +268,10 @@ long crops pay more per harvest and suit leaving overnight.
 **Nutrient Lab** (after boss 3, teaches 1.4): when planting, a tray can get a nutrient bag. Its
 label has a formula with a gap, e.g. `D = k · V · t` (D in g, V in L, t in days): *units of k?*
 Pick from 4, or type the exponent at higher levels. Right → ×2 yield on that tray.
+Half of plantings get a bag; you answer it on the tray while the crop grows (one try). The wrong
+options are the usual slips: multiplying instead of dividing, the fraction upside down, a factor
+or a square forgotten. From Hydroponics Lv 7, 60% of bags write k's units as a product with one
+power missing ("g · L^? · day⁻¹") and you type it.
 
 ### 5.3 Greenhouse fixtures and Wings (money)
 

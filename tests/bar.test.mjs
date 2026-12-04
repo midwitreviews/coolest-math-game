@@ -176,7 +176,8 @@ test('customer types unlock by level; interns want the simplest recipe; VIPs the
       for (const l of orderLines(s, c, rng).lines) if (l.p.type === 'unit-volume') assert.ok(B.touristUnits.includes(l.p.params.from), l.p.params.from);
     }
   }
-  for (const t of Object.keys(B.bar.types)) assert.ok(seen[t] > 50, `${t}: ${seen[t]}`);
+  for (const t of Object.keys(B.bar.types)) if (t !== 'critic') assert.ok(seen[t] > 50, `${t}: ${seen[t]}`);
+  assert.equal(seen.critic, undefined, 'the Critic waits for receipts (boss 5)');
   // the Neon Sign raises the good types' odds
   const w0 = typeWeights(s); s.bar.fixtures.neon = 6; const w1 = typeWeights(s);
   for (const t of B.bar.neonTypes) close(w1[t], w0[t] * (1 + fixtureEffect(s, 'neon')), t);

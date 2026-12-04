@@ -94,7 +94,12 @@ export const B = {
       table: { w: 3, level: 3, pay: 1, xp: 1.5, stars: 1, n: [2, 4] }, // pays for every drink in the round
       vip: { w: 1.5, level: 5, pay: 3, xp: 2, stars: 2 },
       tourist: { w: 2.5, level: 7, pay: 1, xp: 1.25, stars: 1, tip: 2 },
+      critic: { w: 1.5, lock: 'receipts', pay: 1, xp: 1.5, stars: 1, receiptPay: 2 }, // always wants a receipt: ×2 pay if it's right
     },
+    receiptChance: 0.3,        // after the Supply Requisition: chance a drink order wants a receipt (SPEC §4.2)
+    receiptPay: 1.5,           // × pay for a right receipt (the Critic's own receiptPay overrides it)
+    uncChance: 0.35,           // with the Precision Scale: chance an order with a mass line asks its percent uncertainty
+    uncTipMult: 2,             // × tip for a right percent uncertainty
     neonTypes: ['table', 'vip', 'tourist'], // the Neon Sign multiplies these weights
     snackShare: 0.4,           // once snacks are unlocked: chance a crew customer orders a snack
     shakenLevel: 9,            // Bar level for shaken drinks
@@ -129,7 +134,9 @@ export const B = {
     rubberGlovesTolMult: 1.05,
     goldenJiggerTolMult: 1.25,
     xpPerServe: 10,            // base XP for a quality-1 serve (× recipe xp × type xp × streak)
-    readoutMinLum: 0.45,         // the pour readout is the liquid's colour, lightened to at least this luminance
+    scaleUnc: [[30, 1], [100, 2], [Infinity, 5]], // Precision Scale: ± g for a reading up to that many g (SPEC §4.2)
+  uncTol: 0.1,                 // a percent-uncertainty answer within 10% (or its 1-sig-fig rounding) earns the tip
+  readoutMinLum: 0.45,         // the pour readout is the liquid's colour, lightened to at least this luminance
   noticeMs: 6000,            // the serve popup fades after this long (hovering keeps it)
     noticeMax: 3,              // at most this many serve popups stacked
   },
@@ -169,7 +176,12 @@ export const B = {
     transplantChance: 0.5,
     twoPhaseLevel: 5,          // from this level, some plantings are two-phase crops
     twoPhaseChance: 0.35,
-    twoPhaseYield: 2,          // × yield for a two-phase crop
+    twoPhaseYield: 2,
+    nutrientChance: 0.5,       // Nutrient Lab: chance a planting comes with a nutrient bag (SPEC §5.2)
+    nutrientYield: 2,          // × produce on that harvest if the bag's units are right
+    nutrientXp: 15,            // Hydroponics XP for a right bag
+    nutrientExpLevel: 7,       // from this Hydroponics level, some bags ask you to type a missing power
+    nutrientExpShare: 0.6,     // share of bags that do, from that level          // × yield for a two-phase crop
     mutationLevel: 9,          // from this level, a perfect two-phase harvest can give a Mutant Starfruit seed
     mutationChance: 0.2,
     replantPrice: 40,          // Harvest All + Replant, a one-off (SPEC §5.3)
@@ -324,7 +336,7 @@ B.roadmaps = {
     4: [{ t: 'crop', id: 'berries' }],
     5: [{ t: 'twist', id: 'twoPhase', text: 'Two-phase crops: rate A up to a height, then rate B; ×2 yield' }],
     6: [{ t: 'crop', id: 'sugarcane', lock: 'greenhouse' }],
-    7: [{ t: 'perk', id: 'nutrients', lock: 'nutrientLab', text: 'Nutrient formulas with exponents (with the Nutrient Lab)' }],
+    7: [{ t: 'perk', id: 'nutrients', lock: 'nutrientLab', text: 'Nutrient bags: type the missing power in k\'s units (with the Nutrient Lab)' }],
     8: [{ t: 'crop', id: 'coffee' }],
     9: [{ t: 'perk', id: 'mutations', text: 'Mutations: a perfect two-phase harvest can drop a Mutant Starfruit seed' }],
     10: [{ t: 'crop', id: 'starfruit' }],
@@ -406,18 +418,18 @@ B.outposts = {
     imports: ['cheat_sheet', 'whiskey_essence', 'moon_salt', 'comet_ice', 'nebula_syrup'],
     gear: [['clipboard', 'uncommon'], ['auditors_monocle', 'rare'], ['golden_jigger', 'legendary'], ['lucky_dice', 'legendary']] },
 };
-B.roadmapLocks = { shipping: 'inspector', snacks: 'smuggler', greenhouse: 'overgrown', nutrientLab: 'overgrown', customsOffice: 'auditor' };
+B.roadmapLocks = { shipping: 'inspector', snacks: 'smuggler', greenhouse: 'overgrown', nutrientLab: 'overgrown', customsOffice: 'auditor', receipts: 'requisition', scale: 'requisition' };
 B.roadmaps.shipping[1].push({ t: 'outpost', id: 'customs', lock: 'customsOffice' });
 
 // Snacks: all need the 1.3a boss. cm: ordered length range; mass: kg of permanent food Mass for a
 // quality-1 serve (× streak); price: $; xp: × B.bar.xpPerServe; diff: unit-length pool (1 mm/cm/m, 2 + in/ft, 3 + yd);
 // rare: held ingredient needed for it to be ordered.
 B.snacks = {
-  pretzel: { level: 1, ingredients: ['dough', 'salt'], cm: [20, 45], mass: 0.9, price: 4, xp: 1, diff: 1 },
-  hotdog: { level: 3, ingredients: ['synthmeat', 'bun'], cm: [15, 40], mass: 1.5, price: 6, xp: 1.2, diff: 2 },
-  sandwich: { level: 5, ingredients: ['wheat', 'cheese', 'synthmeat'], cm: [20, 80], mass: 2.4, price: 9, xp: 1.5, diff: 3 },
-  sub: { level: 8, ingredients: ['bun', 'synthmeat', 'cheese', 'lime'], cm: [40, 100], mass: 3.6, price: 13, xp: 1.8, diff: 3 },
-  lunar_pretzel: { rare: 'moon_salt', ingredients: ['dough', 'moon_salt'], cm: [20, 60], mass: 6, price: 20, xp: 2.5, diff: 3 },
+  pretzel: { from: ['in'], level: 1, ingredients: ['dough', 'salt'], cm: [20, 45], mass: 0.9, price: 4, xp: 1, diff: 1 },
+  hotdog: { from: ['in', 'ft'], level: 3, ingredients: ['synthmeat', 'bun'], cm: [15, 40], mass: 1.5, price: 6, xp: 1.2, diff: 2 },
+  sandwich: { from: ['in', 'ft', 'yd'], level: 5, ingredients: ['wheat', 'cheese', 'synthmeat'], cm: [20, 80], mass: 2.4, price: 9, xp: 1.5, diff: 3 },
+  sub: { from: ['ft', 'yd'], level: 8, ingredients: ['bun', 'synthmeat', 'cheese', 'lime'], cm: [40, 100], mass: 3.6, price: 13, xp: 1.8, diff: 3 },
+  lunar_pretzel: { from: ['in', 'ft', 'yd'], rare: 'moon_salt', ingredients: ['dough', 'moon_salt'], cm: [20, 60], mass: 6, price: 20, xp: 2.5, diff: 3 },
 };
 
 // Loot tables: weights. Entries: [itemId | '§', weight, min, max].

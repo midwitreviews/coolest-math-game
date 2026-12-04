@@ -27,7 +27,7 @@ export const BOSSES = [
     topic: 'Estimates and Fermi calculations',
     blurb: 'Corporate wants estimates for next quarter. Get within a factor of 2 or the form bounces back with a passive-aggressive sticky note.',
     taunt: 'FORM 88-E: INCOMPLETE. ESTIMATE REQUIRED.',
-    reward: { unlock: ['cargoTier2', 'shopTier2'] }, unlockText: 'Cargo tier 2: bulk packs and tier 2 gear' },
+    reward: { unlock: ['receipts', 'scale', 'cargoTier2'] }, unlockText: 'Receipts and the Precision Scale at the Bar, the Critic, and bulk packs in Cargo' },
   { id: 'rounding', ch: 1, section: '1.6', name: 'The Rounding Error', icon: '🤖', manual: 'sigfigs',
     topic: 'Significant figures and uncertainty',
     blurb: 'A rogue accounting subroutine reports numbers with absurd precision. Work out what the measurements really support, uncertainties and all.',

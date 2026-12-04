@@ -51,3 +51,12 @@ test('every recipe, snack and crop says what it teaches, with its units', () => 
   // recipes that pour by mass teach density
   for (const [r, d] of Object.entries(B.recipes)) if (d.lines.some(l => l.by === 'mass')) assert.match(recipeTeaches(r).text, /densit|mass/i, r);
 });
+test('Kitchen snacks are ordered in in/ft/yd and the answer key is the cm length (checked from 1 in = 2.54 cm)', async () => {
+  const { snackProblem } = await import('../src/systems/bar.js');
+  const IN = { in: 1, ft: 12, yd: 36 }; const rng = new RNG(13);
+  for (const [id, d] of Object.entries(B.snacks)) for (let i = 0; i < 40; i++) {
+    const p = snackProblem(id, rng);
+    assert.ok(d.from.includes(p.params.from), `${id}: ${p.params.from}`); assert.equal(p.unit, 'cm');
+    assert.ok(Math.abs(p.answer - p.params.value * IN[p.params.from] * 2.54) < 1e-9);
+  }
+});

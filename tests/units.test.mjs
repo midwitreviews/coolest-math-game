@@ -7,7 +7,7 @@ import { unitsIn } from '../src/tex.js';
 import { UNITS, unitKeys, normUnit } from '../src/content/units.js';
 
 test('units: every \\unit{} and answer unit is in the glossary', () => {
-  const skipAnswerUnit = new Set(['fermi', 'dimensional']); // counts ("sheets") and "n ="
+  const skipAnswerUnit = new Set(['fermi', 'dimensional', 'nutrient', 'uncertainty']); // counts ("sheets") and "n ="
   for (const t of TYPE_IDS) for (let d = 1; d <= 3; d++) for (let i = 0; i < 200; i++) {
     const p = generate(t, new RNG(i * 13 + d), d);
     const us = [...unitsIn(p.prompt), ...p.steps.flatMap(unitsIn)];
