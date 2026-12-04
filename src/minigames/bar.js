@@ -1,6 +1,7 @@
 // Bar tab (SPEC §3, §4): Seats (always full; serve any one, dismiss costs the streak), then Fixtures with
 // the renovation strip, then the Menu. Taking an order swaps the Seats panel for the order in the same place
 // (a shooter first asks for the layer order), and the seats come back once it's served; the result pops up.
+import { sfx, holdSound, stopHoldSound } from '../audio.js';
 import { h, mount, btn, bar } from '../ui/dom.js';
 import { G, now, markDirty, save, setProblem } from '../game.js';
 import { viewTitle } from '../ui/layout.js';
@@ -70,7 +71,7 @@ export const barView = {
     function startHold(kind) {
       const o = order();
       if (!o || holding || (o.kind === 'drink' && o.stage !== 'pour')) return;
-      holding = kind; holdStart = lastT = performance.now();
+      holding = kind; holdStart = lastT = performance.now(); holdSound(kind);
       const loop = t => {
         if (!holding) return;
         const dt = (t - lastT) / 1000;
@@ -89,7 +90,7 @@ export const barView = {
       };
       raf = requestAnimationFrame(loop); updateHoldBtns();
     }
-    function stopHold() { holding = null; cancelAnimationFrame(raf); updateHoldBtns(); }
+    function stopHold() { if (holding) stopHoldSound(); holding = null; cancelAnimationFrame(raf); updateHoldBtns(); }
     let holdBtns = [], live = null;
     function updateHoldBtns() { for (const [b, k] of holdBtns) b.classList.toggle('held', holding === k); }
     function holdBtn(label, kind, cls = '') {
@@ -152,6 +153,7 @@ export const barView = {
             h('div.row', btn('Skip (serve without the bonus)', () => submitExtra(null), 'small'),
               btn('📚 Manual', () => openManualModal(receipt ? 'receipt' : 'uncertainty'), 'small')))));
     }
+    function serveSound(r) { sfx(r.perfect ? 'perfect' : r.quality >= B.bar.streakQuality ? 'good' : 'bad'); setTimeout(() => sfx('coin'), 180); }
     function serveSnack() {
       const o = order(); if (!o || o.kind !== 'snack') return;
       stopHold();
@@ -167,6 +169,7 @@ export const barView = {
         if (p) { o.extra = { problem: p, quality, perfect }; o.stage = 'extra'; o.pouredAt = now(); setProblem(p); save(); draw(); return; }
       }
       result = serve(G.state, quality, perfect, G.rng, now());
+      serveSound(result);
       serveNotice(result);
       setProblem(null);
       commit();
@@ -176,6 +179,7 @@ export const barView = {
       const o = order(); if (!o?.extra) return;
       const ok = v != null && gradeExtra(o.extra.problem, v);
       result = serve(G.state, o.extra.quality, o.extra.perfect, G.rng, now(), { ok, given: v, problem: o.extra.problem });
+      if (ok) sfx('receipt'); serveSound(result);
       serveNotice(result);
       setProblem(null);
       commit();
@@ -440,7 +444,7 @@ export const barView = {
     function fixtureEl(id) {
       const s = G.state, F = FIXTURES[id], g = fixtureGrade(s, id), t = tierDef(s);
       const maxed = fixtureMaxed(s, id), cost = fixtureCost(s, id);
-      const buy = btn(maxed ? `🔒 max for the ${TIER_NAMES[t.id]}` : fmtMoney(cost), () => { if (buyFixture(s, id)) { toast(`${F.name}: grade ${g + 1}.`, 'good'); commit(); } },
+      const buy = btn(maxed ? `🔒 max for the ${TIER_NAMES[t.id]}` : fmtMoney(cost), () => { if (buyFixture(s, id)) { sfx('buy'); toast(`${F.name}: grade ${g + 1}.`, 'good'); commit(); } },
         maxed ? 'small' : 'primary', { disabled: maxed || !canBuyFixture(s, id), 'data-fixture': id,
           on: { mouseenter: () => preview(id), mouseleave: () => preview(null), focus: () => preview(id), blur: () => preview(null) } });
       return h('div.fx' + (maxed ? '.capped' : '') + `.fx-${id}`, { title: `${F.name}: ${F.does}.` },
@@ -456,7 +460,7 @@ export const barView = {
       const reno = nt ? h('div.reno', h('span.big', '🏗️'),
         h('div', h('b.renotitle', `Renovate: ${TIER_NAMES[nt.id]}`), h('div.pips', FIXTURE_IDS.map((f, i) => h('i' + (i < done ? '.on' : '')))),
           h('div.small.dim', 'all 5 fixtures at ', gradeBadge(t.maxGrade), ` · then +1 seat, every drink +${pct(nt.payMult / t.payMult - 1)}, grades up to `, gradeBadge(nt.maxGrade), ' open, and a new look')),
-        btn(nt.later ? 'a later chapter' : fmtMoney(nt.cost), () => { if (renovate(s, G.rng)) { toast(`Renovated: welcome to the ${TIER_NAMES[nt.id]}!`, 'good'); celebrate(); commit(); } },
+        btn(nt.later ? 'a later chapter' : fmtMoney(nt.cost), () => { if (renovate(s, G.rng)) { sfx('renovate'); toast(`Renovated: welcome to the ${TIER_NAMES[nt.id]}!`, 'good'); celebrate(); commit(); } },
           renovationReady(s) ? 'good' : 'small', { disabled: !canRenovate(s), 'data-renovate': 1, title: nt.later ? 'Not in the Chapter 1 demo' : '' })) : null;
       return h('div.panel.fixtures', h('h3', 'Fixtures', h('span.note', 'hover a price to preview pay on every seat')),
         h('div.counter', FIXTURE_IDS.map(fixtureEl)), reno);

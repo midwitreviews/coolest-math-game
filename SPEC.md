@@ -345,7 +345,8 @@ reused, and the maths would only be done once per crop.
   and T or of kg, m and s (#52, #80); several numbers (value ± uncertainty, #76; exponents a, b, c,
   #88); ticking every dimensionally consistent equation (#50); an estimate within ×2 (§1.5); a
   value with the correct significant figures (#77).
-- **HP:** 3–4 problems at the expected Force; 2 at minimum (`min(Force, HP / 2)`).
+- **HP:** about 2–3 problems at the Force a learner has when the boss arrives (N7 balance pass: 3–4 made
+  bosses take most of the chapter); 2 at minimum (`min(Force, HP / 2)`).
 - **Mistake diagnosis:** each template lists common wrong answers, each with a hint. A wrong
   answer that matches one shows that hint; any other wrong answer shows "Check your units".
   You keep the same problem until you solve it, press **New problem**, or use up its tries
@@ -578,7 +579,7 @@ are built once, in the new look; N7 is sound, juice and the balance pass.
 | Tempering needs Scrap, but duplicates past ★5 are rare in a demo | every crate gives some Scrap (§6) |
 | Mastered recipes make Interns and other low-value seats trivial to clear | intended: it's a reward for mastery |
 | The Bar is the only money source, so a player who only farms stalls | intended: the Bar is the active job; Hydroponics only feeds it |
-| Late in the game every boss falls in 2 problems | the HP / 2 cap guarantees 2; HP tuning keeps 3–4 at the expected Force |
+| Late in the game every boss falls in 2 problems | the HP / 2 cap guarantees 2; HP tuning keeps 2–3 at the Force a learner has on arrival |
 | Seniority (XP past Lv 10) won't be reached in the demo | fine: it's for later chapters |
 | A lot of systems for one demo chapter | the build plan goes in priority order; steps 6–7 can slip without breaking the loop |
 

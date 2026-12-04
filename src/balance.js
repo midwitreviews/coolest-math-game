@@ -72,7 +72,7 @@ export const B = {
     // Chapter 1 jobs: levels 1–10, xpTables[job][L − 1] = total XP needed for level L.
     // Tuned so early levels take ~3–5 min and Lv 10 takes ~1.5–2 h of play overall.
     xpTables: {
-      bar: [0, 25, 60, 110, 180, 270, 390, 540, 720, 950],
+      bar: [0, 20, 45, 80, 130, 200, 290, 400, 540, 720],
       hydro: [0, 35, 85, 160, 260, 390, 550, 750, 1000, 1300],
       shipping: [0, 50, 120, 210, 320, 450, 600, 780, 1000, 1250],
     },
@@ -133,7 +133,7 @@ export const B = {
     cheatSheetTipChance: 0.08, // per perfect drink: the customer tips a Cheat Sheet
     rubberGlovesTolMult: 1.05,
     goldenJiggerTolMult: 1.25,
-    xpPerServe: 10,            // base XP for a quality-1 serve (× recipe xp × type xp × streak)
+    xpPerServe: 14,            // base XP for a quality-1 serve (× recipe xp × type xp × streak)
     scaleUnc: [[30, 1], [100, 2], [Infinity, 5]], // Precision Scale: ± g for a reading up to that many g (SPEC §4.2)
   uncTol: 0.1,                 // a percent-uncertainty answer within 10% (or its 1-sig-fig rounding) earns the tip
   readoutMinLum: 0.45,         // the pour readout is the liquid's colour, lightened to at least this luminance
@@ -203,11 +203,15 @@ export const B = {
 
 // Boss HP (N). Certification bosses list HP per phase.
 B.bossHP = {
-  // about 3.5 correct answers at the Force a learner has when the boss arrives (tests/balance-sim.mjs)
-  inspector: 210, smuggler: 250, overgrown: 285, auditor: 300, requisition: 330, rounding: 350,
-  gala: 630,                   // about 6 correct parts (each Gala problem has 3–4 parts)
+  // about 2.5 correct answers at the Force a learner has when the boss arrives (tests/balance-sim.mjs, N7)
+  inspector: 120, smuggler: 165, overgrown: 205, auditor: 225, requisition: 250, rounding: 275,
+  gala: 570,                   // about 6 correct parts (each Gala problem has 3–4 parts)
 };
-B.bossMinHits = { gala: 4 }; // overrides B.boss.minHits
+B.bossMinHits = { gala: 4 };
+// The headless pacing sim (tests/balance-sim.mjs): how long a scripted player waits for Force before fighting anyway.
+// Sound (src/audio.js): master volume 0–1 before the player changes it in Settings.
+B.audio = { volume: 0.5 };
+B.sim = { bossWaitMin: 12, shipShare: 0.25 }; // overrides B.boss.minHits
 
 // Bosses that wait for practice: the boss appears once the job level is reached.
 B.bossRequires = {
@@ -257,11 +261,11 @@ B.barBasics = ['ice', 'liqueur_set', 'whiskey_essence', 'vacuum_vanilla'];
 B.grades = { growth: 1.3, max: 24 };
 // Bar fixtures (SPEC §4.3). base: cost curve base ($); A: benefit at ω. looks: what it looks like per tier.
 B.fixtures = {
-  glassware: { base: 12, A: 1.5 },   // every drink pays +A × curve
-  tipjar: { base: 10, A: 2 },        // tips +A × curve
-  neon: { base: 15, A: 2 },          // good customer types: odds × (1 + A × curve)
-  chalkboard: { base: 10, A: 1.75 }, // streak cap = streakCapBase + A × curve
-  press: { base: 14, A: 0.6 },       // chance a drink doesn't use up its produce
+  glassware: { base: 6, A: 1.5 },   // every drink pays +A × curve
+  tipjar: { base: 5, A: 2 },        // tips +A × curve
+  neon: { base: 8, A: 2 },          // good customer types: odds × (1 + A × curve)
+  chalkboard: { base: 5, A: 1.75 }, // streak cap = streakCapBase + A × curve
+  press: { base: 7, A: 0.6 },       // chance a drink doesn't use up its produce
 };
 // Bar tiers. maxGrade: fixture grade cap; seats; payMult: × every drink; cost: renovation price. later: not in the demo.
 B.barTiers = [
@@ -289,21 +293,21 @@ B.prices = {
 // yield: produce per harvest at ×1.0; xp: Hydroponics XP for a perfect timer; mass: kg of permanent Mass at ★5;
 // rateUnits / hUnits / heightCm: how its packet is written (SPEC §5.2).
 B.crops = {
-  wheat: { level: 1, growMin: 2, yield: 3, xp: 12, mass: 1, rateUnits: [['mm', 'min'], ['cm', 'min']], hUnits: ['cm'], heightCm: [20, 90] },
-  lime: { level: 2, growMin: 5, yield: 3, xp: 16, mass: 1.5, rateUnits: [['cm', 'h']], hUnits: ['mm'], heightCm: [20, 80] },
-  berries: { level: 4, growMin: 15, yield: 5, xp: 24, mass: 2.5, rateUnits: [['in', 'h']], hUnits: ['cm', 'in'], heightCm: [30, 120] },
-  sugarcane: { level: 6, lock: 'greenhouse', growMin: 30, yield: 6, xp: 32, mass: 3.5, rateUnits: [['cm', 'h'], ['mm', 'min']], hUnits: ['m'], heightCm: [150, 400] },
-  coffee: { level: 8, growMin: 60, yield: 8, xp: 42, mass: 5, rateUnits: [['m', 'day']], hUnits: ['mm'], heightCm: [40, 150] },
-  starfruit: { level: 10, growMin: 180, yield: 10, xp: 60, mass: 7, rateUnits: [['cm', 'day'], ['mm', 'h']], hUnits: ['m', 'cm'], heightCm: [100, 300] },
+  wheat: { level: 1, growMin: 2, yield: 3, xp: 18, mass: 1, rateUnits: [['mm', 'min'], ['cm', 'min']], hUnits: ['cm'], heightCm: [20, 90] },
+  lime: { level: 2, growMin: 5, yield: 3, xp: 24, mass: 1.5, rateUnits: [['cm', 'h']], hUnits: ['mm'], heightCm: [20, 80] },
+  berries: { level: 4, growMin: 15, yield: 5, xp: 36, mass: 2.5, rateUnits: [['in', 'h']], hUnits: ['cm', 'in'], heightCm: [30, 120] },
+  sugarcane: { level: 6, lock: 'greenhouse', growMin: 30, yield: 6, xp: 48, mass: 3.5, rateUnits: [['cm', 'h'], ['mm', 'min']], hUnits: ['m'], heightCm: [150, 400] },
+  coffee: { level: 8, growMin: 60, yield: 8, xp: 63, mass: 5, rateUnits: [['m', 'day']], hUnits: ['mm'], heightCm: [40, 150] },
+  starfruit: { level: 10, growMin: 180, yield: 10, xp: 90, mass: 7, rateUnits: [['cm', 'day'], ['mm', 'h']], hUnits: ['m', 'cm'], heightCm: [100, 300] },
   // rare seed (Lv 9 mutations): plantable while you hold one; counts as starfruit at the Bar
   mutant_starfruit: { level: 1, growMin: 60, yield: 4, xp: 80, mass: 0, rateUnits: [['cm', 'day'], ['mm', 'h']], hUnits: ['m', 'cm'], heightCm: [100, 300] },
 };
 
 // Greenhouse fixtures (SPEC §5.3), on the §9.3 grade curve: cost = base × 1.3ⁿ, effect = A × curve.
 B.ghFixtures = {
-  lamps: { base: 12, A: 1 },         // crops grow ×(1 + effect) faster (2× at ω)
-  soil: { base: 14, A: 1.5 },        // produce per harvest +effect (+150% at ω)
-  seedbank: { base: 10, A: 0.9 },    // chance a harvest refunds one more seed (90% at ω)
+  lamps: { base: 7, A: 1 },         // crops grow ×(1 + effect) faster (2× at ω)
+  soil: { base: 8, A: 1.5 },        // produce per harvest +effect (+150% at ω)
+  seedbank: { base: 6, A: 0.9 },    // chance a harvest refunds one more seed (90% at ω)
 };
 // Greenhouse tiers: maxGrade caps every fixture; renovating needs all 3 at the cap.
 B.ghTiers = [
@@ -390,8 +394,8 @@ B.pity = 4;                    // a new item at least every this many crates (3 
 B.seedLevelMult = 2;           // Shipping Lv 9: rare-seed chance × this
 // Dock fixtures (SPEC §6), on the §9.3 curve. Scanner reveals by grade; Seal: chance a Gold crate rolls one rarity higher.
 B.dockFixtures = {
-  scanner: { base: 15, A: 1 },
-  seal: { base: 18, A: 0.4 },
+  scanner: { base: 10, A: 1 },
+  seal: { base: 12, A: 0.4 },
 };
 B.scanner = { table: 1, odds: 3, picks: 6 }; // Scanner grade that shows the gear table · its odds · two picks to choose from
 B.dockTiers = [

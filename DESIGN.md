@@ -57,7 +57,7 @@ Every chapter repeats the loop the demo builds for Chapter 1:
   Chapter 1): they run your mastered recipes into a capped till at a fraction of active pay.
 - **Bosses:** 6–7 per chapter, one per section or so, plus a finale with chained parts (b uses
   a's answer). Each has a few hand-written templates with random numbers, mistake diagnosis for
-  common wrong answers, a worked example on request, and HP tuned for 3–4 problems.
+  common wrong answers, a worked example on request, and HP tuned for about 2–3 problems.
 - **Pacing:** about 2–2.5 h per chapter for a learner, much less for someone who already knows it.
   Roughly 40 h for the whole book.
 

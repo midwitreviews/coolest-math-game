@@ -1,6 +1,7 @@
 // Cargo: Locker (paper doll, owned gear with stars and Tempering, stat breakdown, full inventory) and Supplies.
 // Gear only comes from Shipping Desk crates (SPEC §6): there is no gear shop.
 // There is no selling.
+import { sfx } from '../audio.js';
 import { h, mount, btn } from './dom.js';
 import { G, now, markDirty, save } from '../game.js';
 import { viewTitle, massBreakdown, accelBreakdown } from './layout.js';
@@ -74,7 +75,7 @@ function locker() {
       h('div.row',
         on ? btn('Take off', () => act(() => unequip(s, Object.keys(s.equip).find(k => s.equip[k] === id))), 'small')
           : btn('Equip', () => act(() => equip(s, id)), 'small primary', { 'data-equip': id }),
-        btn(`Temper · ${temperCost(s, id)} 🔩`, () => act(() => { if (temper(s, id)) toast(`${d.name} tempered: grade ${temperGrade(s, id)}.`, 'good'); }), 'small', { disabled: !canTemper(s, id), 'data-temper': id,
+        btn(`Temper · ${temperCost(s, id)} 🔩`, () => act(() => { if (temper(s, id)) { sfx('buy'); toast(`${d.name} tempered: grade ${temperGrade(s, id)}.`, 'good'); } }), 'small', { disabled: !canTemper(s, id), 'data-temper': id,
           title: `+${fmtNum((temperMult(s, id, temperGrade(s, id) + 1) - 1) * 100, 3)}% of its effect at the next grade (Tempering, up to +${B.temper.A * 100}% at ω)` }),
         on ? null : btn(`Dismantle +${dismantleValue(s, id)} 🔩`, () => act(() => { const k = dismantle(s, id); if (k) toast(`Dismantled ${d.name}: +${k} Scrap.`); }), 'small danger', { 'data-dismantle': id })));
     return card;

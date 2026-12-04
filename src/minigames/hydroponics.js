@@ -1,5 +1,6 @@
 // Hydroponics (SPEC §5): seed packets, trays (packet → answer, graded at once → grows in real time → Harvest),
 // Greenhouse fixtures with the Wing renovation, and Strains.
+import { sfx } from '../audio.js';
 import { h, mount, btn, bar } from '../ui/dom.js';
 import { G, now, markDirty, save, setProblem } from '../game.js';
 import { viewTitle } from '../ui/layout.js';
@@ -60,6 +61,7 @@ export const hydroView = {
       const r = answer(G.state, i, m, now());
       if (!r) return;
       setProblem(null); flash = i;
+      sfx(r.band === 'withered' ? 'bad' : r.band === 'perfect' ? 'perfect' : 'plant');
       if (r.band === 'withered') {
         modal(`${icon(r.crop)} Withered`, h('div', h('p', resultText(r)), h('p.small.dim', 'More than 25% off: nothing grows and the seed is lost. Here is the working:'),
           h('ol.steps', r.problem.steps.map(x => h('li', x)))), [{ label: 'OK' }]);
@@ -125,7 +127,7 @@ export const hydroView = {
           b.ok ? null : btn('Worked solution', () => workedModal(p), 'small'));
       }
       b.shownAt ??= Date.now();
-      const done = v => { const r = answerBag(G.state, i, v); if (!r) return; toast(r.ok ? `Right! Tray ${i + 1} gives ×${B.hydro.nutrientYield} produce.` : 'Not quite: the bag goes in anyway, at normal strength.', r.ok ? 'good' : 'bad'); commit(); };
+      const done = v => { const r = answerBag(G.state, i, v); if (!r) return; sfx(r.ok ? 'good' : 'bad'); toast(r.ok ? `Right! Tray ${i + 1} gives ×${B.hydro.nutrientYield} produce.` : 'Not quite: the bag goes in anyway, at normal strength.', r.ok ? 'good' : 'bad'); commit(); };
       const ask = p.params.mode === 'choice'
         ? h('div.bagchoices', p.choices.map((c, k) => btn(`\\(${c}\\)`, () => done(k + 1), 'small', { 'data-bagchoice': `${i}:${k + 1}` })))
         : answerBox(p, v => done(v), { label: 'Mix', placeholder: 'power' });
@@ -187,7 +189,7 @@ export const hydroView = {
     }
     function fixtureEl(id) {
       const s = G.state, F = GH_FIXTURES[id], g = ghGrade(s, id), t = ghTier(s), maxed = ghMaxed(s, id);
-      const buy = btn(maxed ? `🔒 max for the ${GH_TIER_NAMES[t.id]}` : fmtMoney(ghCost(s, id)), () => { if (buyGh(s, id)) { toast(`${F.name}: grade ${g + 1}.`, 'good'); commit(); } },
+      const buy = btn(maxed ? `🔒 max for the ${GH_TIER_NAMES[t.id]}` : fmtMoney(ghCost(s, id)), () => { if (buyGh(s, id)) { sfx('buy'); toast(`${F.name}: grade ${g + 1}.`, 'good'); commit(); } },
         maxed ? 'small' : 'primary', { disabled: maxed || !canBuyGh(s, id), 'data-gh': id });
       return h('div.fx' + (maxed ? '.capped' : ''), { title: `${F.name}: ${F.does}.` },
         h('div.obj' + (id === 'lamps' && g > 0 ? '.sun' : ''), F.icon), gradeName(g, F.name, 'div.nm'), gradeBadge(g, F.does),
@@ -201,7 +203,7 @@ export const hydroView = {
       const reno = nt ? h('div.reno', h('span.big', '🏗️'),
         h('div', h('b.renotitle', `Build: ${GH_TIER_NAMES[nt.id]}`), h('div.pips', GH_FIXTURE_IDS.map((f, i) => h('i' + (i < done ? '.on' : '')))),
           h('div.small.dim', 'all 3 fixtures at ', gradeBadge(t.maxGrade), ` · then ${nt.trays} trays, grades up to `, gradeBadge(nt.maxGrade), ' open, and a new look')),
-        btn(nt.later ? 'a later chapter' : fmtMoney(nt.cost), () => { if (ghRenovate(s)) { toast(`Built: the ${GH_TIER_NAMES[nt.id]}!`, 'good'); celebrate(); commit(); } },
+        btn(nt.later ? 'a later chapter' : fmtMoney(nt.cost), () => { if (ghRenovate(s)) { sfx('renovate'); toast(`Built: the ${GH_TIER_NAMES[nt.id]}!`, 'good'); celebrate(); commit(); } },
           ghRenovationReady(s) ? 'good' : 'small', { disabled: !canGhRenovate(s), 'data-ghrenovate': 1, title: nt.later ? 'Not in the Chapter 1 demo' : '' })) : null;
       return h('div.panel', h('h3', GH_TIER_NAMES[t.id], h('span.note', 'Greenhouse fixtures')), h('div.counter.gh', GH_FIXTURE_IDS.map(fixtureEl)), reno);
     }
@@ -220,7 +222,7 @@ export const hydroView = {
           return h('tr', h('td', `${icon(c)} `, gradeName(g, CROPS[c].name), ' ', gradeBadge(g, 'Strain')),
             h('td', h('b.good', `+${pct(strainEffect(s, c))}`), h('span.small.dim', ` → +${pct(strainEffect(s, c, g + 1))}`)),
             h('td.small', `${cost} ${icon(c)} (have ${have})`),
-            h('td', btn('Breed', () => { if (breed(s, c)) { toast(`${CROPS[c].name} strain: grade ${g + 1}.`, 'good'); commit(); } }, 'small primary', { disabled: !canBreed(s, c), 'data-breed': c })));
+            h('td', btn('Breed', () => { if (breed(s, c)) { sfx('star'); toast(`${CROPS[c].name} strain: grade ${g + 1}.`, 'good'); commit(); } }, 'small primary', { disabled: !canBreed(s, c), 'data-breed': c })));
         })));
     }
 

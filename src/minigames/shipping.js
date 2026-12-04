@@ -1,5 +1,6 @@
 // Shipping Desk (SPEC §6): the order board → a customs form (an estimate) → crates you open here; the Dock's fixtures and
 // tiers; what each outpost's crates can hold.
+import { sfx } from '../audio.js';
 import { h, mount, btn } from '../ui/dom.js';
 import { G, now, markDirty, save, setProblem } from '../game.js';
 import { viewTitle } from '../ui/layout.js';
@@ -62,6 +63,7 @@ export const shippingView = {
         h('div.big', itemDef(got.id).icon), h('b', itemDef(got.id).name), h('div.small', RARITY_NAMES[itemDef(got.id).rarity ?? 'common']),
         h('div.small', got.dup ? (got.maxed ? `already ★${B.gear.maxStars}` : `duplicate: ★${got.stars}`) : 'NEW'), h('div.small.dim', itemDef(got.id).desc ?? (itemDef(got.id).massPct ? `+${pct(itemDef(got.id).massPct)} Mass` : '')));
       const reveal = () => {
+        sfx('crate', ['common', 'uncommon', 'rare', 'legendary'].indexOf(best));
         box.querySelector('.crate-icon').classList.remove('shake');
         box.classList.add('flash', `r-${best}`);
         mount(contents,
@@ -72,7 +74,7 @@ export const shippingView = {
           res.pity ? h('div.small.amber', 'Pity: a new item, guaranteed.') : null, goods);
       };
       const m = modal(`Opening a ${look.name}`, box, res.got ? [{ label: 'Nice' }] : [], { locked: !res.got, onClose: () => commit() });
-      if (reduced()) reveal(); else setTimeout(reveal, 900);
+      if (reduced()) reveal(); else { sfx('rattle'); setTimeout(() => sfx('rattle'), 450); setTimeout(reveal, 900); }
     }
     function doOpen() {
       const sh = shipState(G.state);
@@ -125,7 +127,7 @@ export const shippingView = {
     }
     function fixtureEl(id) {
       const s = G.state, F = DOCK_FIXTURES[id], g = dockGrade(s, id), t = dockTier(s), maxed = dockMaxed(s, id);
-      const buy = btn(maxed ? `🔒 max for the ${DOCK_TIER_NAMES[t.id]}` : fmtMoney(dockCost(s, id)), () => { if (buyDock(s, id)) { toast(`${F.name}: grade ${g + 1}.`, 'good'); commit(); } },
+      const buy = btn(maxed ? `🔒 max for the ${DOCK_TIER_NAMES[t.id]}` : fmtMoney(dockCost(s, id)), () => { if (buyDock(s, id)) { sfx('buy'); toast(`${F.name}: grade ${g + 1}.`, 'good'); commit(); } },
         maxed ? 'small' : 'primary', { disabled: maxed || !canBuyDock(s, id), 'data-dock': id });
       return h('div.fx' + (maxed ? '.capped' : ''), { title: `${F.name}: ${F.does}.` }, h('div.obj', F.icon), gradeName(g, F.name, 'div.nm'), gradeBadge(g, F.does),
         h('div.look', F.looks[g]), h('div.eff', h('b', effectText(id, g)), maxed ? h('div', `max for the ${DOCK_TIER_NAMES[t.id]}`) : h('div', `→ ${effectText(id, g + 1)}`)),
@@ -137,7 +139,7 @@ export const shippingView = {
       const reno = nt ? h('div.reno', h('span.big', '🏗️'),
         h('div', h('b.renotitle', `Build: ${DOCK_TIER_NAMES[nt.id]}`), h('div.pips', DOCK_FIXTURE_IDS.map((f, i) => h('i' + (i < done ? '.on' : '')))),
           h('div.small.dim', 'both fixtures at ', gradeBadge(t.maxGrade), ` · then ${nt.slots} order slots, grades up to `, gradeBadge(nt.maxGrade), ' open')),
-        btn(nt.later ? 'a later chapter' : fmtMoney(nt.cost), () => { if (dockRenovate(s)) { toast(`Built: the ${DOCK_TIER_NAMES[nt.id]}!`, 'good'); commit(); } },
+        btn(nt.later ? 'a later chapter' : fmtMoney(nt.cost), () => { if (dockRenovate(s)) { sfx('renovate'); toast(`Built: the ${DOCK_TIER_NAMES[nt.id]}!`, 'good'); commit(); } },
           dockRenovationReady(s) ? 'good' : 'small', { disabled: !canDockRenovate(s), 'data-dockrenovate': 1 })) : null;
       return h('div.panel', h('h3', DOCK_TIER_NAMES[t.id], h('span.note', 'Dock fixtures')), h('div.counter.dock', DOCK_FIXTURE_IDS.map(fixtureEl)), reno);
     }

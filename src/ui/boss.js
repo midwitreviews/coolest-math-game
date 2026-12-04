@@ -1,5 +1,6 @@
 // Boss screen (SPEC §7): the boss card with its HP, an OpenStax-style word problem (one or more parts),
 // mistake diagnosis, Cheat Sheets, Study (a worked example from another template), and hit juice.
+import { sfx } from '../audio.js';
 import { h, mount, bar, btn } from './dom.js';
 import { G, now, markDirty, save, setProblem } from '../game.js';
 import { viewTitle } from './layout.js';
@@ -136,6 +137,7 @@ function bossScreen(root) {
     mount(body, card, probCard,
       lastFinished ? h('details.panel.inset.prevsol', h('summary', `Worked solution: the previous problem (${lastFinished.title})`), solutionView(lastFinished)) : null,
       schedule());
+    if (juice?.kind) sfx(juice.kind);
     if (juice?.kind === 'hit') { replay(card, 'hit'); floater(card, juice.text, juice.crit ? 'crit' : ''); replay(card.querySelector('.bar.hp'), 'drain'); }
     else if (juice?.kind === 'miss') replay(ans, 'shake');
     juice = null;

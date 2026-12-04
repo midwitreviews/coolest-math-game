@@ -119,6 +119,18 @@ for (const t of MINIGAMES) {
   await closeModals();
   check(r.ok, `${t}: one round played${r.err ? ' — ' + r.err : ''}`);
 }
+// Sound settings (N7): mute and volume, and a real click starts WebAudio without errors
+await page.evaluate(() => window.FS.showTab('settings'));
+await closeModals();
+check(await page.evaluate(() => !!document.querySelector('#center [data-mute]') && !!document.querySelector('#center input[type=range]')), 'Settings: mute and volume controls');
+await page.click('#center [data-mute]');
+check(await page.evaluate(() => window.FS.G.state.settings.mute === true), 'Settings: mute toggles on');
+await page.click('#center [data-mute]');
+check(await page.evaluate(() => window.FS.G.state.settings.mute === false), 'Settings: mute toggles off');
+// Money pop in the stat bar
+await page.evaluate(() => { window.FS.G.state.money += 5; window.FS.debug.refresh(); });
+await page.waitForTimeout(100);
+check(await page.evaluate(() => [...document.querySelectorAll('.statpop')].some(e => e.textContent.startsWith('+'))), 'stat bar: money pop');
 // Chapter 2–3 tabs are gone, and the boss tab shows "coming soon" after The Gala
 for (const t of ['turret', 'refinery', 'fabricator', 'courier', 'automation', 'incident'])
   check(!tabs.includes(t), `no ${t} tab after unlock-everything`);

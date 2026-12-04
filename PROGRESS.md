@@ -27,9 +27,17 @@ notes, decisions and feedback are in git history before commit `02aac00`.
 - [x] Kitchen and snacks, Nutrient Lab (1.4), receipts and the Precision Scale (1.6)
 
 ### N7: Sound, juice and balance
-- [ ] Synthesized sounds with mute, feedback juice, balance pass against SPEC §9
+- [x] Synthesized sounds with mute, feedback juice, balance pass against SPEC §9
 
 ## How to test the latest milestone
+
+**N7 (sound, juice, balance):** click anywhere once (browsers only start audio after a click), then play.
+- **Sounds:** pour hiss and extruder hum while you hold, a chime plus coin on serve (rising for Perfect, a buzz on a miss),
+  plant/harvest, bag right/wrong, crate rattle then a rarity-scaled fanfare, boss hit/miss/defeat, level up, unlock, buy, renovate, receipt.
+- **Settings → Sound:** mute and volume (the slider plays a coin). Saved with the game.
+- **Juice:** the stat bar now pops +$ as well as +kg and +m/s².
+- **Balance:** `node tests/balance-sim.mjs` prints the SPEC §9 targets (purchases in the first 30 min, level-up times, first crate, boss gaps, time split).
+  Typical learner run: chapter in 107–139 min (median about 123), expert 47–51 min.
 
 **N6 (new concepts):** in the console, `Object.assign(FS.G.state.unlocks, { snacks: true, nutrientLab: true, receipts: true, scale: true }); FS.G.state.jobs.bar.xp = 3000; FS.G.state.jobs.hydro.xp = 3000`, then reopen the tab.
 - **Kitchen:** snack customers sit at the Bar. Pretzels are ordered in inches, Hotdogs in in/ft, Sandwiches in in/ft/yd, Space Subs in ft/yd; extrude in cm.
@@ -77,6 +85,15 @@ notes, decisions and feedback are in git history before commit `02aac00`.
 - **Sims:** `NOBOSS=1 MINUTES=120 node tests/balance-sim.mjs` runs a Bar-only economy.
 
 ## Decisions
+
+- 2026-12-04 N7: boss HP now targets about 2–3 correct answers at the Force a learner has on arrival (inspector 120 … rounding 275, Gala 570);
+  SPEC §7 updated. With 3–4 the sim learner spent 106 of 136 min on bosses.
+- 2026-12-04 N7: cheaper fixtures (bases 5–8 at the Bar, 6–8 in the Greenhouse, Scanner 10, Seal 12), `xpPerServe` 14, crop XP 18–90 and a
+  flatter Bar XP table so levels come every 2–8 min.
+- 2026-12-04 N7: the sim fights a boss once it falls in 2 hits (3 for an expert, +2 for certification bosses) or after 12 min waiting
+  (`B.sim`), ships a quarter of the time, and now answers receipts, the scale and nutrient bags.
+- 2026-12-04 N7: `src/audio.js` synthesizes every sound (oscillators and filtered noise); the AudioContext starts on the first click or key;
+  it is a no-op in node; mute and volume live in `state.settings`. An unlock sound within 0.5 s of a level-up is skipped.
 
 - 2026-12-04 N6: receipts and uncertainty questions come after the pour, one per order, untimed for the tip; Skip serves without the bonus.
 - 2026-12-04 N6: a receipt lists what you actually poured, each line on a measure of 0, 1 or 2 decimal places (at least two different);
@@ -155,19 +172,21 @@ _(One line per implementation decision, newest first.)_
 
 _(Newest first.)_
 
-- N6: the headless sim doesn't play nutrient bags, receipts or the scale, so their effect on pacing is untested until N7.
-- N6: the receipt step has no sound yet (N7).
+- N7: in the sim the gap from boss 1 to boss 2 is sometimes about 30 min (target 12–20); the others are 14–26 min.
+- N7: the sim shows one gap of about 12 min early on (just after boss 1) with no purchase; other early purchases come every 1–3 min.
+- N7: the sim learner never reaches the Lounge ($2,000) or the Greenhouse Wing in Chapter 1; they are post-chapter goals for now.
+- N7: about 7 crates by the chapter's end, so a learner owns about 6 gear items.
+- N7: sounds were checked for errors in headless Chromium, not listened to: volumes and tones may need an ear.
+
 
 - N5: in the full sim only about 8 crates are opened by the chapter's end (136 min), so most players will own 6–8 gear items.
   N7 checks crate pace and Scrap against SPEC §9.
-- N5: no crate-opening sound yet (N7).
 
 - N4: grow times now follow SPEC §5.1 (wheat 2 min … starfruit 3 h), much longer than before. In the Bar-only sim Hydroponics reaches
   Lv 5 by 2 h. N7 checks the check-in rhythm against SPEC §9.
 
 - N3: in the Bar-only sim, all five fixtures reach ζ at about 70 min, but the $2,000 Lounge is only just out of reach at 2 h.
   The full sim still spends most of its time on bosses. N7 tunes fixture bases, prices and the renovation cost.
-- N3: no sound yet for pours, coins and renovation (N7).
 - N2: pacing runs long in the headless sim (learner 131–147 min against a ~2 h target, expert 64 min against 45). N7 tunes it.
 - N2: the job drills (N3–N6) are still easier than the boss problems. They should build up to OpenStax level as they are rebuilt.
 - N1: the Bar, Hydroponics, Shipping and Cargo screens are the old systems in the new look (seat cards, shelf, contracts);
@@ -180,6 +199,8 @@ _(Newest first.)_
 ## Owner feedback log
 
 _(Paste batched feedback here or in chat, labelled **bug** or **design**. Newest first.)_
+
+- 2026-12-04 go-ahead for N7. **Done:** synthesized sounds with mute and volume, money pops, balance pass (boss HP target changed, see Decisions).
 
 - 2026-12-04 **design**: the poured amount should be the liquid's colour; colour the crop buttons too; go-ahead for N6.
   **Done:** the readout and each finished line's amount glow in the liquid's colour; empty-tray crop buttons show the Strain grade; N6 built.

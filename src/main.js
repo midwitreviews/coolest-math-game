@@ -28,6 +28,8 @@ import { settingsView } from './ui/settings.js';
 import { hydroView } from './minigames/hydroponics.js';
 import { shippingView } from './minigames/shipping.js';
 import { initLevelBanner } from './ui/levelup.js';
+import { initAudio, configureAudio, sfx } from './audio.js';
+import { on } from './events.js';
 
 registerViews({ bar: barView, shop: shopView, boss: bossView, hydro: hydroView, shipping: shippingView, manuals: manualsView, settings: settingsView });
 
@@ -52,6 +54,12 @@ function boot() {
   setScientific(s.settings.scientific);
   setChangeHook(() => markDirty('inv', 'stats'));
   initLog();
+  // Sounds (synthesized, muted from Settings): most come from game events, the rest from the minigames.
+  s.settings.mute ??= false; s.settings.volume ??= B.audio.volume;
+  configureAudio(s.settings); initAudio();
+  const EVENT_SOUNDS = { levelup: 'levelup', boss: 'bossDown', unlock: 'unlock', recipe: 'star', harvest: 'harvest', rare: 'star', mastery: 'star' };
+  let lastLevel = 0; // a level-up also unlocks its roadmap node: one sound, not two
+  on(e => { if (e.kind === 'levelup') lastLevel = Date.now(); else if (e.kind === 'unlock' && Date.now() - lastLevel < 500) return; if (EVENT_SOUNDS[e.kind]) sfx(EVENT_SOUNDS[e.kind]); });
   initLevelBanner();
   if (!fresh) {
     const sum = catchUp(s, G.rng, now());

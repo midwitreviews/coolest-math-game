@@ -64,8 +64,10 @@ export function renderStatbar() {
     const dm = st.mass - sb.prev.mass, da = st.accel - sb.prev.accel;
     if (dm > 1e-6) pop(sb.massWrap, `+${fmtNum(dm, 2)} kg`);
     if (da > 1e-9) pop(sb.accelWrap, `+${fmtNum(da, 2)} m/s²`);
+    const dc = s.money - sb.prev.money;
+    if (dc >= 1) pop(sb.money, `+${fmtMoney(dc)}`);
   }
-  sb.prev = { mass: st.mass, accel: st.accel };
+  sb.prev = { mass: st.mass, accel: st.accel, money: s.money };
   renderBossStrip(s, st.force);
 }
 // Boss strip on every tab: HP bar, yellow Force bar at the same scale, hits to kill.
