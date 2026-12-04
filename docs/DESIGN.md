@@ -62,6 +62,8 @@ These are the tests every system gets checked against.
 | **Crate** | Cargo's reward for filling an order: random materials and other loot (§9). |
 | **Restoration** | Repairing a station section. Costs resources from every department and unlocks the next department. The meta-progression. |
 | **Landmark** | A restoration milestone. Opens new upgrade tiers across all shops. |
+| **Repair job** | The exam that restores a section and unlocks its department (§11.2). The game's hard walls. |
+| **Case** | A short quiz at the Lawyer's office (§10). |
 
 ---
 
@@ -707,15 +709,18 @@ The office follows the same lifecycle as every department (§6):
 
 ### 10.8 Unlock
 
-Unlock it with a story beat: the first crisis that goes badly for someone (The Purist, most
-likely) ends in a lawsuit, and the derelict legal office has to be reopened to answer it.
+**Decided.** The office opens **after the first crisis**. The first crisis that goes badly for
+someone (The Purist, most likely) ends in a lawsuit, and the derelict legal office has to be
+reopened to answer it.
 
-**Open:**
+### 10.9 Mandatory cases
 
-- When does it open: right after the vertical slice's three departments, or as part of it?
-- Does gating expansion behind permits risk forcing learning (pillar 0)? Cases are short and
-  hard to lose outright, but a fallback (expensive expansion for money alone) may be needed.
-- How many case templates per concept for variety.
+**Decided.** Some cases are **mandatory for progress**, for example the permit every restoration
+needs (§11.1). Mandatory cases must stay **approachable and not overly difficult**, with plenty
+of sugar: a joke, a satisfying stamp, a good reward. The hard walls are the repair jobs (§11.2),
+not cases.
+
+**Open:** how many case templates per concept, for variety.
 
 ---
 
@@ -723,6 +728,79 @@ likely) ends in a lawsuit, and the derelict legal office has to be reopened to a
 
 **Decided.** Unlocking a new department is the meta-progression and **requires resources from all
 departments** unlocked so far.
+
+**Decided.** Unlocking a new department also requires passing an **exam**. Exams are the game's
+**hard walls**: the one place where a difficult problem stands between the player and progress.
+The earlier prototype's exams were easy to ignore because nothing in the story or gameplay
+required them. Here, every exam unlocks a department, and every exam is narratively interesting.
+
+### 11.1 What a restoration takes
+
+**Proposed.** Each restoration has three parts:
+
+1. **Resources** from every unlocked department (Decided).
+2. **A permit** from the Lawyer's office: a mandatory, easy case (§10.9). From the moment the
+   office opens.
+3. **The repair job**: the exam (§11.2).
+
+### 11.2 Repair jobs (exams)
+
+**Proposed.** The exam is presented as **repairing the section** that houses the new department.
+The derelict section is dark and broken. Each solved problem brings one of its systems back
+online, so the exam *is* the restoration, step by step.
+
+**What it tests.** The concepts the player has learned so far, mainly the most recent
+department's chapter, applied in the new section. So each exam is both a check on what came before
+and a first look at the next department.
+
+**Shape.**
+
+- A sequence of **5 to 10 steps**, each one problem, harder than seat problems or crises, and
+  combining concepts (a conversion inside a kinematics problem, say).
+- Each step has a visible payoff: lamps flicker on, a pump starts, an airlock cycles, a door
+  grinds open. The last step is the big moment: lights up, crew walk in, a music sting.
+- Stricter grading than the minigames (the answer has to actually be right), but the problems
+  are fair and drawn from what the player has practiced.
+
+**The sugar.**
+
+- **Progress is kept.** A system brought online stays online. Failing a step never undoes earlier
+  ones.
+- **Fresh numbers on every attempt**, so retrying is practice, not guessing.
+- **After a miss, the worked solution** for that step, then a new version of it.
+- **Practice is close at hand.** If the player misses a step a few times, the job asks for a
+  "spare part" that comes from doing a related seat task, crisis or case. That sends them to
+  practice the concept in a friendlier setting, then back. Not a punishment: the part also
+  makes the next attempt easier (a hint, or a looser tolerance on that step).
+- **A story in every section.** Logs from the section's last occupants, notes taped to
+  consoles, a reason it went dark. Each repair job tells a small story while you fix it.
+- **A grade at the end.** The run gets a Greek-letter grade (α to ω) by accuracy and misses.
+  Cosmetic, a badge on the section, but something to be proud of. The job can be replayed later
+  to improve the grade.
+
+### 11.3 Example repair jobs (vertical slice)
+
+**Restoring the hydroponics bay → Botany (tests Chapter 1).**
+The bay's water reclamation system was installed by three different contractors, each in their own
+units. Fill the nutrient reservoir to an exact volume from tanks labelled in litres, gallons and
+cubic feet; set the nutrient dose by mass using the solution's density; size a replacement pipe
+from a spec in millimetres and inches. Grow lamps come on one tray at a time.
+
+*Note:* in the opening (§14), the hydroponics bay opens after about 5 minutes. This first repair
+job has to be a tutorial-sized one: two or three gentle steps that teach how repair jobs work.
+The walls get serious from the second one.
+
+**Restoring the cargo hold → Cargo (tests Chapter 3, plus Chapter 1).**
+The hold's conveyor and airlocks have been stuck since the station went dark. Time the conveyor
+(crates accelerating from rest to a set speed), cycle the airlock so a crate arriving at a known
+speed clears the doors, and work out where a crate dropped in the hold's spin gravity lands.
+The conveyor rumbles back to life, and the first (definitely stolen) crate slides in.
+
+**After Cargo → the next department (tests Chapters 2 and 4).**
+Realign the station's docking beacon and comms dish with vector problems, then guide a stranded
+shuttle in (2D motion). Depends on which department comes next (§14).
+
+### 11.4 Other restoration rules
 
 **Proposed.**
 
@@ -738,6 +816,17 @@ departments** unlocked so far.
   so a bad allocation slows the player down instead of locking them out.
 
 **Open:** the final scene. One idea: a celebration at the bar where it all started.
+
+### 11.5 The difficulty ladder
+
+**Proposed.** Four levels of challenge, from gentlest to hardest. Only the top one is a wall.
+
+| Level | Where | Difficulty | Mandatory? |
+|---|---|---|---|
+| Practice | Seat tasks and minigames | Gentle, generous tolerances, tips for doing well | To automate a task |
+| Twist | Crises | Same concept, new framing | No (but they block a machine) |
+| Quiz | Lawyer cases | Short, approachable, joke attached | Some (permits) |
+| Wall | Repair jobs | Hard, combined concepts, real answers | Yes, to unlock a department |
 
 ---
 
@@ -863,26 +952,28 @@ Grouped by what they block, most important first.
 1. How many hand-made outputs should a machine cost (N)? How big are tips? Needs playtesting.
 2. Crisis frequency, and how crises behave while the player is away. (§6.3)
 3. The Bar's concept ladder order. (§6.2.1)
-4. The Lawyer's office: when it opens, and whether permits need a fallback. (§10.8)
+4. Repair jobs: how many steps, how strict the grading, how the "spare part" practice detour
+   works in detail. (§11.2)
+5. Lawyer cases: how many templates per concept. (§10.9)
 
 **The three departments**
 
-5. Botany's harvest minigame: is the manual grow sped up, or a separate quick sample? (§8.5)
-6. How Cargo delivers Bar ingredients and snack food: crates or order rewards? (§9.1)
-7. Crate rarity tiers and contents; Cargo's favorite drinks. (§9.1)
-8. Plant tiers: self-cost only, or tier breakpoints that need another department? (§8.2)
+6. Botany's harvest minigame: is the manual grow sped up, or a separate quick sample? (§8.5)
+7. How Cargo delivers Bar ingredients and snack food: crates or order rewards? (§9.1)
+8. Crate rarity tiers and contents; Cargo's favorite drinks. (§9.1)
+9. Plant tiers: self-cost only, or tier breakpoints that need another department? (§8.2)
 
 **Balancing**
 
-9. Total game length, and active vs idle share. (§3.3)
-10. Power budget per department, and favorite boost sizes within it. (§7.4, §12)
-11. Quality benefit curve: logarithmic (each grade adds less) or steeper? (§8.2, §12)
-12. Money track: hard cap or taper? (§7.2)
+10. Total game length, and active vs idle share. (§3.3)
+11. Power budget per department, and favorite boost sizes within it. (§7.4, §12)
+12. Quality benefit curve: logarithmic (each grade adds less) or steeper? (§8.2, §12)
+13. Money track: hard cap or taper? (§7.2)
 
 **Can wait**
 
-13. The station's final scene. (§11)
-14. Which departments come after Cargo, and their order. (§14)
+14. The station's final scene. (§11)
+15. Which departments come after Cargo, and their order. (§14)
 
 ---
 
@@ -926,3 +1017,6 @@ Grouped by what they block, most important first.
 | 2026-12-04 | The snack extruder is one of the Bar's minigames. The Bar gets several minigames for Chapter 1's concepts. |
 | 2026-12-04 | A crisis that stalls progress isn't punishment; only losing things is. |
 | 2026-12-04 | Sig figs, Fermi estimates and dimensional analysis don't get Bar minigames; a catch-all department teaches mini concepts as quizzes (Lawyer's office proposed). |
+| 2026-12-04 | The Lawyer's office opens after the first crisis. |
+| 2026-12-04 | Some Lawyer cases are mandatory for progress, but approachable, with plenty of sugar. |
+| 2026-12-04 | Unlocking a department requires an exam: the game's hard walls, with a narrative reason to do them. |
