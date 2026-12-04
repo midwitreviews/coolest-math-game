@@ -15,7 +15,7 @@ Each entry lists: what's blocked, the task (and its concept), and the reward. Re
 suggestions; see DESIGN.md §6.3 for the reward rules. OpenStax section numbers are University
 Physics Vol. 1.
 
-Status of every entry: **Proposed.**
+Status: **Decided** as a working baseline. Entries can be cut, changed or added during prototyping.
 
 ---
 

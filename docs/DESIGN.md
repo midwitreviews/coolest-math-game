@@ -3,7 +3,9 @@
 A working document. Every rule is tagged:
 
 - **Decided**: the owner agreed to it.
-- **Proposed**: suggested, not agreed. Treat as a draft.
+- **Proposed**: suggested, not agreed. Treat as a draft. (On 2026-12-04 every proposal up to then
+  was accepted as the working baseline. Prototyping can still change anything; record changes in
+  the log.)
 - **Open**: needs a decision. Listed again in [§16 Open questions](#16-open-questions).
 
 Only the owner moves something to Decided. When a decision changes, update the section and add a
@@ -39,12 +41,12 @@ These are the tests every system gets checked against.
    open, crew arrive. *(Decided)*
 4. **Automation replaces actions, not decisions.** Each time something gets automated, the
    player's decisions move up a level. Automation is bought, and never feels like a loss
-   (§6). *(Decided that it's bought; the rest Proposed)*
+   (§6). *(Decided)*
 5. **Absence is never punished.** Punishment means *losing* something for inaction: no decay, no
    expiring rewards, no login streaks. Progress that pauses (a crisis blocking a machine until
    you deal with it) isn't punishment. Coming back is always good, and crises should be exciting
    since they unlock things and give bonuses. *(Decided)*
-6. **The game ends.** The station is fully restored, and there's a final scene. *(Proposed)*
+6. **The game ends.** The station is fully restored, and there's a final scene. *(Decided)*
 
 ---
 
@@ -69,7 +71,7 @@ These are the tests every system gets checked against.
 
 ## 3. Pacing curve
 
-**Proposed.** Balance every department against one shared target curve, not against each other.
+**Decided.** Balance every department against one shared target curve, not against each other.
 Adding a department then means fitting it to the curve, not rebalancing everything before it.
 
 ### 3.1 Balance in log space
@@ -102,7 +104,7 @@ things snowball, then a wall that points at the next restoration.
 
 ## 4. Department template
 
-**Proposed.** Every department follows the same contract. The parameter types are shared, only
+**Decided.** Every department follows the same contract. The parameter types are shared, only
 the values differ. This is what keeps balance extensible.
 
 Each department has:
@@ -141,7 +143,7 @@ its own resource.
 counts. Quality matters when produce is used: it makes drinks more profitable, and it raises the
 rarity of Cargo's crates when produce goes into an order.
 
-**Proposed.** If two resources can be freely converted into each other, they're really one
+**Decided.** If two resources can be freely converted into each other, they're really one
 resource. Avoid conversions that make everything fungible.
 
 ### 5.2 Shops sell by currency
@@ -159,14 +161,14 @@ So each shop answers one question: *what do I do with this resource?*
 **Decided.** Each shop shows only what's relevant right now. New tiers open at station landmarks
 (§11). That keeps the number of choices small even with many shops.
 
-**Proposed.** Show the next locked tier as silhouettes ("??? requires Engine Room restored"), so
+**Decided.** Show the next locked tier as silhouettes ("??? requires Engine Room restored"), so
 players have something to aim for.
 
 **Decided.** No universal upgrade shop. Restoration (§11) is the station-wide layer.
 
 ### 5.4 Money as a hub
 
-**Proposed.** Money is useful everywhere, which risks turning every decision into ratio math. Give
+**Decided.** Money is useful everywhere, which risks turning every decision into ratio math. Give
 money specific jobs (equipment, space, staff). The interesting upgrades should cost *goods* from
 other departments.
 
@@ -193,13 +195,13 @@ Prototype this loop first, before anything else, and tune it by playing.
 
 ### 6.1 The task lifecycle
 
-**Proposed.** Every repeatable task (a recipe, a plant, a cargo order type) goes through the same
+**Decided.** Every repeatable task (a recipe, a plant, a cargo order type) goes through the same
 four stages:
 
 | Stage | What happens | Player feeling |
 |---|---|---|
 | **1. New** | Just unlocked. Only doable by hand. | "Ooh, what's this one?" |
-| **2. By hand** | Each run pays its value plus a small tip for accuracy and speed. The money mostly goes toward the machine for this task. | "Getting good at this." |
+| **2. By hand** | Each run pays its value plus a small tip for accuracy and speed, and counts toward calibrating the machine for this task (§6.2). | "Getting good at this." |
 | **3. Automated** | The machine is bought. The task runs idle: drinks on the menu, plants on auto-harvest, launches on autopilot. | "Never doing that again, nice." |
 | **4. Callbacks** | Occasionally comes back as a **crisis** that blocks its machine (§6.3). | "Oh no, the kudzu's back." |
 
@@ -209,12 +211,15 @@ player keeps doing the minigame, but never the same version for long.
 
 ### 6.2 What makes the player stop on their own
 
-**Proposed.** The player should stop doing a task by hand at the moment it stops being *new*, and
+**Decided.** The player should stop doing a task by hand at the moment it stops being *new*, and
 it should also stop being *worth it* at about the same time. Three rules line those up:
 
-1. **The machine costs the task's own hand-made output.** *(Decided)* For example, the margarita
-   machine needs N hand-poured margaritas (to calibrate it). You can't automate a task without
-   doing it, and playing the minigame pays for its own retirement. N needs tuning, maybe 5 to 15.
+1. **The machine is bought, then calibrated by hand.** *(Decided)* You buy the machine, but it
+   only starts running once it has been **calibrated**: the recipe has to have been made by hand
+   N times. You're teaching the machine by doing. Those hand-made drinks are still sold
+   normally (pay plus tip). Hand-made runs from **before** the purchase count too, so if you've
+   already made it N times, the machine runs straight away. You can't automate a task without
+   doing it. N needs tuning, maybe 5 to 15.
 2. **By hand pays a bit more per drink, automation pays far more per hour.** A hand-made drink
    is worth the automated value plus a small tip. But a machine runs nonstop, and several machines
    run at once, so idle income soon dwarfs hand income. Nobody feels they're losing out by
@@ -224,13 +229,16 @@ it should also stop being *worth it* at about the same time. Three rules line th
 
 **Decided: newer hand work improves older machines.** Early machines can be upgraded with the
 output of *later, different* manual tasks, never the same concept again. For example, once the
-player has moved past unit-conversion pours to dimensional analysis or Fermi estimates, the
-products of those newer tasks are what upgrade the early drink machines. Hand work always points
+player has moved past metric pours to density pours or the snack extruder, the products of those
+newer tasks are what upgrade the early drink machines. Hand work always points
 at the newest concept, and the old machines keep improving because of it.
+
+This works **across departments**: newer hand work anywhere (a Cargo launch, a Lawyer case) can
+upgrade older machines in any department. So the Bar keeps improving after its own ladder ends.
 
 ### 6.2.1 The concept ladder
 
-**Proposed.** Within a department, concepts unlock in a sequence (the department's "ladder"). The
+**Decided.** Within a department, concepts unlock in a sequence (the department's "ladder"). The
 newest unautomated rung is where all hand work happens. For the Bar (Chapter 1):
 
 | Rung | Concept (OpenStax 1.x) | Minigame |
@@ -259,7 +267,7 @@ the player resolves it by hand. Resolving it gives a **bonus**.
 
 **Full catalogue: [CRISES.md](CRISES.md).**
 
-**Proposed rules:**
+**Decided rules:**
 
 - **One concept, a new twist.** A crisis uses a concept the player has already done, but frames it
   differently (a sphere of floating liquid, an accelerating vine, a fleeing ship). It can also
@@ -274,7 +282,7 @@ the player resolves it by hand. Resolving it gives a **bonus**.
 
 ### 6.4 The return session
 
-**Proposed.** Design what the player does when they come back, explicitly. There should always be
+**Decided.** Design what the player does when they come back, explicitly. There should always be
 a handful of short, meaningful things waiting, each taking a minute or two:
 
 1. See what the station earned while away.
@@ -288,7 +296,7 @@ a handful of short, meaningful things waiting, each taking a minute or two:
 
 ### 6.5 Automation stages beyond single tasks
 
-**Proposed.** Once single tasks are automated, decisions move up a level:
+**Decided.** Once single tasks are automated, decisions move up a level:
 
 | Level | The player… | Example |
 |---|---|---|
@@ -298,10 +306,10 @@ a handful of short, meaningful things waiting, each taking a minute or two:
 
 Rules that still apply:
 
-- **Automation is on or off per task, never a percentage.** *(Proposed)*
-- **Automation runs fully offline.** *(Proposed)*
+- **Automation is on or off per task, never a percentage.** *(Decided)*
+- **Automation runs fully offline.** *(Decided)*
 - **Policies must be readable.** When income drops, the player can see why ("the Bar ran out
-  of lime"). *(Proposed)*
+  of lime"). *(Decided)*
 
 ---
 
@@ -314,19 +322,20 @@ dashes, parts…), and adding the right amount of each ingredient means converti
 
 **Decided.** The Bar is the first department and the station's main source of money.
 
-**Proposed.** The Bar is a **converter**, not a generator: ingredients in, money and department
+**Decided.** The Bar is a **converter**, not a generator: ingredients in, money and department
 boosts out. Its income then depends on the rest of the station.
 
 ### 7.2 Income model
 
-**Proposed.**
+**Decided.**
 
 ```
 income = throughput × value per drink
 ```
 
-- **Throughput** (how many drinks per second): seats, staff, equipment, speed. Bought with money.
-  Naturally capped: a bar has only so much room. Mostly bought out during the early game.
+- **Throughput** (how many drinks per second): menu slots and how fast each machine works.
+  Naturally capped: a bar has only so much room. Mostly built out during the early game. (Seats
+  are for hand-made drinks and don't count here.)
 - **Value per drink**: set by the recipe and its ingredients. Grows with better plant strains and
   with goods from later departments. This is the Bar's long-term growth, and it only grows when
   other departments grow.
@@ -374,7 +383,7 @@ and ingredient cost.
 out of the department's power budget (§12) and be weighed against its own upgrades, so the
 menu matters without dwarfing everything else. Numbers to be set during balancing (§15).
 
-**Proposed.** Stacking rule: boosts **add within a department** (two +10% favorites give +20%)
+**Decided.** Stacking rule: boosts **add within a department** (two +10% favorites give +20%)
 and **multiply across departments**. Each extra drink for one department adds a smaller share of
 the total. That makes spreading boosts the default and stacking the right call when one
 department is the bottleneck, without anything like fatigue.
@@ -402,7 +411,8 @@ How a pour works:
   **pour** (fast) and **trickle** (slow, for fine control). Pouring stops at the brim.
 - When the player moves to the next line, the poured amount is graded against the converted
   target. Accuracy runs from 1 (perfect) to 0 (outside tolerance).
-- The drink's quality is the average accuracy of its lines.
+- The pour's **accuracy** is the average over its lines. (Not to be confused with ingredient
+  *quality*, the Greek-letter grade, which sets the drink's value.)
 - Variants from the old version that can come back as recipes unlock: rounds (a pitcher read in
   L), shaken drinks (meltwater adds volume), layered shots (pour densest first), and recipes in
   US kitchen units.
@@ -410,10 +420,10 @@ How a pour works:
 The calculator stays available beside the pour.
 
 **Cadence: see §6.** Each new recipe is poured by hand at first, pays a small tip for accuracy
-and speed, and earns the money for its own machine. Once the machine is bought, the recipe can go
+and speed, and counts toward calibrating its own machine (§6.2). Once the machine is bought, the recipe can go
 on the menu and the player stops pouring it, apart from occasional crises.
 
-**Proposed: ingredient quality and pour accuracy.** Ingredient quality sets the drink's value
+**Decided: ingredient quality and pour accuracy.** Ingredient quality sets the drink's value
 (§7.2). Pour accuracy only affects the tip. That keeps the tip as the whole reward for good
 pouring, and means automation never makes worse drinks.
 
@@ -427,7 +437,7 @@ The **snack extruder** is one of them (it's funny): hold to extrude a snack to a
 for lengths, metric prefixes and scientific notation. Cargo supplies the snack food (dough,
 synthmeat, buns).
 
-**Proposed.** One minigame per rung or two of the ladder (§6.2.1):
+**Decided.** One minigame per rung or two of the ladder (§6.2.1):
 
 | Minigame | Concepts | Status |
 |---|---|---|
@@ -444,7 +454,7 @@ dimensional analysis and Fermi estimates.
 
 ## 8. Botany
 
-**Proposed:** physics chapter 3, Motion Along a Straight Line. Growth as kinematics: a plant's
+**Decided:** physics chapter 3, Motion Along a Straight Line. Growth as kinematics: a plant's
 height is position, growth rate is velocity, fertilizer is acceleration. Idle games already run
 on resource, rate and rate-of-rate, so Botany teaches the genre's own math.
 
@@ -471,11 +481,11 @@ about which departments you want to feed, since different departments need diffe
 (24 grades). Badges are coloured along the spectrum, red at α to violet at ψ, and ω is gold with
 a glow. A plant's name is shown in its grade's colour and glows more as the grade climbs.
 
-**Proposed: quality belongs to the plant, not to each harvested item.** Stock is just a count per
+**Decided: quality belongs to the plant, not to each harvested item.** Stock is just a count per
 plant. Drinks use the plant's current grade. That avoids an inventory split by grade, and
 upgrading a plant instantly improves every drink that uses it.
 
-**Proposed: cost and benefit curves** (the earlier prototype's curve, to be checked in balancing):
+**Decided: cost and benefit curves** (the earlier prototype's curve, to be checked in balancing):
 
 ```
 cost of grade n    = base × growth^n                 (growth ≈ 1.3)
@@ -489,17 +499,17 @@ Costs grow exponentially while benefits grow logarithmically, so each grade cost
 less. Whether that's the right shape depends on how quality feeds drink value (§7.2): if drink
 value has to keep up with later costs (§12 rule 2), the benefit side may need to grow faster.
 
-**Proposed: tier breakpoints.** Plain self-cost upgrades never involve another department. One
+**Decided: tier breakpoints.** Plain self-cost upgrades never involve another department. One
 fix: grades come in tiers (e.g. α–ζ, η–μ, ν–σ, τ–ω), and crossing into a new tier also costs
 something from another department (a better lamp from the Bar's shop, a nutrient Cargo
 requisitions). Tier caps could also be tied to station landmarks (§11), like other shop tiers.
 
 ### 8.3 The garden as the idle half
 
-**Proposed.** The Bar is the more active department, Botany the more idle one: plant before you
+**Decided.** The Bar is the more active department, Botany the more idle one: plant before you
 leave, harvest when you're back. "What will I serve tomorrow?" becomes "what do I plant tonight?"
 
-### 8.4 Ideas still loose
+### 8.4 Trays and plant unlocks
 
 **Decided.** Botany starts with **one tray**. More trays are an upgrade.
 
@@ -514,7 +524,7 @@ leave, harvest when you're back. "What will I serve tomorrow?" becomes "what do 
 decent idea in the earlier prototype. It needs simplifying and more "sauce" to become a minigame
 loop like the Bar's pours.
 
-**Proposed sketch:**
+**Decided sketch:**
 
 - A tray shows the plant growing beside a ruler. The plant's tag gives its growth rate (e.g.
   "4 cm/min", later "0.5 in/s" or "2 m/day") and its harvest height.
@@ -573,7 +583,7 @@ extruder's food (dough, synthmeat, buns). It also supplies new plants.
 - **Chapter 4 (motion in 2D/3D), later:** the player works out the **kinematics**, not just the
   angle (launch speed, flight time, leading a moving target).
 
-### 9.1 Proposed details
+### 9.1 Details
 
 **Orders**
 
@@ -597,12 +607,12 @@ Visuals: the package arcing (or flying straight) through space toward the ship, 
 catch on a hit, the crate tumbling into the hold. A near miss still delivers (the ship moves to
 catch it), just with no tip. The tip here is a better crate.
 
-**Automation.** An autopilot launcher is Cargo's machine for each order type, like the Bar's
-drink machines (§6).
+**Automation.** An autopilot launcher is Cargo's machine for each launch twist (fixed target,
+relay, drift…), like the Bar's drink machines (§6).
 
-**Cargo's shop.** Priced in crate materials. Sells mechanical upgrades for the Bar (a faster
-dispenser, more menu slots?) and Botany (more trays, better lamps?), and later for other
-departments.
+**Cargo's shop.** Priced in crate materials. Sells mechanical upgrades that make things
+**better**: faster drink machines, bigger yields, better lamps, more capacity. *(Decided)* It
+doesn't sell *more* of anything (seats, slots, trays, bays): those are permits (§10.5).
 
 **Open:**
 
@@ -613,14 +623,14 @@ departments.
 
 ---
 
-## 10. The Lawyer's office (proposal)
+## 10. The Lawyer's office
 
 **Decided.** Significant figures, Fermi estimates and dimensional analysis are specific ideas that
 don't need the rote practice that unit conversion, vectors and kinematics do. They don't get a
 department's worth of minigames. Instead, a catch-all department presents these **mini concepts
 as little quizzes**: the **Lawyer's office**.
 
-Everything below is **Proposed.**
+Everything below is **Decided** (accepted as the working baseline).
 
 ### 10.1 The idea
 
@@ -678,7 +688,7 @@ Mini concepts from every chapter, not just Chapter 1, so the office stays releva
 
 | Reward | What it is |
 |---|---|
-| **Permits** (main resource) | Bureaucracy is how the station expands, so permits buy **expansion** upgrades in every department: a second bar seat, an extra menu slot, a hydroponics tray, a second launch bay. The Lawyer's shop sells these. |
+| **Permits** (main resource) | Bureaucracy is how the station expands, so permits buy **more** of things in every department: a second bar seat, an extra menu slot, a hydroponics tray, a second launch bay. The Lawyer's shop sells these. *(Decided: permits = more, Cargo materials = better.)* |
 | **Settlements** | One-off payouts in money or produce. |
 | **Seized goods** | Evidence that "goes missing" from the evidence locker: crates, like Cargo's. |
 | **Unlocks** | The recipe at the center of a dispute ends up yours; you win custody of the kudzu. |
@@ -736,7 +746,7 @@ required them. Here, every exam unlocks a department, and every exam is narrativ
 
 ### 11.1 What a restoration takes
 
-**Proposed.** Each restoration has three parts:
+**Decided.** Each restoration has three parts:
 
 1. **Resources** from every unlocked department (Decided).
 2. **A permit** from the Lawyer's office: a mandatory, easy case (§10.9). From the moment the
@@ -745,7 +755,7 @@ required them. Here, every exam unlocks a department, and every exam is narrativ
 
 ### 11.2 Repair jobs (exams)
 
-**Proposed.** The exam is presented as **repairing the section** that houses the new department.
+**Decided** (accepted as proposed). The exam is presented as **repairing the section** that houses the new department.
 The derelict section is dark and broken. Each solved problem brings one of its systems back
 online, so the exam *is* the restoration, step by step.
 
@@ -769,14 +779,15 @@ and a first look at the next department.
 - **Fresh numbers on every attempt**, so retrying is practice, not guessing.
 - **After a miss, the worked solution** for that step, then a new version of it.
 - **Practice is close at hand.** If the player misses a step a few times, the job asks for a
-  "spare part" that comes from doing a related seat task, crisis or case. That sends them to
-  practice the concept in a friendlier setting, then back. Not a punishment: the part also
-  makes the next attempt easier (a hint, or a looser tolerance on that step).
+  "spare part". Getting it means a friendlier practice task on the same concept: the repair
+  **sets off a related crisis on purpose** ("the pump you just fixed shorted the bar tap") or
+  files a related Lawyer case. The player practices there, then comes back. Not a punishment: the
+  part also makes the next attempt easier (a hint, or a looser tolerance on that step).
 - **A story in every section.** Logs from the section's last occupants, notes taped to
   consoles, a reason it went dark. Each repair job tells a small story while you fix it.
 - **A grade at the end.** The run gets a Greek-letter grade (α to ω) by accuracy and misses.
   Cosmetic, a badge on the section, but something to be proud of. The job can be replayed later
-  to improve the grade.
+  to improve the grade. Replays are **entirely optional**, for the badge only. *(Decided)*
 
 ### 11.3 Example repair jobs (vertical slice)
 
@@ -802,7 +813,7 @@ shuttle in (2D motion). Depends on which department comes next (§14).
 
 ### 11.4 Other restoration rules
 
-**Proposed.**
+**Decided.**
 
 - Each restoration repairs a station section (hydroponics bay, cargo hold, engine room…) and
   unlocks the department that lives there.
@@ -819,7 +830,7 @@ shuttle in (2D motion). Depends on which department comes next (§14).
 
 ### 11.5 The difficulty ladder
 
-**Proposed.** Four levels of challenge, from gentlest to hardest. Only the top one is a wall.
+**Decided.** Four levels of challenge, from gentlest to hardest. Only the top one is a wall.
 
 | Level | Where | Difficulty | Mandatory? |
 |---|---|---|---|
@@ -832,7 +843,7 @@ shuttle in (2D motion). Depends on which department comes next (§14).
 
 ## 12. Power budget and scaling rules
 
-**Proposed.** The main risk to extensible balance is departments boosting each other
+**Decided.** The main risk to extensible balance is departments boosting each other
 multiplicatively: every new department multiplies everything else, and power spirals.
 
 Rules:
@@ -859,7 +870,7 @@ Botany.
 
 **Decided.** One bar seat and, once Botany opens, one tray.
 
-**Proposed** minute-by-minute (numbers are placeholders). The opening also teaches the core loop
+**Decided** minute-by-minute (numbers are placeholders). The opening also teaches the core loop
 (§6) in miniature: do it by hand, buy the machine, watch it run.
 
 | Time | What happens |
@@ -877,7 +888,7 @@ That "I want something I can't get" beat is the template for every later unlock.
 
 ## 14. Department roadmap
 
-**Proposed.** The textbook's order already reads like a restoration arc: units and mechanics
+**Decided.** The textbook's order already reads like a restoration arc: units and mechanics
 (Vol. 1), then heat and electricity (Vol. 2), then optics and modern physics (Vol. 3). The chapter
 order roughly sets the unlock order. Department names are generic station roles.
 
@@ -921,7 +932,7 @@ Notes:
 never made to force learning (pillar 0). For example: progress never requires a perfect answer,
 since automation is bought with money and a rough answer still delivers.
 
-**Proposed.**
+**Decided.**
 
 1. Fix the pacing curve (§3) and power budgets (§12) before writing content numbers.
 2. Write each department's numbers as time costs and orders of magnitude, then derive raw values.
@@ -950,10 +961,9 @@ Grouped by what they block, most important first.
 **The core loop (§6): settle by prototyping**
 
 1. How many hand-made outputs should a machine cost (N)? How big are tips? Needs playtesting.
-2. Crisis frequency, and how crises behave while the player is away. (§6.3)
+2. Crisis frequency. (§6.3)
 3. The Bar's concept ladder order. (§6.2.1)
-4. Repair jobs: how many steps, how strict the grading, how the "spare part" practice detour
-   works in detail. (§11.2)
+4. Repair jobs: exact step counts and grading tolerance, tuned by playing. (§11.2)
 5. Lawyer cases: how many templates per concept. (§10.9)
 
 **The three departments**
@@ -1020,3 +1030,8 @@ Grouped by what they block, most important first.
 | 2026-12-04 | The Lawyer's office opens after the first crisis. |
 | 2026-12-04 | Some Lawyer cases are mandatory for progress, but approachable, with plenty of sugar. |
 | 2026-12-04 | Unlocking a department requires an exam: the game's hard walls, with a narrative reason to do them. |
+| 2026-12-04 | Repair jobs accepted as proposed. Replaying one for a better grade is optional and cosmetic. |
+| 2026-12-04 | Machines are bought, then calibrated: the recipe must be made by hand N times (sold as normal). Hand-made runs from before the purchase count. |
+| 2026-12-04 | Newer hand work can upgrade older machines across departments. |
+| 2026-12-04 | Lawyer permits buy more of things (seats, slots, trays, bays); Cargo materials buy better things. |
+| 2026-12-04 | Every proposal so far accepted as the working baseline. |
