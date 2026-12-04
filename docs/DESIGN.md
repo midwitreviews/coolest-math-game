@@ -56,7 +56,7 @@ These are the tests every system gets checked against.
 | **Menu** | The Bar's list of drinks on offer. Decides which ingredients get drained and which departments get boosted. |
 | **Favorite** | A drink a department's crew likes. Serving it boosts that department. |
 | **Machine** | An upgrade that automates one task (a recipe, a plant's harvest, a launch). |
-| **Special** | An optional one-off request to do an automated task by hand again (§6.3). |
+| **Crisis** | Something goes wrong with an automated machine; the player fixes it by hand for a bonus (§6.3, [CRISES.md](CRISES.md)). |
 | **Crate** | Cargo's reward for filling an order: random materials and other loot (§9). |
 | **Restoration** | Repairing a station section. Costs resources from every department and unlocks the next department. The meta-progression. |
 | **Landmark** | A restoration milestone. Opens new upgrade tiers across all shops. |
@@ -197,7 +197,7 @@ four stages:
 | **1. New** | Just unlocked. Only doable by hand. | "Ooh, what's this one?" |
 | **2. By hand** | Each run pays its value plus a small tip for accuracy and speed. The money mostly goes toward the machine for this task. | "Getting good at this." |
 | **3. Automated** | The machine is bought. The task runs idle: drinks on the menu, plants on auto-harvest, launches on autopilot. | "Never doing that again, nice." |
-| **4. Callbacks** | Occasionally comes back as an optional **special** (§6.3). | "Oh, this one again. Quick, easy reward." |
+| **4. Callbacks** | Occasionally comes back as a **crisis** that blocks its machine (§6.3). | "Oh no, the kudzu's back." |
 
 A department's minigame doesn't retire as a whole. **Each task retires**, and the next unlock
 brings the minigame back with a new twist (a new unit, density, rounds, a moving target…). The
@@ -208,8 +208,9 @@ player keeps doing the minigame, but never the same version for long.
 **Proposed.** The player should stop doing a task by hand at the moment it stops being *new*, and
 it should also stop being *worth it* at about the same time. Three rules line those up:
 
-1. **The machine costs about N manual runs' worth of that task's income** (N to be tuned,
-   maybe 5 to 15). Playing the minigame pays for its own retirement.
+1. **The machine costs the task's own hand-made output.** *(Decided)* For example, the margarita
+   machine needs N hand-poured margaritas (to calibrate it). You can't automate a task without
+   doing it, and playing the minigame pays for its own retirement. N needs tuning, maybe 5 to 15.
 2. **By hand pays a bit more per drink, automation pays far more per hour.** A hand-made drink
    is worth the automated value plus a small tip. But a machine runs nonstop, and several machines
    run at once, so idle income soon dwarfs hand income. Nobody feels they're losing out by
@@ -217,26 +218,56 @@ it should also stop being *worth it* at about the same time. Three rules line th
 3. **Automated output is full value.** The machine doesn't make worse drinks than the player, so
    there's never a reason to keep a task manual "for quality".
 
-**Open: can a task be automated without ever doing it by hand?** Late in the game, idle income
-may make a new recipe's machine instantly affordable, skipping the minigame. Options:
-(a) allow it, it's the player's choice; (b) the machine needs the task done by hand once ("you
-have to write the recipe card first"); (c) machine prices scale with the stage so they always
-take a little while. Recommendation: (b), possibly with (c).
+**Decided: newer hand work improves older machines.** Early machines can be upgraded with the
+output of *later, different* manual tasks, never the same concept again. For example, once the
+player has moved past unit-conversion pours to dimensional analysis or Fermi estimates, the
+products of those newer tasks are what upgrade the early drink machines. Hand work always points
+at the newest concept, and the old machines keep improving because of it.
 
-### 6.3 Specials: callbacks without obligation
+### 6.2.1 The concept ladder
 
-**Proposed.** After a task is automated, it occasionally comes back as a **special**: a short,
-optional, one-off request to do it by hand. For example, a department head wants a hand-made
-favorite, or Cargo has a tricky one-off launch.
+**Proposed.** Within a department, concepts unlock in a sequence (the department's "ladder"). The
+newest unautomated rung is where all hand work happens. For the Bar (Chapter 1):
 
-- **Spaced out.** Each task's specials come back at growing intervals, like spaced repetition: a
-  task you automated recently comes up sooner than one you automated long ago.
-- **Never expire.** A special waits on the board until the player takes it (pillar 5). Only a
-  few can be waiting at once, so they don't pile up.
-- **Reward with things, not income**: a crate (§9), a rare ingredient, a plant unlock, a cosmetic,
-  a bit of station story. Skipping one never slows the station down. Taking one is a nice bonus.
-- **Can combine concepts.** A special can mix an old twist with a newer one, which keeps it from
-  being a plain repeat.
+| Rung | Concept (OpenStax 1.x) | Minigame |
+|---|---|---|
+| 1 | Unit conversion, metric volumes (1.2–1.3) | Pour |
+| 2 | Imperial / kitchen units (1.3) | Pour |
+| 3 | Density: pour by mass (1.3) | Pour |
+| 4 | Length, metric prefixes, scientific notation (1.2) | Snack extruder |
+| 5 | Dimensional analysis (1.4) | To design |
+| 6 | Estimates and Fermi problems (1.5) | To design |
+| 7 | Significant figures, uncertainty (1.6) | To design (tabs, a precision scale) |
+| 8 | Orders of magnitude (1.1) | To design |
+
+Each rung brings recipes (or snacks) that are made by hand at the seat, then automated. Their
+hand-made output also upgrades the machines from earlier rungs. The order is a draft.
+
+### 6.3 Crises
+
+**Decided.** The callbacks are **crises**, with a story reason, never just "it's been a while, do
+this by hand". A customer gets irate at the robot and demands a hand-poured drink; space kudzu
+takes over a hydroponics tray; the snack extruder's stop button breaks and you have to Fermi
+estimate the length of a hotdog wrapped around the whole station.
+
+**Decided.** A crisis **takes one machine out of action** (a Bar tap, a tray, a launcher) until
+the player resolves it by hand. Resolving it gives a **bonus**.
+
+**Full catalogue: [CRISES.md](CRISES.md).**
+
+**Proposed rules:**
+
+- **One concept, a new twist.** A crisis uses a concept the player has already done, but frames it
+  differently (a sphere of floating liquid, an accelerating vine, a fleeing ship). It can also
+  combine an old concept with a newer one.
+- **Spaced out.** The crises for a concept come back at growing intervals, like spaced repetition.
+- **Rewards are things**: a crate, a recipe or plant unlock, a machine upgrade, a cosmetic, a
+  temporary boost, a story beat. Some crises are the way certain plants and recipes unlock.
+- **At most one crisis per department at a time.** One blocked machine is a nudge; several would
+  be a chore.
+- **Absence (pillar 5).** A blocked machine is a small cost, so crises shouldn't stack up while
+  the player is away. Proposed: crises only start while the player is playing, or at most one per
+  department can be waiting on return.
 
 ### 6.4 The return session
 
@@ -249,7 +280,7 @@ a handful of short, meaningful things waiting, each taking a minute or two:
 4. Fix the menu: stock has changed, some drinks may have run dry.
 5. Set the trays.
 6. Launch a Cargo order if one is saved up.
-7. Take a waiting special.
+7. Resolve a crisis, if one is waiting.
 8. Play the newest manual task.
 
 ### 6.5 Automation stages beyond single tasks
@@ -319,9 +350,11 @@ department boosts is made through which drinks get the slots. More slots are a n
 
 **Decided.** The Bar starts with **one seat**.
 
-**Open:** how seats and menu slots relate. One reading: seats are where hand-made drinks are
-served (customers order your newest, not-yet-automated recipes), and menu slots are the
-automated side. Then the seat is where the frontier is, and the menu is where income comes from.
+**Decided: seats are for hand-made drinks, the menu is the automated side.** Customers at the seat
+order your newest, not-yet-automated recipes. The seat must always teach a new concept from the
+chapter, or be novel some other way: there's no reason to make something by hand that the menu
+is already making. When everything unlocked is automated, the seat is empty until the next
+unlock (or a crisis).
 
 ### 7.4 Department favorites
 
@@ -375,7 +408,7 @@ The calculator stays available beside the pour.
 
 **Cadence: see §6.** Each new recipe is poured by hand at first, pays a small tip for accuracy
 and speed, and earns the money for its own machine. Once the machine is bought, the recipe can go
-on the menu and the player stops pouring it, apart from occasional specials.
+on the menu and the player stops pouring it, apart from occasional crises.
 
 **Proposed: ingredient quality and pour accuracy.** Ingredient quality sets the drink's value
 (§7.2). Pour accuracy only affects the tip. That keeps the tip as the whole reward for good
@@ -383,6 +416,23 @@ pouring, and means automation never makes worse drinks.
 
 **Open:** seat triage (choosing who to serve first) only makes sense with several seats and
 several hand-made recipes at once. Probably out for now.
+
+### 7.7 Bar minigames
+
+**Decided.** Chapter 1 has several concepts, so the Bar needs a few different visual minigames.
+The **snack extruder** is one of them (it's funny): hold to extrude a snack to an ordered length,
+for lengths, metric prefixes and scientific notation. Cargo supplies the snack food (dough,
+synthmeat, buns).
+
+**Proposed.** One minigame per rung or two of the ladder (§6.2.1):
+
+| Minigame | Concepts | Status |
+|---|---|---|
+| **Pour** | Volume conversion, imperial units, density | Decided (carried over) |
+| **Snack extruder** | Length, prefixes, scientific notation | Decided |
+| ? | Dimensional analysis | Open: e.g. a mixing machine whose formula needs the right units |
+| ? | Fermi estimates | Open: e.g. stock orders for events |
+| ? | Sig figs and uncertainty | Open: e.g. settling tabs, a precision scale |
 
 The existing Chapter 1 generators (`src/problems/`) already produce the pour lines and the extra
 Chapter 1 problems: volume conversions, density, significant figures, percent uncertainty,
@@ -451,9 +501,8 @@ leave, harvest when you're back. "What will I serve tomorrow?" becomes "what do 
 
 **Decided.** Botany starts with **one tray**. More trays are an upgrade.
 
-**Open:** how new plants are unlocked. Candidates: bought through the Bar's shop (money), or
-requisitioned through Cargo (an order reward, or a crate drop). Cargo fits the "requisition"
-idea and gives crates something exciting to contain.
+**Decided.** New plants are unlocked through **Cargo** (orders and crates), and some through
+**crises** (space kudzu, a mystery seedling; see [CRISES.md](CRISES.md)).
 
 **Open:** compost from the Bar feeding Botany back.
 
@@ -511,6 +560,9 @@ are implied to be stolen, since Cargo has a reputation for revolutionary, anarch
 departments**, sold in Cargo's shop. Later they may also contain ingredients for future
 departments.
 
+**Decided.** Cargo supplies Bar ingredients Botany can't grow (spirits, syrups, ice) and the snack
+extruder's food (dough, synthmeat, buns). It also supplies new plants.
+
 **Decided.** Ingredient quality raises crate **rarity**: better produce in an order, better odds.
 
 **Decided: the manual act is launching packages into space.**
@@ -552,9 +604,8 @@ departments.
 
 **Open:**
 
-- Does Cargo also requisition Bar ingredients Botany can't grow (spirits, syrups, ice)? That was
-  the earlier idea. Crates could contain them, or orders could offer them as an alternative
-  reward.
+- How Cargo supplies Bar ingredients (decided that it does, see above): crate contents, or an
+  order reward?
 - Cargo's favorite drinks at the Bar, and what their boost does (bigger crates? more orders?).
 - Rarity tiers and what each contains.
 
@@ -700,32 +751,28 @@ Grouped by what they block, most important first.
 
 **The core loop (§6): settle by prototyping**
 
-1. How many manual runs should a task's machine cost (N)? How big are tips? Needs playtesting.
-2. Can a task be automated without ever doing it by hand? (§6.2) Recommendation: it must be done
-   by hand once.
-3. Specials: how often, how many can wait at once, and what they reward. (§6.3)
-4. Seats vs menu slots: are seats where hand-made drinks are served, and the menu the automated
-   side? (§7.3)
+1. How many hand-made outputs should a machine cost (N)? How big are tips? Needs playtesting.
+2. Crisis frequency, and how crises behave while the player is away. (§6.3)
+3. The Bar's concept ladder order, and the minigames for rungs 5 to 8. (§6.2.1, §7.7)
 
 **The three departments**
 
-5. Botany's harvest minigame: is the manual grow sped up, or a separate quick sample? (§8.5)
-6. How new plants are unlocked: Bar shop, or Cargo? (§8.4)
-7. Does Cargo also supply Bar ingredients Botany can't grow? (§9.1)
-8. Crate rarity tiers and contents; Cargo's favorite drinks. (§9.1)
-9. Plant tiers: self-cost only, or tier breakpoints that need another department? (§8.2)
+4. Botany's harvest minigame: is the manual grow sped up, or a separate quick sample? (§8.5)
+5. How Cargo delivers Bar ingredients and snack food: crates or order rewards? (§9.1)
+6. Crate rarity tiers and contents; Cargo's favorite drinks. (§9.1)
+7. Plant tiers: self-cost only, or tier breakpoints that need another department? (§8.2)
 
 **Balancing**
 
-10. Total game length, and active vs idle share. (§3.3)
-11. Power budget per department, and favorite boost sizes within it. (§7.4, §11)
-12. Quality benefit curve: logarithmic (each grade adds less) or steeper? (§8.2, §11)
-13. Money track: hard cap or taper? (§7.2)
+8. Total game length, and active vs idle share. (§3.3)
+9. Power budget per department, and favorite boost sizes within it. (§7.4, §11)
+10. Quality benefit curve: logarithmic (each grade adds less) or steeper? (§8.2, §11)
+11. Money track: hard cap or taper? (§7.2)
 
 **Can wait**
 
-14. The station's final scene. (§10)
-15. Which departments come after Cargo, and their order. (§13)
+12. The station's final scene. (§10)
+13. Which departments come after Cargo, and their order. (§13)
 
 ---
 
@@ -762,3 +809,8 @@ Grouped by what they block, most important first.
 | 2026-12-04 | Botany's manual act: working out growth time from rates in various units, simplified. |
 | 2026-12-04 | Cargo: a bulk sink for produce and money; filling orders earns (stolen) crates with materials for mechanical upgrades. Launch minigame: angle (Ch 2), then kinematics (Ch 4). |
 | 2026-12-04 | Ingredient quality makes drinks more profitable and raises crate rarity. |
+| 2026-12-04 | Callbacks are crises with a story reason. A crisis blocks one machine until resolved by hand; resolving it gives a bonus. Catalogue in CRISES.md. |
+| 2026-12-04 | A machine costs that task's own hand-made output (N of them). Older machines are upgraded by the output of newer, different manual tasks. |
+| 2026-12-04 | Seats serve hand-made drinks and must always be new or novel; the menu is the automated side. |
+| 2026-12-04 | Cargo supplies Bar ingredients, snack-extruder food and new plants. Some plants unlock through crises. |
+| 2026-12-04 | The snack extruder is one of the Bar's minigames. The Bar gets several minigames for Chapter 1's concepts. |
