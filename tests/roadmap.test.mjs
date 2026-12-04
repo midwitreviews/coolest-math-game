@@ -42,12 +42,13 @@ test('every node references existing content, and the content tables agree with 
   for (const [id, d] of Object.entries(B.snacks)) if (!d.rare) assert.ok(nodes('snack').some(n => n.id === id), id);
   for (const [id, c] of Object.entries(B.crops)) if (!c.advanced && id !== 'mutant_starfruit') assert.ok(nodes('crop').some(n => n.id === id), id);
   // the rule tables match their nodes
-  for (const [L, n] of Object.entries(B.bar.seatsAtLevel)) assert.ok(nodes('seat').some(x => x.level === +L && x.n === n), `seat ${L}`);
+  for (const n of nodes('twist')) assert.equal(n.id === 'shaken' ? B.bar.shakenLevel : B.bar.types[n.id].level, n.level, n.id);
+  for (const [t, d] of Object.entries(B.bar.types)) if (d.level) assert.ok(nodes('twist').some(n => n.id === t), t);
   let trays = B.hydro.trays;
   for (const [L, n] of Object.entries(B.hydro.traysAtLevel)) { trays += n; assert.ok(nodes('tray').some(x => x.level === +L && x.n === trays), `tray ${L}`); }
 });
 test('ingredients are obtainable by the time a recipe or snack unlocks; imports only once the Shipping Desk can exist', () => {
-  const supplyOK = id => B.shop.tier1.includes(id) || B.shop.snackSupplies.includes(id);
+  const supplyOK = id => B.shop.tier1.includes(id) || B.shop.snackSupplies.includes(id) || B.barBasics.includes(id);
   const check = (id, def, isSnack) => {
     for (const ing of def.ingredients) {
       if (ing === 'water') continue;
@@ -79,7 +80,7 @@ test('syncRoadmaps: silent at new game, then one unlock per node with starters a
   const s = newGame(0, new RNG(1));
   assert.ok(Object.keys(s.roadmapDone).length >= 3);
   assert.equal(Object.keys(s.newBadges).length, 0);
-  assert.equal(seatCount(s), 1); assert.equal(trayCount(s), 2);
+  assert.equal(seatCount(s), B.barTiers[0].seats); assert.equal(trayCount(s), 2);
   const limeSeeds = s.inv.seed_lime ?? 0;
   addXp(s, 'hydro', xpForLevel(2, 'hydro'));
   let fresh = syncRoadmaps(s);
@@ -109,8 +110,8 @@ test('mutant starfruit counts as starfruit at the Bar (real starfruit used first
   b.seats = [{ kind: 'drink', id: 'starfruit_sling', name: 'x' }];
   accept(s, 0, new RNG(1), 0); assert.equal(s.inv.mutant_starfruit, 1); assert.equal(s.inv.starfruit, undefined);
 });
-test('everything Cargo sells has a whole-dollar buy price', () => {
-  for (const id of [...B.shop.tier1, ...B.shop.snackSupplies, ...B.shop.gear, ...B.shop.gearTier2]) {
+test('everything Cargo or a seat card sells has a whole-dollar buy price', () => {
+  for (const id of [...B.barBasics, ...B.shop.tier1, ...B.shop.snackSupplies, ...B.shop.gear, ...B.shop.gearTier2]) {
     const p = itemDef(id).buy;
     assert.ok(Number.isInteger(p) && p > 0, `${id}: ${p}`);
   }

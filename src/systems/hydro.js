@@ -68,11 +68,11 @@ export function harvest(state, idx, rng, now = Date.now()) {
   const high = jobLevel(state, 'hydro') >= B.hydro.perfectLevel;
   const mult = band.label === 'perfect' && high ? B.hydro.perfectMultHigh : band.mult;
   const n = mult > 0 ? Math.max(1, Math.round(c.yield * mult)) : 0;
-  const put = n ? store(state, meta.produce, n) : { shelf: 0, hold: 0, compost: 0 }; // shelf, then hold, then compost
+  const put = n ? store(state, meta.produce, n) : { shelf: 0, hold: 0, compost: 0 };
   let seeds = rng.int(band.seeds[0], band.seeds[1]);
   const perfect = band.label === 'perfect';
   if (perfect && rng.chance((high ? B.hydro.perfectSeedChanceHigh : B.hydro.perfectBonusSeedChance) + gearBonus(state, 'bonusSeed'))) seeds += 1;
-  if (perfect && n) store(state, meta.produce, gearBonus(state, 'perfectProduce'), { log: false }); // Watering Pack
+  if (perfect && n) store(state, meta.produce, gearBonus(state, 'perfectProduce') + (jobLevel(state, 'hydro') >= B.hydro.bonusProduceLevel ? 1 : 0)); // Watering Pack, Lv 9
   if (seeds) add(state, meta.seed, seeds, { silent: true });
   if (perfect && t.crop === 'starfruit' && rng.chance(B.hydro.mutantSeedChance)) { add(state, 'seed_mutant_starfruit', 1); emit('rare', 'A Mutant Starfruit seed! 🌟', { rare: true }); }
   const acc = accuracyFromError(err, B.hydro.tol * ch1TolMult(state));

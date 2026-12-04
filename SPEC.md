@@ -127,7 +127,7 @@ The Bar is **fully active** in Chapter 1: nothing happens at the Bar while you'r
 | 5 | **Layered shooters:** pick the pour order by density (densest at the bottom), each line by mass | density as a tool |
 | 6 | Sugar Rush 🔒 Overgrown Lab | ρ in kg/m³ |
 | 7 | **Earth tourists:** fl oz, cup, tbsp, tsp; they tip double | non-metric volume |
-| 8 | Irish Coffee | 3 lines, 2 by mass |
+| 8 | Irish Coffee 🔒 Overgrown Lab | 3 lines, 2 by mass |
 | 9 | **Shaken drinks:** shaking adds 20% meltwater; pour so the *finished* drink matches the card | a step that takes thought, using only Ch1 maths |
 | 10 | Starfruit Sling | everything at once |
 

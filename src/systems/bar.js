@@ -1,140 +1,229 @@
-// Bar logic: seats, customer arrivals (online and offline), Accept / Turn away, drink and
-// snack orders, grading rewards, the streak and recipe Accel bonuses. Pure functions of (state, rng, now).
+// Bar logic (SPEC §4): seats that are always full, customer types, mise en place, the twists (Rounds,
+// layered shooters, Earth tourists, shaken drinks), serving, the streak, recipe stars and Muscle Memory,
+// Signature milestones, fixtures with grades α → ω, and renovations. Pure functions of (state, rng, now).
 import { B } from '../balance.js';
 import { jobLevel, addXp } from './jobs.js';
 import { generate } from '../problems/registry.js';
+import { roundLine, shakenLines, shooterLines, rhoGml } from '../problems/bar-twists.js';
 import { CUSTOMERS } from '../content/drinks.js';
-import { RECIPES, SNACKS } from '../content/recipes.js';
+import { RECIPES, SNACKS, BOTTLES } from '../content/recipes.js';
 import { itemDef } from '../content/items.js';
 import { add, addMoney } from './inventory.js';
 import { gearBonus } from './stats.js';
 import { emit } from '../events.js';
 
 const FREE = new Set(['water']); // Station Water is free and unlimited
+export const FIXTURE_IDS = Object.keys(B.fixtures);
 
 export function barState(state) {
   const b = state.bar ?? (state.bar = {});
-  b.seats ??= []; b.recipePoints ??= {}; b.rareKnown ??= {}; b.served ??= {};
-  b.streak ??= 1; b.order ??= null; b.nextArrivalAt ??= null;
+  b.seats ??= []; b.recipePoints ??= {}; b.served ??= {}; b.good ??= {};
+  b.streak ??= 1; b.order ??= null; b.tier ??= 0; b.speedRail ??= false;
+  b.fixtures ??= {}; for (const f of FIXTURE_IDS) b.fixtures[f] ??= 0;
+  b.rollAt ??= null; b.rollStreak ??= 1;
   return b;
 }
 
-// --- what can be ordered ---------------------------------------------------------
-export function seatCount(state) {
-  const L = jobLevel(state, 'bar');
-  let n = 0;
-  for (const [lvl, seats] of Object.entries(B.bar.seatsAtLevel)) if (L >= +lvl) n = Math.max(n, seats);
-  return n;
+// --- grades, fixtures and tiers -----------------------------------------------------
+// Benefit curve: 0 at no grade, 1 at ω (SPEC §9.3).
+export function gradeCurve(n) { return n <= 0 ? 0 : Math.log(1 + n) / Math.log(1 + B.grades.max); }
+export function gradeCost(base, n) { return Math.round(base * Math.pow(B.grades.growth, n)); }
+export function tierDef(state) { return B.barTiers[barState(state).tier]; }
+export function seatCount(state) { return tierDef(state).seats; }
+export function fixtureGrade(state, id) { return barState(state).fixtures[id] ?? 0; }
+export function fixtureEffect(state, id, grade = fixtureGrade(state, id)) { return B.fixtures[id].A * gradeCurve(grade); }
+export function fixtureCost(state, id) { return gradeCost(B.fixtures[id].base, fixtureGrade(state, id) + 1); }
+export function fixtureMaxed(state, id) { return fixtureGrade(state, id) >= tierDef(state).maxGrade; }
+export function canBuyFixture(state, id) { return !fixtureMaxed(state, id) && state.money >= fixtureCost(state, id); }
+export function buyFixture(state, id) {
+  if (!canBuyFixture(state, id)) return false;
+  state.money -= fixtureCost(state, id);
+  barState(state).fixtures[id]++;
+  return true;
 }
-export function streakCap(state) { return jobLevel(state, 'bar') >= B.bar.streakCapLevel ? B.bar.streakCapHigh : B.bar.streakCap; }
-const needsImport = def => def.ingredients.some(i => itemDef(i).type === 'import');
-// Unlocked = shows on the menu / roadmap as yours. Rare recipes unlock when their rare ingredient first arrives.
+export function nextTier(state) { return B.barTiers[barState(state).tier + 1] ?? null; }
+export function renovationReady(state) { const t = nextTier(state); return !!t && !t.later && FIXTURE_IDS.every(f => fixtureMaxed(state, f)); }
+export function canRenovate(state) { return renovationReady(state) && state.money >= nextTier(state).cost; }
+export function renovate(state, rng) {
+  if (!canRenovate(state)) return false;
+  state.money -= nextTier(state).cost;
+  barState(state).tier++;
+  tickBar(state, rng);
+  return true;
+}
+export function canBuySpeedRail(state) { return !barState(state).speedRail && state.money >= B.bar.speedRailPrice; }
+export function buySpeedRail(state) {
+  if (!canBuySpeedRail(state)) return false;
+  state.money -= B.bar.speedRailPrice; barState(state).speedRail = true; return true;
+}
+export function streakCap(state) { return B.bar.streakCapBase + fixtureEffect(state, 'chalkboard'); }
+export function payMult(state) { return tierDef(state).payMult * (1 + fixtureEffect(state, 'glassware')); }
+export function tipMult(state) { return 1 + fixtureEffect(state, 'tipjar') + gearBonus(state, 'tips'); }
+
+// Signature milestones: each threshold of good serves raises the recipe's price.
+export function signatureLevel(state, rid) { const n = barState(state).good[rid] ?? 0; return B.bar.signatureAt.filter(x => n >= x).length; }
+export function nextSignature(state, rid) { const n = barState(state).good[rid] ?? 0; return B.bar.signatureAt.find(x => n < x) ?? null; }
+export function priceOf(state, kind, id) {
+  return kind === 'drink' ? B.recipes[id].price * Math.pow(B.bar.signatureMult, signatureLevel(state, id)) : B.snacks[id].price;
+}
+export function mastered(state, rid) { return (barState(state).recipePoints[rid] ?? 0) >= B.bar.recipePoints - 1e-9; }
+
+export { onRollAccel } from './stats.js';
+
+// --- what can be ordered ---------------------------------------------------------
 export function recipeUnlocked(state, rid) {
   const r = B.recipes[rid];
-  if (r.rare) return !!barState(state).rareKnown[rid] && (!r.lock || !!state.unlocks[r.lock]);
   return jobLevel(state, 'bar') >= r.level && (!r.lock || !!state.unlocks[r.lock]);
 }
 export function snackUnlocked(state, sid) {
   const d = B.snacks[sid];
   if (!state.unlocks.snacks) return false;
-  if (d.rare) return !!barState(state).rareKnown[sid];
+  if (d.rare) return (state.inv[d.rare] ?? 0) > 0;
   return jobLevel(state, 'bar') >= d.level;
-}
-// Orderable = customers may ask for it now.
-function holdsRare(state, def) { return (state.inv[def.rare] ?? 0) >= (def.rareCount ?? 1); }
-export function recipeOrderable(state, rid) {
-  const r = B.recipes[rid];
-  if (!recipeUnlocked(state, rid)) return false;
-  if (needsImport(r) && !state.unlocks.shipping) return false;
-  return !r.rare || holdsRare(state, r);
-}
-export function snackOrderable(state, sid) {
-  const d = B.snacks[sid];
-  if (!snackUnlocked(state, sid)) return false;
-  if (!d.rare && needsImport(d) && !state.unlocks.shipping) return false;
-  return !d.rare || holdsRare(state, d);
 }
 export function menu(state) {
   return {
-    drinks: Object.keys(B.recipes).filter(r => recipeOrderable(state, r)),
-    snacks: Object.keys(B.snacks).filter(s => snackOrderable(state, s)),
+    drinks: Object.keys(B.recipes).filter(r => recipeUnlocked(state, r)),
+    snacks: Object.keys(B.snacks).filter(s => snackUnlocked(state, s)),
   };
 }
+export function typeUnlocked(state, t) { return jobLevel(state, 'bar') >= (B.bar.types[t].level ?? 1); }
+export function shakenUnlocked(state) { return jobLevel(state, 'bar') >= B.bar.shakenLevel; }
 
 // --- customers -------------------------------------------------------------------
-export function newCustomer(state, rng, forceRecipe = null) {
+export function typeWeights(state) {
+  const neon = 1 + fixtureEffect(state, 'neon');
+  const out = {};
+  for (const [t, d] of Object.entries(B.bar.types)) if (typeUnlocked(state, t)) out[t] = d.w * (B.bar.neonTypes.includes(t) ? neon : 1);
+  return out;
+}
+function weighted(rng, weights) {
+  const e = Object.entries(weights), sum = e.reduce((a, [, w]) => a + w, 0);
+  let r = rng.float(0, sum);
+  for (const [k, w] of e) { r -= w; if (r <= 0) return k; }
+  return e[e.length - 1][0];
+}
+export function newCustomer(state, rng, { type: forceType, recipe } = {}) {
   const m = menu(state);
-  let kind, id;
-  if (forceRecipe) { kind = 'drink'; id = forceRecipe; }
-  else {
-    kind = m.snacks.length && (!m.drinks.length || rng.chance(B.bar.snackShare)) ? 'snack' : 'drink';
-    id = rng.pick(kind === 'drink' ? m.drinks : m.snacks);
-    if (!id) return null;
+  if (!m.drinks.length) return null;
+  const plain = m.drinks.filter(r => !B.recipes[r].shooter);
+  const name = rng.pick(CUSTOMERS);
+  if (recipe) return { kind: 'drink', id: recipe, type: forceType ?? 'crew', name };
+  const type = forceType ?? weighted(rng, typeWeights(state));
+  switch (type) {
+    case 'intern': {
+      const id = plain.slice().sort((a, b) => B.recipes[a].level - B.recipes[b].level)[0];
+      return { kind: 'drink', id, type, name };
+    }
+    case 'table': return { kind: 'drink', id: rng.pick(plain), type, name, twist: 'round', n: rng.int(B.bar.types.table.n[0], B.bar.types.table.n[1]) };
+    case 'tourist': return { kind: 'drink', id: rng.pick(plain), type, name, tourist: true };
+    case 'vip': {
+      const shooter = m.drinks.find(r => B.recipes[r].shooter);
+      const opts = [...(shooter ? ['shooter'] : []), ...(shakenUnlocked(state) ? ['shaken'] : [])];
+      const pick = opts.length ? rng.pick(opts) : null;
+      if (pick === 'shooter') return { kind: 'drink', id: shooter, type, name };
+      return { kind: 'drink', id: rng.pick(plain), type, name, twist: pick === 'shaken' ? 'shaken' : undefined };
+    }
+    default: {
+      if (m.snacks.length && rng.chance(B.bar.snackShare)) return { kind: 'snack', id: rng.pick(m.snacks), type: 'crew', name };
+      const id = rng.pick(m.drinks);
+      const shaken = !B.recipes[id].shooter && shakenUnlocked(state) && rng.chance(B.bar.shakenChance);
+      return { kind: 'drink', id, type: 'crew', name, twist: shaken ? 'shaken' : undefined };
+    }
   }
-  const tourist = kind === 'drink' && !!state.unlocks.tourists && !B.recipes[id].units.every(u => B.touristUnits.includes(u)) && rng.chance(B.bar.touristChance);
-  const regular = jobLevel(state, 'bar') >= B.bar.regularsLevel && rng.chance(B.bar.regularChance);
-  return { kind, id, name: rng.pick(CUSTOMERS), tourist, regular };
 }
-// Fill empty seats, one every arrivalSec (also used for offline catch-up).
-export function tickBar(state, rng, now) {
-  const b = barState(state);
-  const n = seatCount(state);
+// Every seat always holds a customer (SPEC §4.1): fill empty ones at once.
+export function tickBar(state, rng) {
+  const b = barState(state), n = seatCount(state);
   while (b.seats.length < n) b.seats.push(null);
-  const step = B.bar.arrivalSec * B.time.SEC;
-  if (b.nextArrivalAt === null) b.nextArrivalAt = now + step;
-  while (b.nextArrivalAt <= now) {
-    const i = b.seats.findIndex(x => !x);
-    if (i < 0) { b.nextArrivalAt = now; break; } // seats full: the clock waits for a free seat
-    const c = newCustomer(state, rng);
-    if (!c) { b.nextArrivalAt = now + step; break; }
-    b.seats[i] = c;
-    b.nextArrivalAt += step;
-  }
+  if (b.seats.length > n) b.seats.length = n;
+  for (let i = 0; i < n; i++) if (!b.seats[i]) b.seats[i] = newCustomer(state, rng);
 }
-function freeSeat(state, idx, now) {
-  const b = barState(state);
-  b.seats[idx] = null;
-  if (b.nextArrivalAt <= now) b.nextArrivalAt = now + B.bar.arrivalSec * B.time.SEC;
-}
-// Ingredients still needed for a customer's order: [{ id, need, have }]
+const defOf = c => (c.kind === 'drink' ? B.recipes[c.id] : B.snacks[c.id]);
+// Ingredients a customer's order needs: [{ id, need, have, basic }]. A round needs one set per drink.
 export function needs(state, c) {
-  const def = c.kind === 'drink' ? B.recipes[c.id] : B.snacks[c.id];
   const want = {};
-  for (const i of def.ingredients) if (!FREE.has(i)) want[i] = (want[i] ?? 0) + 1;
+  for (const i of defOf(c).ingredients) if (!FREE.has(i)) want[i] = (want[i] ?? 0) + (c.n ?? 1);
   const subs = id => (B.bar.substitutes[id] ?? []).reduce((a, x) => a + (state.inv[x] ?? 0), 0);
-  return Object.entries(want).map(([id, need]) => ({ id, need, have: (state.inv[id] ?? 0) + subs(id) }));
+  return Object.entries(want).map(([id, need]) => ({ id, need, have: (state.inv[id] ?? 0) + subs(id), basic: B.barBasics.includes(id) || B.shop.snackSupplies.includes(id) }));
+}
+// Basics you could buy right now to serve this customer: { cost, items: {id: n} } or null if produce is missing.
+export function shortfall(state, c) {
+  const items = {}; let cost = 0;
+  for (const x of needs(state, c)) if (x.have < x.need) {
+    if (!x.basic || (B.shop.snackSupplies.includes(x.id) && !state.unlocks.snacks)) return null;
+    items[x.id] = x.need - x.have; cost += items[x.id] * itemDef(x.id).buy;
+  }
+  return { cost, items };
+}
+export function buyShortfall(state, c) {
+  const s = shortfall(state, c);
+  if (!s || !s.cost || state.money < s.cost) return false;
+  state.money -= s.cost;
+  for (const [id, n] of Object.entries(s.items)) state.inv[id] = (state.inv[id] ?? 0) + n;
+  return true;
 }
 export function canAccept(state, idx) {
   const b = barState(state), c = b.seats[idx];
   return !!c && !b.order && needs(state, c).every(x => x.have >= x.need);
 }
-export function turnAway(state, idx, now) {
+export function dismiss(state, idx, rng) {
   const b = barState(state);
-  if (!b.seats[idx]) return false;
-  freeSeat(state, idx, now);
-  if (b.streak > 1) emit('streak', `Streak broken (×${b.streak.toFixed(2)}): you turned a customer away.`);
+  if (!b.seats[idx] || b.order) return false;
+  b.seats[idx] = newCustomer(state, rng);
+  if (b.streak > 1) emit('streak', `Streak broken (×${b.streak.toFixed(2)}): you dismissed a customer.`);
   b.streak = 1;
   return true;
 }
-export function accept(state, idx, rng, now) {
-  if (!canAccept(state, idx)) return null;
-  const b = barState(state), c = b.seats[idx];
+// Use up the ingredients. The Press may save produce. Returns how many produce units it saved.
+function consume(state, c, rng) {
+  const press = fixtureEffect(state, 'press');
+  let saved = 0;
   for (const x of needs(state, c)) {
     let left = x.need;
+    if (itemDef(x.id).type === 'produce' && press > 0) for (let k = 0; k < x.need; k++) if (rng.chance(press)) { left--; saved++; }
     for (const id of [x.id, ...(B.bar.substitutes[x.id] ?? [])]) {
       const n = Math.min(left, state.inv[id] ?? 0); if (!n) continue;
       state.inv[id] -= n; left -= n; if (!state.inv[id]) delete state.inv[id];
     }
   }
-  freeSeat(state, idx, now);
-  b.order = c.kind === 'drink' ? { ...c, lines: drinkLines(c.id, rng, { tourist: c.tourist }), cur: 0, startedAt: now }
-    : { ...c, problem: snackProblem(c.id, rng), length: 0, startedAt: now };
+  return saved;
+}
+export function accept(state, idx, rng, now) {
+  if (!canAccept(state, idx)) return null;
+  const b = barState(state), c = b.seats[idx];
+  const saved = consume(state, c, rng);
+  b.seats[idx] = newCustomer(state, rng);
+  if (c.kind === 'snack') b.order = { ...c, problem: snackProblem(c.id, rng), length: 0, startedAt: now, saved };
+  else {
+    const { lines, vessel } = orderLines(state, c, rng);
+    const shooter = !!B.recipes[c.id].shooter;
+    b.order = { ...c, lines, vessel, cur: 0, startedAt: now, saved, shooter,
+      stage: shooter || !b.speedRail ? 'mise' : 'pour', dropped: [], shelf: miseShelf(lines, rng) };
+  }
   return b.order;
 }
 
 // --- order generation --------------------------------------------------------------
-const budget = () => B.bar.glassFill * B.bar.glassMl;
-// One problem per poured line. Guarantees the targets sum to ≤ glassFill × glassMl.
+export const vesselDef = v => B.bar.vessels[v];
+const budget = v => B.bar.glassFill * vesselDef(v).ml;
+// The lines of an order and the vessel they go in.
+export function orderLines(state, c, rng) {
+  const r = B.recipes[c.id];
+  if (r.shooter) {
+    const extra = rng.shuffle(r.pool.slice()).slice(0, r.layers - r.lines.length);
+    const d = jobLevel(state, 'bar');
+    return { vessel: 'shot', lines: shooterLines(rng, [...r.lines, ...extra], { ml: r.lines[0].ml, rhoUnits: d >= B.bar.types.tourist.level ? ['g/mL', 'g/cm³', 'kg/m³'] : ['g/mL', 'g/cm³'] }) };
+  }
+  if (c.twist === 'shaken') {
+    const defs = r.lines.filter(l => !l.opt || rng.chance(0.5)).map(l => ({ ing: l.ing, name: l.name }));
+    return { vessel: 'glass', lines: shakenLines(rng, defs, r.units, { budgetMl: budget('glass') }) };
+  }
+  const lines = drinkLines(c.id, rng, { tourist: !!c.tourist });
+  if (c.twist === 'round') return { vessel: 'pitcher', lines: lines.map(l => ({ ...l, p: roundLine(l.p, c.n) })) };
+  return { vessel: 'glass', lines };
+}
+// One problem per poured line. Guarantees the targets sum to ≤ glassFill × the glass.
 export function drinkLines(rid, rng, { tourist = false } = {}) {
   const r = B.recipes[rid];
   const units = tourist ? B.touristUnits : r.units;
@@ -147,7 +236,7 @@ export function drinkLines(rid, rng, { tourist = false } = {}) {
         Object.assign(flex[k], { by: 'mass', name: flex[k].canMass.name, rho: flex[k].canMass.rho });
     }
     let targets = defs.map(l => rng.float(l.ml[0], l.ml[1]));
-    const sum = targets.reduce((a, x) => a + x, 0), room = budget() * (attempt < 20 ? 0.92 : 0.7);
+    const sum = targets.reduce((a, x) => a + x, 0), room = budget('glass') * (attempt < 20 ? 0.92 : 0.7);
     if (sum > room) targets = targets.map(t => t * room / sum);
     const lines = defs.map((l, i) => {
       const p = l.by === 'mass'
@@ -157,7 +246,7 @@ export function drinkLines(rid, rng, { tourist = false } = {}) {
       p.tol = B.bar.tol;
       return { ing: l.ing, name: l.name, p, poured: 0, grade: null };
     });
-    if (lines.reduce((a, x) => a + x.p.answer, 0) <= budget() || attempt > 60) return lines;
+    if (lines.reduce((a, x) => a + x.p.answer, 0) <= budget('glass') || attempt > 60) return lines;
   }
 }
 export function snackProblem(sid, rng) {
@@ -166,49 +255,125 @@ export function snackProblem(sid, rng) {
   p.tol = B.extruder.tol;
   return p;
 }
-// How a poured line reads on the order card.
+// How a poured line reads on the order card (per drink for a round; the share for a shaken drink).
 export function lineText(l) {
   const q = l.p.params;
+  if (l.p.twist === 'shaken') return `${q.pct}% ${l.name}`;
   return l.p.type === 'density' ? `${q.mass} g ${l.name} (ρ = ${q.rho} ${q.rhoUnit})` : `${q.value} ${q.from} ${l.name}`;
 }
 
-// --- serving -----------------------------------------------------------------------
+// --- mise en place -------------------------------------------------------------------
+// The shelf for an order: each line's bottle and its look-alike, shuffled.
+export function miseShelf(lines, rng) {
+  const out = [];
+  for (const name of new Set(lines.map(l => l.name))) {
+    const b = BOTTLES[name] ?? { rho: 1, twin: null };
+    out.push({ name, rho: b.rho, real: true });
+    if (b.twin) out.push({ name: b.twin.name, rho: b.twin.rho, real: false, of: name });
+  }
+  return rng.shuffle(out);
+}
+// Drop a bottle into the shaker. For a shooter the drop order is the pour order (bottom layer first).
+// Returns { ok, msg, done }.
+export function miseDrop(state, name) {
+  const o = barState(state).order;
+  if (!o || o.stage !== 'mise') return { ok: false, msg: 'Nothing to prepare.' };
+  const want = o.lines.map(l => l.name);
+  if (o.dropped.includes(name)) return { ok: false, msg: `The ${name} is already in.` };
+  if (!want.includes(name)) {
+    const bottle = o.shelf.find(x => x.name === name);
+    return { ok: false, msg: `That's ${name}${bottle && !o.shooter ? ` (ρ = ${bottle.rho} g/mL)` : ''}, a look-alike. Read the order card again.` };
+  }
+  o.dropped.push(name);
+  if (o.dropped.length < new Set(want).size) return { ok: true, done: false };
+  if (o.shooter) {
+    o.lines = o.dropped.map(n => o.lines.find(l => l.name === n));
+    o.mixed = o.lines.some((l, i) => i > 0 && rhoGml(l.p.params) > rhoGml(o.lines[i - 1].p.params));
+  }
+  o.stage = 'pour';
+  return { ok: true, done: true };
+}
+// Speed Rail: drop everything in (not for shooters: their order is the maths).
+export function miseAuto(state) {
+  const o = barState(state).order;
+  if (!o || o.stage !== 'mise' || o.shooter) return false;
+  o.dropped = [...new Set(o.lines.map(l => l.name))]; o.stage = 'pour';
+  return true;
+}
+
+// --- pouring and serving -----------------------------------------------------------
+// The value of a poured line in the vessel's reading unit (mL or L).
+export function pouredValue(o, l) { return vesselDef(o.vessel).unit === 'L' ? l.poured / 1000 : l.poured; }
+// Pay and tip for a customer at a given quality, at the current streak (for seat cards and previews).
+export function quote(state, c, quality = 1) {
+  const t = B.bar.types[c.type ?? 'crew'], n = c.n ?? 1, price = priceOf(state, c.kind, c.id) * n;
+  const streak = barState(state).streak;
+  const pay = price * t.pay * payMult(state) * quality * streak;
+  const tip = quality >= B.bar.tipQuality ? price * B.bar.tipFrac * (t.tip ?? 1) * tipMult(state) * streak : 0;
+  return { pay, tip, total: pay + tip };
+}
 // quality in [0, 1]; perfect: every line perfect. Returns a summary for the UI.
 export function serve(state, quality, perfect, rng, now) {
   const b = barState(state), o = b.order;
   if (!o) return null;
   const drink = o.kind === 'drink';
-  const def = drink ? B.recipes[o.id] : B.snacks[o.id];
+  const def = defOf(o), t = B.bar.types[o.type ?? 'crew'];
+  if (o.mixed) { quality *= B.bar.shooterMixMult; perfect = false; }
   const good = quality >= B.bar.streakQuality;
-  const streak = good ? b.streak : 1; // this serve pays at the streak built so far; a poor serve breaks it
-  const tipMult = (o.tourist ? B.bar.touristTipMult : 1) * (o.regular ? B.bar.regularTipMult : 1) * (1 + gearBonus(state, 'tips'));
-  const pay = def.price * quality * streak;
-  const tip = quality >= B.bar.tipQuality ? def.price * B.bar.tipFrac * tipMult * streak : 0;
-  addMoney(state, pay + tip);
-  const xp = B.bar.xpPerServe * def.xp * quality * streak;
+  if (!good) b.streak = 1; // a poor serve pays without the streak
+  const q = quote(state, o, quality);
+  addMoney(state, q.total);
+  const xp = B.bar.xpPerServe * def.xp * t.xp * quality * b.streak;
   addXp(state, 'bar', Math.round(xp));
-  const res = { kind: o.kind, id: o.id, name: o.name, quality, perfect, pay, tip, xp, streakUsed: streak, tourist: o.tourist, regular: o.regular, order: o };
+  const res = { kind: o.kind, id: o.id, name: o.name, type: o.type, quality, perfect, pay: q.pay, tip: q.tip, xp, streakUsed: b.streak, order: o, mixed: !!o.mixed };
   if (drink) {
     if (good) {
       const before = b.recipePoints[o.id] ?? 0;
-      b.recipePoints[o.id] = Math.min(B.bar.recipePoints, before + quality);
+      b.recipePoints[o.id] = Math.min(B.bar.recipePoints, before + quality * t.stars);
       res.accelGain = def.accel * (b.recipePoints[o.id] - before) / B.bar.recipePoints;
-      if (before < B.bar.recipePoints && b.recipePoints[o.id] >= B.bar.recipePoints) emit('recipe', `${RECIPES[o.id].name} is full: +${def.accel} m/s² for good.`, { rare: true });
+      if (before < B.bar.recipePoints && b.recipePoints[o.id] >= B.bar.recipePoints) emit('recipe', `${RECIPES[o.id].name} is mastered (★5): +${def.accel} m/s² for good, and Muscle Memory serves.`, { rare: true });
+      const lvl = signatureLevel(state, o.id);
+      b.good[o.id] = (b.good[o.id] ?? 0) + 1;
+      if (signatureLevel(state, o.id) > lvl) {
+        res.signature = b.good[o.id];
+        emit('recipe', `Signature drink: ${b.good[o.id]} good ${RECIPES[o.id].name}s. Its price is now ×${Math.pow(B.bar.signatureMult, lvl + 1).toFixed(2)}.`, { rare: true });
+      }
     }
     if (perfect && rng.chance(B.bar.cheatSheetTipChance)) { add(state, 'cheat_sheet', 1); res.sheet = true; emit('drop', `${cap(o.name)} tipped you a 📝 Cheat Sheet.`); }
-    state.stats.drinks = (state.stats.drinks ?? 0) + 1;
+    state.stats.drinks = (state.stats.drinks ?? 0) + (o.n ?? 1);
   } else {
-    res.mass = def.mass * quality * streak * (1 + gearBonus(state, 'snackMass'));
+    res.mass = def.mass * quality * b.streak * (1 + gearBonus(state, 'snackMass'));
     state.permMass.food += res.mass;
     state.stats.snacks = (state.stats.snacks ?? 0) + 1;
   }
-  const oldStreak = b.streak;
-  b.streak = good ? Math.min(streakCap(state), Math.round((b.streak + B.bar.streakStep) * 100) / 100) : 1;
-  if (!good && oldStreak > 1) emit('streak', `Streak broken (×${oldStreak.toFixed(2)}): quality ${Math.round(quality * 100)}%.`);
+  if (good) {
+    b.streak = Math.min(streakCap(state), Math.round((b.streak + B.bar.streakStep) * 100) / 100);
+    b.rollAt = now; b.rollStreak = b.streak;
+  } else if (res.streakUsed > 1 || quality < B.bar.streakQuality) {
+    emit('streak', `Streak reset: quality ${Math.round(quality * 100)}%.`);
+  }
   res.streak = b.streak;
   b.served[o.id] = (b.served[o.id] ?? 0) + 1;
   b.order = null;
   return res;
+}
+// Muscle Memory (SPEC §9.2): a ★5 recipe, plainly ordered, serves in one click at reduced pay, no XP or stars.
+export function canMuscleMemory(state, idx) {
+  const b = barState(state), c = b.seats[idx];
+  return !!c && !b.order && c.kind === 'drink' && !c.twist && !c.tourist && !B.recipes[c.id].shooter
+    && ['crew', 'intern'].includes(c.type ?? 'crew') && mastered(state, c.id) && needs(state, c).every(x => x.have >= x.need);
+}
+export function muscleMemory(state, idx, rng) {
+  if (!canMuscleMemory(state, idx)) return null;
+  const b = barState(state), c = b.seats[idx];
+  consume(state, c, rng);
+  const q = quote(state, c, 1);
+  const pay = q.total * B.bar.muscleMemoryPay;
+  addMoney(state, pay);
+  b.seats[idx] = newCustomer(state, rng);
+  b.served[c.id] = (b.served[c.id] ?? 0) + 1;
+  state.stats.drinks = (state.stats.drinks ?? 0) + 1;
+  return { id: c.id, name: c.name, pay };
 }
 const cap = s => s[0].toUpperCase() + s.slice(1);
 export function itemLabel(kind, id) { const d = kind === 'drink' ? RECIPES[id] : SNACKS[id]; return `${d.icon} ${d.name}`; }

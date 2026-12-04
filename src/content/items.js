@@ -25,7 +25,9 @@ def('lucky_dice', { name: 'Lucky Dice', icon: '🎲', type: 'gear', slot: 'trink
 // Bar supplies (Cargo) and imports (Shipping Desk). Station Water is free and never stocked.
 for (const [id, name, icon] of [['dough', 'Dough', '🍞'], ['salt', 'Salt', '🧂'], ['bun', 'Bun', '🥯'], ['synthmeat', 'Synthmeat', '🥩'], ['cheese', 'Cheese', '🧀']])
   def(id, { name, icon, type: 'supply' });
-for (const [id, name, icon, rare] of [['whiskey_essence', 'Whiskey Essence', '🥃'], ['vacuum_vanilla', 'Vacuum Vanilla', '🍦'], ['moon_salt', 'Moon Salt', '🌙'],
+for (const [id, name, icon] of [['liqueur_set', 'Liqueur Set', '🍶'], ['whiskey_essence', 'Whiskey Essence', '🥃'], ['vacuum_vanilla', 'Vacuum Vanilla', '🍦']])
+  def(id, { name, icon, type: 'supply' }); // Bar basics, bought on the seat card
+for (const [id, name, icon, rare] of [['moon_salt', 'Moon Salt', '🌙'],
   ['comet_ice', 'Comet Ice', '☄️', true], ['nebula_syrup', 'Nebula Syrup', '🍯', true]])
   def(id, { name, icon, type: 'import', rare });
 def('sugarcane', { name: 'Sugarcane', icon: '🎋', type: 'produce' });

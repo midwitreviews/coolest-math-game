@@ -17,7 +17,7 @@ import { toast } from '../ui/modal.js';
 
 const stars = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 const chip = (id, n, have) => h('span.chip' + (have === undefined || have >= n ? '' : '.missing'), `${itemDef(id).icon} ${n} ${itemDef(id).name}${have === undefined ? '' : ` (${have})`}`);
-const UPG = { shelving: n => `🗄️ Shelving +${n} (+${n * B.storage.shelvingStep} to every shelf)`, hold: n => `📦 Cargo hold +${n * B.shipping.holdUpgrade}` };
+const UPG = new Proxy({}, { get: (_, u) => n => `${String(u)} +${n}` }); // legacy contract upgrades (none are offered now)
 
 export const shippingView = {
   render(root) {

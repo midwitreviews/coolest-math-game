@@ -1,10 +1,11 @@
 // CASSIE: Central Administrative Station Supervision Intelligence Entity. Text only, PG, dry.
 export const TUTORIALS = {
   bar: ['Welcome to the Bar, newest and most replaceable crew member.',
-    'Customers order whatever they like. Each ingredient is listed in whatever units they felt like using. The gauge only reads millilitres.',
-    'Hold POUR (or Space) for 25 mL/s, TRICKLE (or Shift) for 4 mL/s. Press Next (or Enter) when that ingredient is done.',
-    'Convert correctly and you get paid. Convert badly and the customer files a complaint. With me.',
-    'Serve simple orders well and fancier customers start showing up. They tip better. They also complain louder.'],
+    'Every seat always has a customer. Serve any one you like. Dismissing one brings someone new, and resets your streak. Customers notice.',
+    'First, mise en place: drag the right bottles into the shaker. Some bottles look alike. They are not alike. Read the card.',
+    'Then pour. Hold POUR (or Space) or TRICKLE (or Shift). Press Next (or Enter) when that line is done. The glass reads millilitres; the customers do not.',
+    'Money buys fixtures. Max all five for the bar you have and you can renovate. More seats, better pay, nicer furniture. I will still be here.',
+    'Levels bring tables ordering rounds, VIPs who want layered shooters, Earth tourists with their cups and spoons, and shaken drinks. Each is the same maths, wearing a hat.'],
   hydro: ['Hydroponics. Plants grow at the rates printed on their seed packets, in units chosen by a committee.',
     'You cannot see the plant height. Work out the minutes until harvest and enter them. When it is ripe, press Harvest. It will wait for you. It is the only thing here that will.',
     'Harvest late or early and the yield suffers. Growth continues while you are away, unlike your career.'],

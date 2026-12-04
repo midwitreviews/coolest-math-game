@@ -98,8 +98,7 @@ test('boss: wrong answers do nothing and keep the problem; tries run out into a 
   let solves = 0;
   while (s.boss.idx === 0) { assert.ok(answerCurrent(s, rng).correct); solves++; }
   assert.equal(solves, Math.ceil(B.bossHP.inspector / 60));
-  assert.ok(s.unlocks.snacks); assert.equal(s.money, B.start.spacebucks);
-  assert.equal(s.inv.dough, 5); assert.equal(s.inv.salt, 5);
+  assert.ok(s.unlocks.shipping); assert.equal(s.money, B.start.spacebucks);
   assert.equal(s.boss.problem, null);
 });
 test('boss: a Cheat Sheet costs one per part and halves that hit; New problem switches template', () => {
@@ -210,11 +209,12 @@ test('every boss in order falls to correct answers at base Force in ceil(HP / Fo
       assert.ok(r.correct, `${b.id}: exact answer judged wrong (${p.template})`);
       solves++;
     }
-    const most = Math.ceil(bossMaxHP(b) / 60), fewest = Math.ceil(bossMaxHP(b) / (60 * B.boss.precision[0].mult));
+    const F = computeStats(s, 0).force; // base stats plus the job-level Accel
+    const most = Math.ceil(bossMaxHP(b) / Math.min(F, bossMaxHP(b) / bossMinHits(b))), fewest = Math.ceil(bossMaxHP(b) / Math.min(F * B.boss.precision[0].mult, bossMaxHP(b) / bossMinHits(b)));
     assert.ok(solves <= most && solves >= fewest, `${b.id}: ${solves} solves`); // exact answers earn the precision bonus after the Rounding Error
   }
   assert.equal(currentBoss(s), null);
-  for (const f of ['snacks', 'tourists', 'greenhouse', 'shipping', 'cargoTier2', 'customsOffice', 'precision', 'chapterEnd']) assert.ok(s.unlocks[f], f);
+  for (const f of ['snacks', 'greenhouse', 'shipping', 'cargoTier2', 'customsOffice', 'precision', 'chapterEnd']) assert.ok(s.unlocks[f], f);
 });
 test('hydroponics: grow-time limit, harvest by click, withered gives nothing, discard', () => {
   const s = defaultState(0); const rng = new RNG(3);

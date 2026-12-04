@@ -18,7 +18,7 @@ export function newGame(now, rng) {
   add(s, CROPS[crop].seed, 1, { silent: true });  // the planted seed is extra to the starting packet
   plant(s, 0, crop, p, p.answer, 0, now);
   s.hydro.trays[0].tutorial = true;
-  tickBar(s, rng, now);
-  barState(s).seats[0] = newCustomer(s, rng, B.start.firstRecipe); // one customer already seated
+  tickBar(s, rng);
+  barState(s).seats[0] = newCustomer(s, rng, { recipe: B.start.firstRecipe }); // the first customer orders the first recipe
   return s;
 }

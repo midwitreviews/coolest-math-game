@@ -11,7 +11,6 @@ import { parseNumber } from '../systems/grading.js';
 import { fmtTime } from '../format.js';
 import { roadmapStrip, newTag } from '../ui/widgets.js';
 import { isNew, clearNew } from '../systems/roadmap.js';
-import { shelfCap } from '../systems/storage.js';
 import { jobLevel } from '../systems/jobs.js';
 import { answerBox } from '../ui/problem.js';
 import { toast, modal } from '../ui/modal.js';
@@ -81,7 +80,7 @@ export const hydroView = {
         const seeds = s.inv[CROPS[c].seed] ?? 0, prod = CROPS[c].produce;
         return h('div.seedpick', btn(`${itemDef(prod).icon} ${CROPS[c].name} (${seeds} seeds)`, () => choose(i, c), 'small', { disabled: !seeds, title: `~${B.crops[c].growMin} min`, 'data-crop': c }),
           isNew(s, 'crop:' + c) ? newTag() : null,
-          h('div.small.dim', `Bar shelf: ${itemDef(prod).icon} ${s.inv[prod] ?? 0}/${shelfCap(s, prod)}`));
+          h('div.small.dim', `In stock: ${itemDef(prod).icon} ${s.inv[prod] ?? 0}`));
       })), h('div.small.dim', 'Seeds: Cargo Shop. Pick a seed to see its growth rate.'));
     }
     function doHarvest(i) {
@@ -119,7 +118,7 @@ export const hydroView = {
         return h('div.packet' + (seeds ? '' : '.empty'), { 'data-packet': c, title: can ? `Plant in tray ${free + 1}` : seeds ? 'No empty tray' : 'No seeds: Cargo sells wheat and lime seeds; harvests give seeds back.',
           on: { click: () => { if (can) choose(free, c); } } },
           h('div', `${itemDef(prod).icon} ${CROPS[c].name}`, isNew(s, 'crop:' + c) ? newTag() : null), h('div.n', `${seeds} seed${seeds === 1 ? '' : 's'}`),
-          h('div.small', `shelf ${s.inv[prod] ?? 0}/${shelfCap(s, prod)}`));
+          h('div.small', `in stock: ${s.inv[prod] ?? 0}`));
       })), h('p.small.dim', free >= 0 ? `Click a packet to plant it in tray ${free + 1}, or pick a seed on any empty tray.` : 'All trays are busy.'));
       mount(body, roadmapStrip('hydro'), packets,
         h('div.panel', h('p.small.dim', bandText(s) + ` ${trays.length} trays.`),

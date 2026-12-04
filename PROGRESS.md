@@ -15,7 +15,7 @@ notes, decisions and feedback are in git history before commit `02aac00`.
 - [x] Template framework, mistake diagnosis, the 7 bosses' templates with independent answer tests, hit juice
 
 ### N3: Bar
-- [ ] Seats with customer types and Dismiss, mise en place, fixtures and the Lounge renovation, Signature milestones, new levels
+- [x] Seats with customer types and Dismiss, mise en place, fixtures and the Lounge renovation, Signature milestones, new levels
 
 ### N4: Hydroponics
 - [ ] Instant grading, real-time growth, new crops and levels, trays as the offline cap, Greenhouse fixtures and Wing, Strains
@@ -31,19 +31,37 @@ notes, decisions and feedback are in git history before commit `02aac00`.
 
 ## How to test the latest milestone
 
-**N2 (bosses):** start the game (`python3 -m http.server` → http://localhost:8000), open the debug panel (`` ` ``)
-and use "Skip to boss" for each of the 7 bosses (Health Inspector §1.2, Syrup Smuggler §1.3, Overgrown Planter §1.3,
-Pedantic Auditor §1.4, Requisition Officer §1.5, Rounding Error §1.6, the Gala §1.7). Each problem is modelled on the
-OpenStax Chapter 1 problems named in its tag (click the tag for the list). "New problem" cycles to another template.
-Type a wrong answer to see the diagnosis hint and the tries pips; run out of tries to see the worked solution. A
-correct answer shakes the card, pops the damage and drains the HP bar. Study opens a worked example of another
-template. The debug panel shows the answer for the current part. The Gala chains parts (a)–(d), and every part is a hit.
-`node --test tests/` checks 500 problems per template against an independent solution.
+**N3 (Bar):** start the game (`python3 -m http.server` → http://localhost:8000) and open the Bar.
+- **Seats:** two seats, always full. Each card shows the customer type, the pay and its ★ progress. Serve any one; ✕ dismisses (new customer, streak reset).
+- **Mise en place:** click or drag the right bottles into the shaker. A look-alike (barley mash, tonic water…) is refused with a note.
+- **The pour:** it replaces the Seats panel in the same place, and the seats come back after you serve.
+- **Fixtures:** buy the Speed Rail ($15) and fixtures under Fixtures. Hover a price to see every seat's pay change.
+- **Later content:** to see it quickly, open the debug panel (`` ` ``), set Bar XP high and give money and stock, or use the console:
+  `FS.G.state.jobs.bar.xp = 1e5; FS.G.state.unlocks.greenhouse = true; FS.G.state.money = 5000`, then reopen the Bar.
+  - Tables order **Rounds** into a pitcher that reads L.
+  - VIPs order **layered shooters**. Drop the layers densest first; the wrong order mixes them at ×0.5 quality.
+  - **Earth tourists** order in fl oz, cups and spoons.
+  - **Shaken** drinks add 20% meltwater.
+- **Renovation:** max all five fixtures at ζ, then renovate to the Lounge ($2,000). You get 3 seats, +25% pay and a velvet-and-brass look.
+- **★5 recipes:** a ⚡ Quick button serves them at 60% pay with no XP.
+- **Sims:** `NOBOSS=1 MINUTES=120 node tests/balance-sim.mjs` runs a Bar-only economy.
 
 ## Decisions
 
 _(One line per implementation decision, newest first.)_
 
+- 2026-12-04 N3: boss unlocks now follow SPEC §2. The Inspector opens Shipping, the Smuggler the Kitchen (snacks), the Auditor the
+  Customs Office; Earth tourists come with Bar Lv 7 instead of a boss.
+- 2026-12-04 N3: Irish Coffee needs cane syrup, so it shares Sugar Rush's Overgrown Lab lock (Bar Lv 8 🔒 Overgrown Lab).
+- 2026-12-04 N3: Bar basics (ice, a new Liqueur Set for shooters, Whiskey Essence, Vacuum Vanilla) are bought on the seat card;
+  rare recipes (Comet Cooler, Nebula Nectar, Void Float) are gone (SPEC §10). Rigel no longer wants basics.
+- 2026-12-04 N3: the layered shooter is its own recipe (Lv 5): berry purée plus 2 of 5 liqueurs, each by mass. Its mise en place
+  is choosing the pour order, so the Speed Rail doesn't skip it. Bottles don't show ρ for shooters (the card does).
+- 2026-12-04 N3: a round consumes one set of ingredients per drink and pays for all; shaken lines are given as % of the finished drink.
+- 2026-12-04 N3: Muscle Memory serves keep (don't raise) the streak and don't count toward Signature milestones.
+- 2026-12-04 N3: On a Roll = (streak − 1) × 0.2 m/s², fading over 10 min; job levels add 0.01 m/s² per level (SPEC §1).
+- 2026-12-04 N3: shelf caps, Shelving, the cargo hold and compost are gone. Shipping Lv 7 is now "bigger contracts" and
+  Hydroponics Lv 9 is "+1 produce on perfect harvests" (both rebuilt in N4/N5). Save version 5 resets only the Bar.
 - 2026-12-04 N2: boss ids are now inspector, smuggler, overgrown, auditor, requisition, rounding and gala. Unlock rewards
   stay as they are until N3–N6 rewire them to the spec's unlock order.
 - 2026-12-04 N2: HP is about 3.5 hits at the expected Force (2 hits minimum; the Gala needs at least 4, so its 4-part
@@ -68,6 +86,9 @@ _(One line per implementation decision, newest first.)_
 
 _(Newest first.)_
 
+- N3: in the Bar-only sim, all five fixtures reach ζ at about 70 min, but the $2,000 Lounge is only just out of reach at 2 h.
+  The full sim still spends most of its time on bosses. N7 tunes fixture bases, prices and the renovation cost.
+- N3: no sound yet for pours, coins and renovation (N7).
 - N2: pacing runs long in the headless sim (learner 131–147 min against a ~2 h target, expert 64 min against 45). N7 tunes it.
 - N2: the job drills (N3–N6) are still easier than the boss problems. They should build up to OpenStax level as they are rebuilt.
 - N1: the Bar, Hydroponics, Shipping and Cargo screens are the old systems in the new look (seat cards, shelf, contracts);
@@ -82,7 +103,7 @@ _(Newest first.)_
 _(Paste batched feedback here or in chat, labelled **bug** or **design**. Newest first.)_
 
 - 2026-12-04 **design**: keep the current Bar behaviour where taking an order puts the pour UI in place of the
-  seats box. **In SPEC §3, built in N3.**
+  seats box. **Done in N3.**
 - 2026-12-04 **design**: polish everywhere; N2 go-ahead; boss problems must match the OpenStax chapter problems in
   complexity. **Done in N2 (SPEC §7).**
 - 2026-12-04 **design**: clean up the repo; keep `DESIGN.md` as a vague vision but make every design doc match what

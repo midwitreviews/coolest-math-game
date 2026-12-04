@@ -1,21 +1,29 @@
-// Bar tab: seats with customers, the ingredient shelf, the layered pour for drinks and the
-// extruder for snacks. Bar and Kitchen are one job. Open orders live in the save until served.
+// Bar tab (SPEC §3, §4): Seats (always full; serve any one, dismiss costs the streak), then Fixtures with
+// the renovation strip. Taking an order swaps the Seats panel for the order in the same place: mise en
+// place (drag the right bottles into the shaker), then the pour. The seats come back once it's served.
 import { h, mount, btn, bar } from '../ui/dom.js';
 import { G, now, markDirty, save, setProblem } from '../game.js';
 import { viewTitle } from '../ui/layout.js';
 import { B } from '../balance.js';
-import { barState, seatCount, streakCap, needs, canAccept, accept, turnAway, serve, lineText, itemLabel, menu, recipeUnlocked, snackUnlocked, newCustomer } from '../systems/bar.js';
-import { shelfCap, holdTotal, holdCap, isShelfItem } from '../systems/storage.js';
+import {
+  barState, seatCount, streakCap, needs, canAccept, accept, dismiss, serve, lineText, itemLabel, menu, recipeUnlocked, snackUnlocked,
+  newCustomer, tierDef, nextTier, fixtureGrade, fixtureEffect, fixtureCost, fixtureMaxed, canBuyFixture, buyFixture, renovationReady,
+  canRenovate, renovate, canBuySpeedRail, buySpeedRail, quote, mastered, canMuscleMemory, muscleMemory, signatureLevel, nextSignature,
+  priceOf, shortfall, buyShortfall, miseDrop, miseAuto, vesselDef, pouredValue, FIXTURE_IDS, tickBar, onRollAccel,
+} from '../systems/bar.js';
+import { rhoGml } from '../problems/bar-twists.js';
 import { gradeMinigame } from '../systems/grading.js';
 import { recordSolve } from '../systems/mastery.js';
 import { gearBonus, recipeFill, recipeBonus, ch1TolMult } from '../systems/stats.js';
 import { itemDef } from '../content/items.js';
-import { RECIPES, LAYER_COLOURS } from '../content/recipes.js';
+import { RECIPES, LAYER_COLOURS, FIXTURES, TIER_NAMES, CUSTOMER_TYPES } from '../content/recipes.js';
 import { fmtMoney, fmtNum, pct } from '../format.js';
 import { roadmapStrip, newTag } from '../ui/widgets.js';
 import { isNew, clearNew } from '../systems/roadmap.js';
 import { openManualModal } from '../ui/boss.js';
 import { unitsButton } from '../ui/units.js';
+import { gradeBadge } from '../ui/grades.js';
+import { toast } from '../ui/modal.js';
 
 export function barTolMult(s) { return (1 + gearBonus(s, 'barTol')) * ch1TolMult(s); }
 export function stars(fill) { const n = Math.round(fill * 5 - 1e-9); return '★'.repeat(n) + '☆'.repeat(5 - n); }
@@ -23,28 +31,43 @@ export function recipeStarsText(s, rid) {
   return `${stars(recipeFill(s, rid))} +${fmtNum(recipeBonus(s, rid), 2)} / ${B.recipes[rid].accel} m/s²`;
 }
 const cap = t => t[0].toUpperCase() + t.slice(1);
+const colour = name => LAYER_COLOURS[name] ?? '#5ee8ff';
+const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const targetMl = p => (p.unit === 'L' ? p.answer * 1000 : p.answer);
+const fmtVessel = (ml, v) => (vesselDef(v).unit === 'L' ? `${(ml / 1000).toFixed(3)} L` : `${ml.toFixed(1)} mL`);
+// What a customer wants, in words.
+export function orderTitle(c) {
+  if (c.kind === 'snack') return itemLabel('snack', c.id);
+  const r = RECIPES[c.id];
+  if (c.twist === 'round') return `${r.icon} Round of ${c.n} ${/(s|sh|ch|x)$/.test(r.name) ? r.name + 'es' : r.name + 's'}`;
+  if (c.twist === 'shaken') return `${r.icon} ${r.name}, shaken`;
+  if (c.tourist) return `${r.icon} ${r.name} in US units`;
+  return `${r.icon} ${r.name}`;
+}
 
 export const barView = {
   render(root) {
-    let result = null, holding = null, lastT = 0, holdStart = 0, raf = 0;
+    let result = null, holding = null, lastT = 0, holdStart = 0, raf = 0, miseMsg = null, seatPays = [];
     const body = h('div');
-    root.append(viewTitle('bar', '🍸 Bar', h('span.small.dim', 'Service · unit-volume, density, unit-length')), body);
+    const head = viewTitle('bar', '🍸 The Dive Bar', h('span.small.dim', 'Service · active job'));
+    root.append(head, body);
     const st = () => barState(G.state);
     const order = () => st().order;
 
     // --- shared hold-to-pour / extrude loop ---
     function startHold(kind) {
       const o = order();
-      if (!o || holding) return;
+      if (!o || holding || (o.kind === 'drink' && o.stage !== 'pour')) return;
       holding = kind; holdStart = lastT = performance.now();
       const loop = t => {
         if (!holding) return;
         const dt = (t - lastT) / 1000;
         if (o.kind === 'drink') {
-          const rate = holding === 'pour' ? B.bar.pourRate : B.bar.trickleRate;
+          const v = vesselDef(o.vessel);
+          const rate = holding === 'pour' ? v.pour : v.trickle;
           const l = o.lines[o.cur];
           const below = o.lines.slice(0, o.cur).reduce((a, x) => a + x.poured, 0);
-          l.poured = Math.min(B.bar.glassMl - below, l.poured + rate * dt); // stops at the brim
+          l.poured = Math.min(v.ml - below, l.poured + rate * dt); // stops at the brim
         } else {
           const v = B.extruder.startSpeed + B.extruder.accel * (t - holdStart) / 1000;
           o.length = Math.min(B.extruder.rulerMaxCm, o.length + v * dt);
@@ -57,8 +80,8 @@ export const barView = {
     function stopHold() { holding = null; cancelAnimationFrame(raf); updateHoldBtns(); }
     let holdBtns = [], live = null;
     function updateHoldBtns() { for (const [b, k] of holdBtns) b.classList.toggle('held', holding === k); }
-    function holdBtn(label, kind) {
-      const b = h('button.btn.hold', label);
+    function holdBtn(label, kind, cls = '') {
+      const b = h('button.btn.hold' + (cls ? '.' + cls : ''), label);
       b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); startHold(kind); });
       for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, stopHold);
       b.addEventListener('contextmenu', e => e.preventDefault());
@@ -68,20 +91,36 @@ export const barView = {
     function updateLive() { live?.(); }
 
     // --- actions ---
+    const commit = (...dirty) => { markDirty('inv', 'side', 'stats', ...dirty); save(); draw(); };
+    function setLineProblem(o) { setProblem(o.kind === 'drink' ? (o.stage === 'pour' ? o.lines[o.cur].p : null) : o.problem); }
     function doAccept(i) {
       const o = accept(G.state, i, G.rng, now());
       if (!o) return;
       clearNew(G.state, `${o.kind === 'drink' ? 'recipe' : 'snack'}:${o.id}`);
-      result = null;
-      setProblem(o.kind === 'drink' ? o.lines[0].p : o.problem);
-      markDirty('inv', 'side'); save(); draw();
+      result = null; miseMsg = null;
+      if (o.saved) toast(`The Press saved ${o.saved} produce.`, 'good');
+      setLineProblem(o);
+      commit();
     }
-    function doTurnAway(i) { turnAway(G.state, i, now()); markDirty('side'); save(); draw(); }
+    function doDismiss(i) { dismiss(G.state, i, G.rng); commit(); }
+    function doQuick(i) {
+      const r = muscleMemory(G.state, i, G.rng);
+      if (!r) return;
+      result = null;
+      toast(`⚡ Muscle Memory: ${RECIPES[r.id].name} for ${r.name}, ${fmtMoney(r.pay)}.`, 'good');
+      commit();
+    }
+    function drop(name) {
+      const r = miseDrop(G.state, name);
+      miseMsg = r.ok ? null : r.msg;
+      if (r.done) setLineProblem(order());
+      save(); draw();
+    }
     function nextLine() {
-      const o = order(); if (!o || o.kind !== 'drink') return;
+      const o = order(); if (!o || o.kind !== 'drink' || o.stage !== 'pour') return;
       stopHold();
       const l = o.lines[o.cur];
-      l.grade = gradeMinigame(l.p, String(l.poured), barTolMult(G.state));
+      l.grade = gradeMinigame(l.p, String(pouredValue(o, l)), barTolMult(G.state));
       recordSolve(G.state, l.p.type, l.grade.accuracy, (now() - o.startedAt) / 1000, now());
       o.cur++; o.startedAt = now();
       if (o.cur >= o.lines.length) {
@@ -99,16 +138,18 @@ export const barView = {
     }
     function finish(quality, perfect) {
       result = serve(G.state, quality, perfect, G.rng, now());
+      result.fresh = true;
       setProblem(null);
-      markDirty('inv', 'stats', 'side'); save(); draw();
+      commit();
     }
 
-    const typing = e => ['INPUT', 'TEXTAREA'].includes(e.target.tagName) || e.target.isContentEditable;
+    const typing = e => ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || e.target.isContentEditable;
     const onKeyDown = e => {
       if (typing(e) || document.querySelector('.modal-back')) return;
       const o = order();
       if (!o) return;
       if (o.kind === 'drink') {
+        if (o.stage !== 'pour') return;
         if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) startHold('pour'); }
         else if (e.key === 'Shift') { e.preventDefault(); if (!e.repeat) startHold('trickle'); }
         else if (e.key === 'Enter') { e.preventDefault(); nextLine(); }
@@ -123,92 +164,139 @@ export const barView = {
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
 
-    // --- pieces ---
+    // --- seats ---
     function streakBadge() {
-      const b = st(), c = streakCap(G.state);
-      return h('span.streak' + (b.streak > 1 ? '.on' : ''), { title: `Each serve at ${pct(B.bar.streakQuality)}+ quality adds ×${B.bar.streakStep} (cap ×${c}). Turning a customer away or a poor serve resets it. It multiplies money, XP and snack Mass.` },
-        `🔥 Streak ×${b.streak.toFixed(2)}`, h('span.small.dim', ` / ×${c}`));
+      const b = st(), c = streakCap(G.state), roll = onRollAccel(G.state, now());
+      return h('span.streak' + (b.streak > 1 ? '.on' : ''), { title: `Each serve at ${pct(B.bar.streakQuality)}+ quality adds ×${B.bar.streakStep} (cap ×${fmtNum(c, 3)}, raised by the Chalkboard). Dismissing a customer or a poor serve resets it. It multiplies money, XP and snack Mass.` },
+        `🔥 Streak ×${b.streak.toFixed(2)}`, h('span.small.dim', ` / ×${fmtNum(c, 3)}`),
+        roll > 0.0005 ? h('span.onroll', { title: `On a Roll: Accel from your streak, fading over ${B.bar.onRollFadeMin} min.` }, ` 🔥 On a Roll +${fmtNum(roll, 2)} m/s²`) : null);
     }
-    function shelfPanel() {
+    function stockLine() {
       const s = G.state;
-      const ids = Object.keys(s.inv).filter(id => s.inv[id] > 0 && isShelfItem(id));
-      const ht = holdTotal(s), hc = holdCap(s);
-      return h('div.panel.shelf', h('h3', '🗄️ Ingredient shelf'),
-        ids.length ? h('div.shelf-grid', ids.sort().map(id => {
-          const d = itemDef(id), n = s.inv[id], c = shelfCap(s, id);
-          return h('div.shelf-item', { title: `${d.name}: ${n} / ${c} on the shelf` }, h('span.shelf-ic', d.icon), h('span.small', d.name),
-            bar(n / c, `${n}/${c}`, n >= c ? 'full' : 'xp'));
-        })) : h('p.small.dim', 'Empty. Grow produce in Hydroponics and buy supplies at Cargo.'),
-        h('p.small.dim', '💧 Station Water: free and unlimited. ', `Cargo hold: ${ht}/${hc} (surplus produce, for export).`));
+      const ids = Object.keys(s.inv).filter(id => s.inv[id] > 0 && ['produce', 'supply'].includes(itemDef(id).type)).sort();
+      return h('div.stock.small', h('span.dim', 'Stock: '), ids.length ? ids.map(id => h('span.stockitem', { title: itemDef(id).name }, `${itemDef(id).icon}${s.inv[id]}`)) : h('span.dim', 'nothing yet'),
+        h('span.dim', ' · 💧 water is free'));
     }
     function ingChips(c) {
-      return needs(G.state, c).map(x => h('span.chip' + (x.have >= x.need ? '' : '.missing'), `${itemDef(x.id).icon} ${itemDef(x.id).name}${x.need > 1 ? ' ×' + x.need : ''} (${x.have})`))
-        .concat(B[c.kind === 'drink' ? 'recipes' : 'snacks'][c.id].ingredients.includes('water') ? [h('span.chip', '💧 water (free)')] : []);
+      return needs(G.state, c).map(x => h('span.chip' + (x.have >= x.need ? '' : '.missing'), { title: x.have >= x.need ? `${x.have} in stock` : x.basic ? 'A basic: buy it right here' : 'Produce: grow it in Hydroponics' },
+        `${itemDef(x.id).icon} ${itemDef(x.id).name}${x.need > 1 ? ' ×' + x.need : ''} (${x.have})`));
     }
     function seatCard(c, i) {
-      if (!c) return h('div.seat.empty', h('b', `Seat ${i + 1}`), h('p.small.dim', `Empty. Someone sits down every ~${B.bar.arrivalSec} s.`));
       const s = G.state;
-      const tags = [c.tourist ? h('span.tag.tourist', '🌍 Earth tourist: US units, tips ×2') : null, c.regular ? h('span.tag', '⭐ Regular: tips ×2') : null];
-      const extra = c.kind === 'drink' ? h('div.small.stars', recipeStarsText(s, c.id))
-        : h('div.small.good', `+${fmtNum(B.snacks[c.id].mass, 2)} kg Mass at 100% (× streak)`);
-      const busy = !!order();
+      if (!c) return h('div.cust.empty', h('p.dim', 'Nobody here yet.'));
+      const type = c.type ?? 'crew', T = CUSTOMER_TYPES[type];
+      const q = quote(s, c);
+      const payEl = h('div.pay', fmtMoney(q.total));
+      seatPays.push({ el: payEl, c });
       const nk = `${c.kind === 'drink' ? 'recipe' : 'snack'}:${c.id}`;
-      return h('div.seat', h('b', `Seat ${i + 1}: ${cap(c.name)}`), h('div.want', `wants a ${itemLabel(c.kind, c.id)} `, isNew(s, nk) ? newTag() : null), extra, ...tags,
-        h('div.chips', ingChips(c)),
-        h('div.row', btn('Accept', () => doAccept(i), 'primary', { disabled: !canAccept(s, i), title: busy ? 'Finish the open order first.' : '', 'data-accept': i }),
-          btn('Turn away', () => doTurnAway(i), 'small danger', { 'data-turnaway': i, title: 'Resets your streak' })));
+      const meta = [];
+      if (T.note) meta.push(h('div.meta', T.note));
+      if (c.kind === 'drink') {
+        if (mastered(s, c.id)) meta.push(h('div.meta.stars', `${stars(1)} mastered${canMuscleMemory(s, i) ? ` · one-click at ${pct(B.bar.muscleMemoryPay)}` : ''}`));
+        else meta.push(h('div.meta.stars', `${recipeStarsText(s, c.id)}${B.bar.types[type].stars > 1 ? ' · double ★ progress' : ''}`));
+        const nx = nextSignature(s, c.id);
+        if (nx) meta.push(h('div.meta.dim', `Signature: ${st().good[c.id] ?? 0}/${nx} good → price ×${B.bar.signatureMult}`));
+      } else meta.push(h('div.meta.good', `+${fmtNum(B.snacks[c.id].mass, 2)} kg Mass at 100% (× streak)`));
+      const sf = canAccept(s, i) ? null : shortfall(s, c);
+      const busy = !!order();
+      return h('div.cust' + (type === 'vip' ? '.hot' : ''), { 'data-seat': i },
+        h('div.face', T.icon), h('div.who', cap(c.name)),
+        h('span.cchip.c-' + type, type === 'table' ? `TABLE ×${c.n}` : T.name.toUpperCase()),
+        h('div.order', orderTitle(c), isNew(s, nk) ? newTag() : null),
+        payEl, meta, h('div.chips', ingChips(c)),
+        h('div.act',
+          canMuscleMemory(s, i) ? btn('⚡ Quick', () => doQuick(i), 'cyan', { title: `Muscle Memory: serve instantly at ${pct(B.bar.muscleMemoryPay)} pay, no XP`, 'data-quick': i }) : null,
+          sf && sf.cost > 0 ? btn(`Buy ${fmtMoney(sf.cost)}`, () => { if (buyShortfall(s, c)) commit(); }, 'primary', { disabled: s.money < sf.cost, title: `Buy ${Object.entries(sf.items).map(([id, n]) => `${n} ${itemDef(id).name}`).join(', ')}`, 'data-buyfor': i }) : null,
+          btn('Serve', () => doAccept(i), 'good', { disabled: !canAccept(s, i), title: busy ? 'Finish the open order first.' : !sf && !canAccept(s, i) ? 'Missing produce: grow it in Hydroponics.' : '', 'data-accept': i }),
+          btn('✕', () => doDismiss(i), 'danger', { title: 'Dismiss: a new customer sits down, but your streak resets', 'data-dismiss': i })));
     }
     function seatsPanel() {
       const b = st();
-      return h('div.panel', h('div.row', h('h3', '🛎️ Customers'), streakBadge()),
+      seatPays = [];
+      return h('div.panel.seatspanel', h('h3', `Seats · ${seatCount(G.state)}`, h('span.note', 'serve any one · ✕ dismiss resets your streak')),
+        h('div.row', streakBadge()), stockLine(),
         h('div.seats', b.seats.slice(0, seatCount(G.state)).map(seatCard)));
     }
-    function menuPanel() {
-      const s = G.state;
-      const drinks = Object.keys(B.recipes).filter(r => recipeUnlocked(s, r));
-      const snacks = Object.keys(B.snacks).filter(x => snackUnlocked(s, x));
-      const m = menu(s);
-      return h('details.panel', h('summary', h('b', `📜 Menu (${drinks.length + snacks.length})`)),
-        h('p.small.dim', 'Customers order evenly from what you can serve. Filled recipes still pay; unfilled ones are where Accel is.'),
-        h('table.t', drinks.map(r => h('tr', h('td', itemLabel('drink', r), isNew(s, 'recipe:' + r) ? newTag() : null), h('td.small.stars', recipeStarsText(s, r)), h('td.small', fmtMoney(B.recipes[r].price)),
-          h('td.small.dim', m.drinks.includes(r) ? '' : B.recipes[r].rare ? 'needs its rare ingredient' : 'opens with the Shipping Desk'))),
-          snacks.map(x => h('tr', h('td', itemLabel('snack', x), isNew(s, 'snack:' + x) ? newTag() : null), h('td.small.good', `+${B.snacks[x].mass} kg`), h('td.small', fmtMoney(B.snacks[x].price)), h('td')))));
+
+    // --- the order: mise en place, then the pour ---
+    function orderCard(o) {
+      const vessel = vesselDef(o.vessel);
+      const head = o.twist === 'round' ? `Round for a table of ${o.n}: pour each line for all ${o.n} into the pitcher (it reads L).`
+        : o.twist === 'shaken' ? `Shaken: the finished drink is ${o.lines[0].p.params.V} ${o.lines[0].p.params.unit}, and shaking adds ${pct(B.bar.meltFrac)} meltwater.`
+          : o.shooter ? 'Layered shooter: each layer by mass, densest at the bottom.'
+            : o.tourist ? 'Earth tourist: US units, and they tip double.' : null;
+      return h('div.order-card', h('div.small.dim', `${cap(o.name)} ordered:`), h('b', orderTitle(o)),
+        head ? h('div.small', head) : null,
+        o.lines.map((x, i) => h('div.ing' + (o.stage === 'pour' && i === o.cur ? '.cur' : o.stage === 'pour' && i < o.cur ? '.done' : ''),
+          h('span.swatch-dot', { style: { background: colour(x.name) } }),
+          `${o.stage === 'pour' ? (i === o.cur ? '▶ ' : i < o.cur ? '✓ ' : '· ') : '· '}${lineText(x)}`,
+          o.stage === 'pour' && i < o.cur ? h('span.small', ` (${fmtVessel(x.poured, o.vessel)}, ${pct(x.grade.accuracy)})`) : null)),
+        h('div.small.dim', `Vessel: ${o.vessel} (${vessel.unit === 'L' ? `${vessel.ml / 1000} L` : `${vessel.ml} mL`}).`));
     }
-    function glass(o) {
-      const layers = o.lines.map((l, i) => h('div.layer', { style: { background: LAYER_COLOURS[l.name] ?? '#5ee8ff' }, 'data-i': i }));
-      const ticks = [];
-      for (let ml = 10; ml < B.bar.glassMl; ml += 10) {
-        const major = ml % 50 === 0;
-        ticks.push(h('div.tick' + (major ? '.major' : ''), { style: { bottom: (ml / B.bar.glassMl * 100) + '%' } }, major ? h('span', ml) : null));
+    function bottleEl(b, o) {
+      const used = o.dropped.includes(b.name);
+      const el = h('div.bottle' + (used ? '.used' : ''), { draggable: used ? 'false' : 'true', 'data-bottle': b.name, title: o.shooter ? b.name : `${b.name}, ρ = ${b.rho} g/mL` },
+        h('div.bottle-glass', h('i', { style: { background: colour(b.of ?? b.name) } })),
+        h('div.bottle-name', b.name), o.shooter ? null : h('div.small.dim', `ρ ${b.rho} g/mL`));
+      if (!used) {
+        el.addEventListener('dragstart', e => { e.dataTransfer.setData('text/plain', b.name); el.classList.add('dragging'); });
+        el.addEventListener('dragend', () => el.classList.remove('dragging'));
+        el.addEventListener('click', () => drop(b.name));
       }
-      const el = h('div.gauge.glass', h('div.layers', layers), ticks);
+      return el;
+    }
+    function miseScreen(o) {
+      const shaker = h('div.shaker' + (o.shooter ? '.shotglass' : ''),
+        h('div.shaker-title', o.shooter ? 'Shot glass (bottom first)' : 'Shaker'),
+        o.dropped.length ? h('ol.dropped', (o.shooter ? o.dropped.slice().reverse() : o.dropped).map(n => h('li', h('span.swatch-dot', { style: { background: colour(n) } }), n)))
+          : h('div.small.dim', 'Drag bottles here (or click them).'));
+      shaker.addEventListener('dragover', e => { e.preventDefault(); shaker.classList.add('over'); });
+      shaker.addEventListener('dragleave', () => shaker.classList.remove('over'));
+      shaker.addEventListener('drop', e => { e.preventDefault(); shaker.classList.remove('over'); drop(e.dataTransfer.getData('text/plain')); });
+      const need = new Set(o.lines.map(l => l.name)).size;
+      return h('div.panel.orderpanel', h('h3', `Mise en place · ${orderTitle(o)} for ${o.name}`, h('span.note', `${o.dropped.length}/${need} in`)),
+        h('div.row.top', orderCard(o),
+          h('div.col.misecol',
+            h('p.small', o.shooter ? 'Drop the layers in the order you will pour them: the first one is the bottom layer, so start with the densest. Compare the densities on the card, in the same units.'
+              : 'Find each bottle on the order card. Watch out for look-alikes on the shelf.'),
+            h('div.bottles', o.shelf.map(b => bottleEl(b, o))),
+            shaker,
+            miseMsg ? h('div.result.bad.small', miseMsg) : null,
+            !o.shooter && !st().speedRail ? h('div.small.dim', `The Speed Rail (${fmtMoney(B.bar.speedRailPrice)}, under Fixtures) does this step for you.`) : null)));
+    }
+    function vesselGauge(o) {
+      const v = vesselDef(o.vessel);
+      const layers = o.lines.map((l, i) => h('div.layer', { style: { background: colour(l.name) }, 'data-i': i }));
+      const ticks = [];
+      for (let ml = v.tick; ml < v.ml; ml += v.tick) {
+        const major = ml % v.major === 0;
+        ticks.push(h('div.tick' + (major ? '.major' : ''), { style: { bottom: (ml / v.ml * 100) + '%' } }, major ? h('span', v.unit === 'L' ? (ml / 1000).toFixed(1) : ml) : null));
+      }
+      const el = h(`div.gauge.glass.v-${o.vessel}`, h('div.layers', layers), ticks);
       el.layers = layers;
       return el;
     }
     function pourScreen(o) {
       holdBtns = [];
-      const l = o.lines[o.cur];
-      const g = glass(o), readout = h('div.readout'), total = h('div.small.dim');
+      const v = vesselDef(o.vessel), l = o.lines[o.cur];
+      const g = vesselGauge(o), readout = h('div.readout'), total = h('div.small.dim');
       live = () => {
-        o.lines.forEach((x, i) => { g.layers[i].style.height = (x.poured / B.bar.glassMl * 100) + '%'; });
-        readout.textContent = `${o.lines[o.cur].poured.toFixed(1)} mL`;
+        o.lines.forEach((x, i) => { g.layers[i].style.height = (x.poured / v.ml * 100) + '%'; });
+        readout.textContent = fmtVessel(o.lines[o.cur].poured, o.vessel);
         const sum = o.lines.reduce((a, x) => a + x.poured, 0);
-        total.textContent = `Glass: ${sum.toFixed(0)} / ${B.bar.glassMl} mL${sum >= B.bar.glassMl - 0.05 ? ' (full to the brim)' : ''}`;
+        total.textContent = `${cap(o.vessel)}: ${fmtVessel(sum, o.vessel)} of ${fmtVessel(v.ml, o.vessel)}${sum >= v.ml - 0.05 ? ' (full to the brim)' : ''}`;
       };
-      const card = h('div.order-card', h('div.small.dim', `${cap(o.name)} ordered:`), h('b', itemLabel('drink', o.id)),
-        o.tourist ? h('div.small', '🌍 Earth tourist (US units)') : null,
-        o.lines.map((x, i) => h('div.ing' + (i === o.cur ? '.cur' : i < o.cur ? '.done' : ''),
-          h('span.swatch-dot', { style: { background: LAYER_COLOURS[x.name] ?? '#5ee8ff' } }), `${i === o.cur ? '▶ ' : i < o.cur ? '✓ ' : '· '}${lineText(x)}`,
-          i < o.cur ? h('span.small', ` — ${x.poured.toFixed(1)} mL (${pct(x.grade.accuracy)})`) : null)));
-      return h('div.panel', h('div.row', { style: { alignItems: 'flex-start', gap: '20px' } }, g,
-        h('div.col', { style: { flex: '1', minWidth: '240px' } }, card,
-          h('div.small.dim', `Line ${o.cur + 1} of ${o.lines.length}: ${lineText(l)}. The glass reads mL; each line pours its own layer.`),
-          readout, total,
-          h('div.row', holdBtn(`POUR ${B.bar.pourRate} mL/s`, 'pour'), holdBtn(`TRICKLE ${B.bar.trickleRate} mL/s`, 'trickle')),
-          h('div.row', btn(o.cur === o.lines.length - 1 ? 'Serve (Enter)' : 'Next line (Enter)', nextLine, 'good'),
-            btn('Empty this layer (⌫)', () => { l.poured = 0; updateLive(); }, 'small'),
-            btn('📚 Manual', () => openManualModal(l.p.type), 'small'), unitsButton(l.p)),
-          h('div.small.dim', h('span.kbd', 'Space'), ' pour · ', h('span.kbd', 'Shift'), ' trickle · ', h('span.kbd', 'Enter'), ' next'))));
+      const rate = x => (v.unit === 'L' ? `${x / 1000} L/s` : `${x} mL/s`);
+      return h('div.panel.orderpanel', h('h3', `Pouring · ${orderTitle(o)} for ${o.name}`, h('span.note', `line ${o.cur + 1} of ${o.lines.length}`)),
+        h('div.row.top', g,
+          h('div.col', { style: { flex: '1', minWidth: '260px' } }, orderCard(o),
+            h('div.small.dim', `Now: ${lineText(l)}${o.twist === 'round' ? ` × ${o.n}` : ''}. The ${o.vessel} reads ${v.unit}; each line pours its own layer.`),
+            readout, total,
+            h('div.row', holdBtn(`POUR ${rate(v.pour)}`, 'pour', 'primary'), holdBtn(`TRICKLE ${rate(v.trickle)}`, 'trickle')),
+            h('div.row', btn(o.cur === o.lines.length - 1 ? (o.twist === 'shaken' ? 'Shake & serve (Enter)' : 'Serve (Enter)') : 'Next line (Enter)', nextLine, 'good'),
+              btn('Empty this layer (⌫)', () => { l.poured = 0; updateLive(); }, 'small'),
+              btn('📚 Manual', () => openManualModal(l.p.type), 'small'), unitsButton(l.p)),
+            h('div.small.dim', h('span.kbd', 'Space'), ' pour · ', h('span.kbd', 'Shift'), ' trickle · ', h('span.kbd', 'Enter'), ' next'))));
     }
     function extruderScreen(o) {
       holdBtns = [];
@@ -216,10 +304,11 @@ export const barView = {
       for (let c = 0; c <= B.extruder.rulerMaxCm; c += 5) ticks.push(h('div.rt', { style: { left: (c / B.extruder.rulerMaxCm * 100) + '%', height: c % 10 === 0 ? '14px' : '7px' } }, c % 10 === 0 ? h('span', c) : null));
       const snackEl = h('div.snack'), readEl = h('div.readout');
       live = () => { snackEl.style.width = (o.length / B.extruder.rulerMaxCm * 100) + '%'; readEl.textContent = `${o.length.toFixed(1)} cm`; };
-      return h('div.panel', h('div.order-card', h('div.small.dim', `${cap(o.name)} ordered:`), h('b', `a ${o.problem.display} ${itemLabel('snack', o.id)}`)),
+      return h('div.panel.orderpanel', h('h3', `Kitchen · ${itemLabel('snack', o.id)} for ${o.name}`),
+        h('div.order-card', h('div.small.dim', `${cap(o.name)} ordered:`), h('b', `a ${o.problem.display} ${itemLabel('snack', o.id)}`)),
         h('p.small.dim', 'The ruler is in centimetres. Extrusion speeds up the longer you hold.'),
         h('div.ruler', snackEl, ticks), readEl,
-        h('div.row', holdBtn('EXTRUDE (hold)', 'extrude'), btn('Serve (Enter)', serveSnack, 'good'), btn('Scrap & restart (⌫)', () => { o.length = 0; updateLive(); }, 'small'),
+        h('div.row', holdBtn('EXTRUDE (hold)', 'extrude', 'primary'), btn('Serve (Enter)', serveSnack, 'good'), btn('Scrap & restart (⌫)', () => { o.length = 0; updateLive(); }, 'small'),
           btn('📚 Manual', () => openManualModal('unit-length'), 'small'), unitsButton(o.problem)),
         h('div.small.dim', h('span.kbd', 'Space'), ' extrude · ', h('span.kbd', 'Enter'), ' serve'));
     }
@@ -227,32 +316,112 @@ export const barView = {
       const r = result, o = r.order;
       const rows = o.kind === 'drink'
         ? h('table.t', h('tr', h('th', 'Line'), h('th', 'Poured'), h('th', 'Correct'), h('th', 'Accuracy')),
-          o.lines.map(x => h('tr', h('td', lineText(x)), h('td', `${x.poured.toFixed(1)} mL`), h('td', `${fmtNum(x.p.answer, 4)} mL`),
+          o.lines.map(x => h('tr', h('td', lineText(x)), h('td', fmtVessel(x.poured, o.vessel)), h('td', `${fmtNum(x.p.answer, 4)} ${x.p.unit}`),
             h('td', { cls: x.grade.perfect ? 'good' : x.grade.accuracy < 0.5 ? 'bad' : '' }, pct(x.grade.accuracy) + (x.grade.perfect ? ' ★' : '')))))
         : h('p', `Ordered ${o.problem.display} = ${fmtNum(o.problem.answer, 4)} cm. You made ${o.length.toFixed(1)} cm.`);
       const probs = o.kind === 'drink' ? o.lines.map(x => x.p) : [o.problem];
-      return h('div.panel.result-panel', h('h3', `${itemLabel(o.kind, o.id)} for ${o.name}: ${pct(r.quality)}${r.perfect ? ' — PERFECT!' : ''}`), rows,
+      let mixNote = null;
+      if (r.mixed) {
+        const i = o.lines.findIndex((l, k) => k > 0 && rhoGml(l.p.params) > rhoGml(o.lines[k - 1].p.params));
+        const a = o.lines[i - 1], b = o.lines[i];
+        mixNote = h('p.bad', `The layers mixed: ${b.name} (${fmtNum(rhoGml(b.p.params), 4)} g/mL) is denser than ${a.name} (${fmtNum(rhoGml(a.p.params), 4)} g/mL) below it, so it sank through. Quality ×${B.bar.shooterMixMult}.`);
+      }
+      const coin = h('span.coinpop', `+${fmtMoney(r.pay + r.tip)}`);
+      const el = h('div.panel.result-panel' + (r.fresh && !reduced() ? '.fresh' : ''),
+        h('h3', `${orderTitle(o)} for ${o.name}: ${pct(r.quality)}${r.perfect ? ' · PERFECT!' : ''}`, coin), rows, mixNote,
         h('p', `Paid ${fmtMoney(r.pay)}${r.tip ? ` + tip ${fmtMoney(r.tip)}` : ''}${r.streakUsed > 1 ? ` (streak ×${r.streakUsed.toFixed(2)})` : ''}. +${Math.round(r.xp)} Bar XP.`,
           r.accelGain ? h('b.good', ` +${fmtNum(r.accelGain, 2)} m/s² Accel (${RECIPES[o.id].name} ${stars(recipeFill(G.state, o.id))}).`) : null,
-          o.kind === 'drink' && !r.accelGain && r.quality >= B.bar.streakQuality ? h('span.dim', ` ${RECIPES[o.id].name} is already full.`) : null,
+          r.signature ? h('b.amber', ` Signature drink: ${r.signature} good serves, price ×${fmtNum(Math.pow(B.bar.signatureMult, signatureLevel(G.state, o.id)), 3)}.`) : null,
           r.mass ? h('b.good', ` +${fmtNum(r.mass, 2)} kg Mass for good.`) : null,
           r.sheet ? ' They also left you a 📝 Cheat Sheet.' : '',
-          r.quality < B.bar.streakQuality ? h('span.bad', ` Below ${pct(B.bar.streakQuality)}: no recipe progress, streak reset.`) : h('span', ` Streak now ×${r.streak.toFixed(2)}.`)),
+          r.quality < B.bar.streakQuality ? h('span.bad', ` Below ${pct(B.bar.streakQuality)}: no star progress, streak reset.`) : h('span', ` Streak now ×${r.streak.toFixed(2)}.`)),
         h('details', h('summary.small', 'Worked solutions'), probs.map(p => h('div', h('div.small.dim', p.prompt), h('ol.steps', p.steps.map(x => h('li', x)))))),
         h('div.row', btn('OK', () => { result = null; draw(); }, 'small')));
+      r.fresh = false;
+      return el;
     }
+
+    // --- fixtures and the renovation ---
+    function effectText(id, grade) {
+      const e = fixtureEffect(G.state, id, grade);
+      switch (id) {
+        case 'glassware': return `drinks +${pct(e)}`;
+        case 'tipjar': return `tips +${pct(e)}`;
+        case 'neon': return `VIPs, tables, tourists ×${fmtNum(1 + e, 3)}`;
+        case 'chalkboard': return `streak cap ×${fmtNum(B.bar.streakCapBase + e, 3)}`;
+        case 'press': return `saves produce ${pct(e)}`;
+        default: return '';
+      }
+    }
+    function preview(fid) {
+      const b = st();
+      for (const { el, c } of seatPays) {
+        const before = quote(G.state, c).total;
+        if (!fid) { el.textContent = fmtMoney(before); el.classList.remove('preview'); continue; }
+        b.fixtures[fid]++;
+        const after = quote(G.state, c).total;
+        b.fixtures[fid]--;
+        if (Math.abs(after - before) < 0.005) continue;
+        el.textContent = `${fmtMoney(before)} → ${fmtMoney(after)}`; el.classList.add('preview');
+      }
+    }
+    function fixtureEl(id) {
+      const s = G.state, F = FIXTURES[id], g = fixtureGrade(s, id), t = tierDef(s);
+      const maxed = fixtureMaxed(s, id), cost = fixtureCost(s, id);
+      const look = F.looks[Math.min(F.looks.length - 1, B.barTiers.indexOf(t))];
+      const buy = btn(maxed ? `🔒 max for the ${TIER_NAMES[t.id]}` : fmtMoney(cost), () => { if (buyFixture(s, id)) { toast(`${F.name}: grade ${g + 1}.`, 'good'); commit(); } },
+        maxed ? 'small' : 'primary', { disabled: maxed || !canBuyFixture(s, id), 'data-fixture': id,
+          on: { mouseenter: () => preview(id), mouseleave: () => preview(null), focus: () => preview(id), blur: () => preview(null) } });
+      return h('div.fx' + (maxed ? '.capped' : '') + `.fx-${id}`, { title: `${F.name}: ${F.does}. Looks like ${look}.` },
+        h('div.obj' + (id === 'neon' && g > 0 ? '.glow' : ''), F.icon), h('div.nm', F.name), gradeBadge(g, F.does),
+        h('div.eff', h('b', effectText(id, g)), maxed ? h('div', `max for the ${TIER_NAMES[t.id]}`) : h('div', `→ ${effectText(id, g + 1)}`)),
+        buy);
+    }
+    function fixturesPanel() {
+      const s = G.state, b = st(), t = tierDef(s), nt = nextTier(s);
+      const done = FIXTURE_IDS.filter(f => fixtureMaxed(s, f)).length;
+      const rail = b.speedRail ? null : h('div.speedrail', h('span.big', '🛤️'), h('div', h('b', 'Speed Rail'), h('div.small.dim', 'A one-off: ingredients drop into the shaker by themselves. (Shooters still need you to pick the pour order.)')),
+        btn(fmtMoney(B.bar.speedRailPrice), () => { if (buySpeedRail(s)) { toast('Speed Rail installed.', 'good'); commit(); } }, 'primary', { disabled: !canBuySpeedRail(s), 'data-speedrail': 1 }));
+      const reno = nt ? h('div.reno', h('span.big', '🏗️'),
+        h('div', h('b.renotitle', `Renovate: ${TIER_NAMES[nt.id]}`), h('div.pips', FIXTURE_IDS.map((f, i) => h('i' + (i < done ? '.on' : '')))),
+          h('div.small.dim', 'all 5 fixtures at ', gradeBadge(t.maxGrade), ` · then +1 seat, every drink +${pct(nt.payMult / t.payMult - 1)}, grades up to `, gradeBadge(nt.maxGrade), ' open, and a new look')),
+        btn(nt.later ? 'a later chapter' : fmtMoney(nt.cost), () => { if (renovate(s, G.rng)) { toast(`Renovated: welcome to the ${TIER_NAMES[nt.id]}!`, 'good'); celebrate(); commit(); } },
+          renovationReady(s) ? 'good' : 'small', { disabled: !canRenovate(s), 'data-renovate': 1, title: nt.later ? 'Not in the Chapter 1 demo' : '' })) : null;
+      return h('div.panel.fixtures', h('h3', 'Fixtures', h('span.note', 'hover a price to preview pay on every seat')),
+        rail, h('div.counter', FIXTURE_IDS.map(fixtureEl)), reno);
+    }
+    function celebrate() {
+      if (reduced()) return;
+      root.classList.remove('renovated'); void root.offsetWidth; root.classList.add('renovated');
+    }
+    function menuPanel() {
+      const s = G.state;
+      const drinks = Object.keys(B.recipes).filter(r => recipeUnlocked(s, r));
+      const snacks = Object.keys(B.snacks).filter(x => snackUnlocked(s, x));
+      return h('details.panel', h('summary', h('b', `📜 Menu (${drinks.length + snacks.length})`)),
+        h('p.small.dim', `Stars give Accel; ★5 is mastered (one-click serves for plain orders). Every ${B.bar.signatureAt.join(' / ')} good serves raise a recipe's price ×${B.bar.signatureMult}.`),
+        h('table.t', drinks.map(r => h('tr', h('td', itemLabel('drink', r), isNew(s, 'recipe:' + r) ? newTag() : null), h('td.small.stars', recipeStarsText(s, r)),
+          h('td.small', fmtMoney(priceOf(s, 'drink', r))), h('td.small.dim', nextSignature(s, r) ? `${st().good[r] ?? 0}/${nextSignature(s, r)} to the next signature` : 'top signature'))),
+        snacks.map(x => h('tr', h('td', itemLabel('snack', x), isNew(s, 'snack:' + x) ? newTag() : null), h('td.small.good', `+${B.snacks[x].mass} kg`), h('td.small', fmtMoney(B.snacks[x].price)), h('td')))));
+    }
+
     let sig = '';
-    const signature = () => JSON.stringify(st().seats.map(c => c ? c.id + c.name : '-')) + '|' + !!order() + '|' + seatCount(G.state);
+    const signature = () => JSON.stringify(st().seats.map(c => c ? c.id + c.name : '-')) + '|' + !!order() + '|' + seatCount(G.state) + '|' + Math.floor(G.state.money);
     function draw() {
       live = null;
-      const o = order();
+      const o = order(), s = G.state, t = tierDef(s);
+      if (o?.kind === 'drink' && o.stage === 'mise' && st().speedRail && miseAuto(s)) setLineProblem(o);
       sig = signature();
-      if (o) mount(body, roadmapStrip('bar'), o.kind === 'drink' ? pourScreen(o) : extruderScreen(o), shelfPanel());
-      else mount(body, roadmapStrip('bar'), result ? resultPanel() : null, seatsPanel(), shelfPanel(), menuPanel());
+      head.firstChild.textContent = `🍸 The ${TIER_NAMES[t.id]}`;
+      for (const x of B.barTiers) root.classList.toggle(`bar-tier-${x.id}`, x === t);
+      root.classList.add('barview');
+      const main = o ? (o.kind === 'snack' ? extruderScreen(o) : o.stage === 'mise' ? miseScreen(o) : pourScreen(o)) : seatsPanel();
+      mount(body, roadmapStrip('bar'), result && !o ? resultPanel() : null, main, fixturesPanel(), menuPanel());
       updateLive();
     }
+    tickBar(G.state, G.rng);
     const o0 = order();
-    if (o0) setProblem(o0.kind === 'drink' ? o0.lines[o0.cur].p : o0.problem);
+    if (o0) setLineProblem(o0);
     draw();
     return {
       tick() { if (!order() && signature() !== sig) draw(); },
@@ -261,14 +430,21 @@ export const barView = {
       autoplay() {
         const s = G.state, b = st();
         if (!order()) {
+          tickBar(s, G.rng);
           let i = b.seats.findIndex(c => c);
-          if (i < 0) { i = 0; b.seats[0] = newCustomer(s, G.rng); } // smoke test: don't wait for an arrival
+          if (i < 0) { i = 0; b.seats[0] = newCustomer(s, G.rng); }
           for (const x of needs(s, b.seats[i])) if (x.have < x.need) s.inv[x.id] = x.need; // smoke test: stock what's missing
           doAccept(i);
         }
         const o = order();
-        if (o.kind === 'drink') while (order()) { o.lines[o.cur].poured = o.lines[o.cur].p.answer; nextLine(); }
-        else { o.length = o.problem.answer; serveSnack(); }
+        if (o.kind === 'drink') {
+          if (o.stage === 'mise') {
+            const names = [...new Set(o.lines.map(l => l.name))];
+            if (o.shooter) names.sort((a, c) => rhoGml(o.lines.find(l => l.name === c).p.params) - rhoGml(o.lines.find(l => l.name === a).p.params));
+            for (const n of names) miseDrop(s, n);
+          }
+          while (order()) { o.lines[o.cur].poured = targetMl(o.lines[o.cur].p); nextLine(); }
+        } else { o.length = o.problem.answer; serveSnack(); }
         return result;
       },
     };

@@ -1,9 +1,9 @@
 // Stats:
 //   Force = Mass × Accel
 //   Mass  = (base + food Mass) × (1 + Σ equipped gear Mass %)     gear % add, never multiply
-//   Accel = base + Σ recipe Accel bonuses                           each recipe fills to its own cap
-// Mastery gives no Accel in chapter 1 (§2.4).
+//   Accel = base + Σ recipe Accel bonuses + job levels + On a Roll   each recipe fills to its own cap
 import { B } from '../balance.js';
+import { jobLevel } from './jobs.js';
 import { itemDef } from '../content/items.js';
 
 // Gear tolerance bonus for chapter 1 drills (Lab Coat and the like).
@@ -43,8 +43,10 @@ export function computeStats(state, now = Date.now(), equipOverride = null) {
     const b = recipeBonus(state, rid);
     if (b > 0) { recipeAccel += b; recipeParts.push([rid, b]); }
   }
-  const accel = B.stats.baseAccel + recipeAccel;
-  return { mass, accel, force: mass * accel, food, gearPct, gearParts, recipeAccel, recipeParts,
+  const levelAccel = B.stats.levelAccel * Object.keys(B.jobs.xpTables).reduce((a, j) => a + jobLevel(state, j) - 1, 0);
+  const roll = onRollAccel(state, now);
+  const accel = B.stats.baseAccel + recipeAccel + levelAccel + roll;
+  return { mass, accel, force: mass * accel, food, gearPct, gearParts, recipeAccel, recipeParts, levelAccel, roll,
     // legacy fields read by shelved views
     mult: 1, gearMass: mass - (B.stats.baseMass + food), gearAccel: 0, ranks: 0 };
 }
@@ -56,4 +58,11 @@ export function deltaForce(state, itemId, slot, now = Date.now()) {
   const base = computeStats(state, now).force;
   const eq = { ...state.equip, [slot]: itemId };
   return computeStats(state, now, eq).force - base;
+}
+// On a Roll (SPEC §1): an Accel buff from the Bar streak at the last good serve, fading over onRollFadeMin.
+export function onRollAccel(state, now) {
+  const b = state.bar;
+  if (!b?.rollAt) return 0;
+  const left = 1 - (now - b.rollAt) / (B.bar.onRollFadeMin * B.time.MIN);
+  return left > 0 ? Math.max(0, ((b.rollStreak ?? 1) - 1) * B.bar.onRollPerStreak * left) : 0;
 }

@@ -9,7 +9,7 @@ import { jobLevel } from './jobs.js';
 export function tick(state, rng, now = Date.now()) {
   tickHydro(state, rng, now);
   syncRoadmaps(state);
-  tickBar(state, rng, now);
+  tickBar(state, rng); // the Bar is fully active: seats refill at once, nothing happens offline
   tickShipping(state, rng, now);
   state.lastTick = now;
   state.lastSeen = now;

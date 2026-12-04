@@ -5,8 +5,6 @@ import { RNG } from '../src/rng.js';
 import { defaultState } from '../src/state.js';
 import { xpForLevel } from '../src/systems/jobs.js';
 import { shipState, slotCount, tickShipping, openOutposts, wantPool, newContract, canShip, ship, grantGear, pin, starsFor, refreshMs } from '../src/systems/shipping.js';
-import { holdCap, shelfCap } from '../src/systems/storage.js';
-import { menu } from '../src/systems/bar.js';
 import { catchUp } from '../src/systems/tick.js';
 import { gearStars } from '../src/systems/stats.js';
 
@@ -52,7 +50,7 @@ test('outposts only want produce you can grow and imports you have received', ()
     assert.equal(c.rush, false, 'no Rush before Lv 8');
   }
 });
-test('ship: goods consumed (hold first), imports × stars, XP, rare recipe unlocked on first receipt, gear roll at ★★★', () => {
+test('ship: goods consumed (hold first), imports × stars, XP, gear roll at ★★★', () => {
   const s = desk(); const rng = new RNG(4);
   const sh = shipState(s);
   const c = { outpost: 'rigel', wants: { lime: 6 }, offers: { comet_ice: 2, vacuum_vanilla: 3 }, upgrades: {}, rush: false, problem: { answer: 1000, prompt: 'x', unit: 'drinks', steps: [] }, at: 0 };
@@ -65,24 +63,19 @@ test('ship: goods consumed (hold first), imports × stars, XP, rare recipe unloc
   assert.equal(s.storage.hold.lime, undefined); assert.equal(s.inv.lime, 1, 'hold emptied first');
   assert.equal(s.inv.comet_ice, 4); assert.equal(s.inv.vacuum_vanilla, 6);
   assert.equal(s.jobs.shipping.xp, B.shipping.xp[3]);
-  assert.ok(s.bar.rareKnown.comet_cooler && s.newBadges['recipe:comet_cooler']);
   assert.equal(r.gear.length, 1); assert.ok(B.outposts.rigel.gear.includes(r.gear[0].id));
-  s.unlocks.shipping = true; assert.ok(menu(s).drinks.includes('comet_cooler'), 'held rare ingredient → orderable');
   assert.equal(sh.slots[0], null); assert.equal(sh.nextAt[0], refreshMs(s));
   // ★ (factor 5 off): ×1.25 rounded, no gear
   sh.slots = [{ ...c, wants: { lime: 1 }, offers: { vacuum_vanilla: 4 } }];
   const r1 = ship(s, 0, 5000, rng, 0);
   assert.equal(r1.stars, 1); assert.equal(s.inv.vacuum_vanilla + (s.storage.hold.vacuum_vanilla ?? 0), 6 + 5); assert.equal(r1.gear.length, 0);
 });
-test('imports overflow to the hold; Customs upgrades raise shelving and the hold', () => {
+test('imports go straight into the inventory (no shelf caps)', () => {
   const s = desk(); const rng = new RNG(5);
   s.inv.wheat = 2;
-  shipState(s).slots = [{ outpost: 'customs', wants: { wheat: 2 }, offers: { whiskey_essence: 14 }, upgrades: { shelving: 1, hold: 2 }, rush: false, problem: { answer: 10, steps: [] }, at: 0 }];
-  const cap = holdCap(s), shelf = shelfCap(s, 'wheat');
+  shipState(s).slots = [{ outpost: 'customs', wants: { wheat: 2 }, offers: { whiskey_essence: 14 }, upgrades: {}, rush: false, problem: { answer: 10, steps: [] }, at: 0 }];
   ship(s, 0, 1e6, rng, 0);
-  assert.equal(s.inv.whiskey_essence, B.storage.shelfBase); assert.equal(s.storage.hold.whiskey_essence, 4);
-  assert.equal(shelfCap(s, 'wheat'), shelf + B.storage.shelvingStep);
-  assert.equal(holdCap(s), cap + 2 * B.shipping.holdUpgrade);
+  assert.ok(s.inv.whiskey_essence >= 14); assert.deepEqual(s.storage.hold, {});
 });
 test('duplicate gear adds stars up to ★5', () => {
   const s = desk();

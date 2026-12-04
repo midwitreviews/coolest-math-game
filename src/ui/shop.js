@@ -10,7 +10,7 @@ import { computeStats, gearStars, gearMassPct, starMult } from '../systems/stats
 import { currentBoss, bossMaxHP, hitsToKill, bossMinHits } from '../systems/boss.js';
 import { fmtMoney, fmtNum, fmtSI } from '../format.js';
 import { toast, tooltip } from './modal.js';
-import { isShelfItem, shelfRoom, shelfCap, storage, shelvingPrice, holdTotal, holdCap } from '../systems/storage.js';
+import { storage } from '../systems/storage.js';
 import { itemTip } from './inventory.js';
 
 export const DOLL = ['head', 'suit', 'gloves', 'boots', 'back', 'trinket1', 'trinket2'];
@@ -92,7 +92,7 @@ function locker() {
       h('table.t', h('tr', h('th', 'Item'), h('th', 'Effect'), h('th', 'If you wear it'), h('th', '')), shopRows)),
     h('div.panel', h('h3', '📦 Everything else'),
       others.length ? h('div.chips.inv', others.map(id => { const c = h('span.chip', `${itemDef(id).icon} ${itemDef(id).name} ×${s.inv[id]}`); tooltip(c, () => itemTip(id)); return c; })) : h('p.dim', 'Nothing.'),
-      h('p.small.dim', `Cargo hold (export only, ${holdTotal(s)}/${holdCap(s)}): `, hold.length ? hold.map(([id, n]) => `${itemDef(id).icon} ${n}`).join(' ') : 'empty')),
+      hold.length ? h('p.small.dim', 'Cargo hold (export only): ', hold.map(([id, n]) => `${itemDef(id).icon} ${n}`).join(' ')) : null),
   ];
 }
 function supplies() {
@@ -100,22 +100,19 @@ function supplies() {
   const ids = [...B.shop.tier1, ...(s.unlocks.snacks ? B.shop.snackSupplies : []), ...(tier2(s) ? B.shop.tier2 : [])];
   const rows = ids.map(id => {
     const d = itemDef(id), price = d.buy;
-    const room = isShelfItem(id) ? shelfRoom(s, id) : Infinity; // Cargo won't sell more than fits on the shelf
+    const room = Infinity;
     const buy = (n, each) => act(() => { if (s.money < each * n || n > room) return; addMoney(s, -each * n); add(s, id, n); });
     const pack = B.shop.bulkPack, packEach = price * B.shop.bulkDiscount;
     return h('tr', h('td', `${d.icon} ${d.name}`), h('td', fmtMoney(price)),
-      h('td.dim', isShelfItem(id) ? `${s.inv[id] ?? 0}/${shelfCap(s, id)}` : String(s.inv[id] ?? 0)),
+      h('td.dim', String(s.inv[id] ?? 0)),
       h('td', btn('Buy 1', () => buy(1, price), 'small', { disabled: s.money < price || room < 1, 'data-buy': id }), ' ',
         tier2(s) ? btn(`×${pack} pack ${fmtMoney(Math.round(packEach * pack))}`, () => buy(pack, Math.round(packEach * pack) / pack), 'small', { disabled: s.money < Math.round(packEach * pack) || room < pack, title: `${Math.round((1 - B.shop.bulkDiscount) * 100)}% off` })
           : btn(`×${pack}`, () => buy(pack, price), 'small', { disabled: s.money < price * pack || room < pack })));
   });
-  const sp = shelvingPrice(s), sv = storage(s).shelving ?? 0;
   return [
-    h('div.panel', h('h3', '🧺 Supplies'), h('p.small.dim', 'Ingredients go on the Bar shelf; Cargo only sells what fits.'),
-      h('table.t', h('tr', h('th', 'Item'), h('th', 'Price'), h('th', 'Shelf'), h('th', '')), rows),
+    h('div.panel', h('h3', '🧺 Supplies'), h('p.small.dim', 'Bar basics can also be bought right on a seat card when you run out.'),
+      h('table.t', h('tr', h('th', 'Item'), h('th', 'Price'), h('th', 'Have'), h('th', '')), rows),
       tier2(s) ? null : h('p.small.dim', `Bulk packs (×${B.shop.bulkPack}, ${Math.round((1 - B.shop.bulkDiscount) * 100)}% off) after the 1.5 boss.`)),
-    h('div.panel', h('h3', '🗄️ Shelving'), h('p', `+${B.storage.shelvingStep} to every shelf cap. Owned: ${sv} (every cap +${sv * B.storage.shelvingStep}).`),
-      btn(`Buy Shelving ${fmtMoney(sp)}`, () => act(() => { if (s.money < sp) return; addMoney(s, -sp); storage(s).shelving = sv + 1; toast(`Shelving ${sv + 1}: every shelf holds ${B.storage.shelvingStep} more.`); }), 'primary', { disabled: s.money < sp, 'data-shelving': 1 })),
     h('div.panel', h('h3', 'No selling'), h('p.small.dim', 'Cargo buys nothing. Money comes from the Bar; surplus produce goes out through the Shipping Desk.')),
   ];
 }

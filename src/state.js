@@ -2,7 +2,7 @@
 import { B } from './balance.js';
 
 export const SAVE_KEY = 'forceStation.save';
-export const VERSION = 4;
+export const VERSION = 5;
 // Saves older than this are wiped on load (the redesign), with a one-time notice.
 export const WIPE_BELOW = 4;
 export const JOBS = ['bar', 'hydro', 'shipping'];
@@ -18,7 +18,7 @@ export function defaultState(now = Date.now()) {
     equip: { head: null, suit: null, gloves: null, boots: null, back: null, trinket1: null, trinket2: null, ...B.start.equip },
     permMass: { food: 0 },
     gearStars: {},
-    storage: { shelving: 0, hold: {} },
+    storage: { hold: {} },
     shipping: { slots: [], nextAt: [], seen: {}, pinned: null, shipped: 0 },
     roadmapDone: {},
     newBadges: {},
@@ -28,7 +28,7 @@ export function defaultState(now = Date.now()) {
     boss: { idx: 0, phase: 0, hp: null, attempts: 0 },
     unlocks: {},
     market: {},
-    bar: { served: [], recipePoints: {} },
+    bar: { served: {}, recipePoints: {} },
     hydro: { trays: [] },
     rares: [],
     tutorialsSeen: {},
@@ -42,7 +42,10 @@ export function defaultState(now = Date.now()) {
 
 // Migration functions: MIGRATIONS[n] upgrades a version-n save to n+1. Versions below WIPE_BELOW
 // are not migrated: the rework changed every system, so the save is reset instead.
-export const MIGRATIONS = {};
+export const MIGRATIONS = {
+  // v4 → v5 (N3): the Bar was rebuilt (customer types, fixtures, tiers). Its state starts fresh; the rest is kept.
+  4: s => { s.bar = { recipePoints: s.bar?.recipePoints ?? {}, served: {}, seats: [] }; delete s.storage?.shelving; s.version = 5; return s; },
+};
 
 export function migrate(s) {
   if (!s || typeof s !== 'object') throw new Error('Bad save');

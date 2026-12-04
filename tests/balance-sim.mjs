@@ -6,7 +6,7 @@ import { newGame } from '../src/systems/newgame.js';
 import { tick } from '../src/systems/tick.js';
 import { computeStats } from '../src/systems/stats.js';
 import { jobLevel } from '../src/systems/jobs.js';
-import { barState, seatCount, canAccept, accept, serve, turnAway, needs } from '../src/systems/bar.js';
+import { barState, seatCount, canAccept, accept, serve, dismiss, needs, buyShortfall, shortfall, miseAuto, canMuscleMemory, muscleMemory, FIXTURE_IDS, fixtureCost, canBuyFixture, buyFixture, canRenovate, renovate, canBuySpeedRail, buySpeedRail } from '../src/systems/bar.js';
 import { ensureTrays, cropUnlocked, plant, harvest, isRipe, growTimeProblem } from '../src/systems/hydro.js';
 import { shipState, canShip, ship } from '../src/systems/shipping.js';
 import { currentBoss, ensureBoss, bossWaiting, bossMaxHP, bossMinHits, hitsToKill, damageFor } from '../src/systems/boss.js';
@@ -15,7 +15,8 @@ import { BOSSES } from '../src/content/bosses.js';
 import { CROPS } from '../src/content/crops.js';
 import { itemDef } from '../src/content/items.js';
 import { add, addMoney, equip } from '../src/systems/inventory.js';
-import { shelfRoom, shelfCap, available } from '../src/systems/storage.js';
+import { available } from '../src/systems/storage.js';
+const STOCK = 10; // produce the sim tries to keep in stock
 import { generate } from '../src/problems/registry.js';
 import { clearListeners } from '../src/events.js';
 
@@ -29,7 +30,8 @@ const quality = () => { let x = act.float(0, 1); for (const [q, p] of P.q) { if 
 const s = newGame(0, rng);
 let t = 0; // ms
 const step = sec => { t += sec * 1000; tick(s, rng, t); };
-const buy = (id, n = 1) => { const d = itemDef(id); if (!d.buy || s.money < d.buy * n) return false; if (d.type !== 'gear' && shelfRoom(s, id) < n && d.type !== 'seed') return false; addMoney(s, -d.buy * n); add(s, id, n, { silent: true }); return true; };
+const buy = (id, n = 1) => { const d = itemDef(id); if (!d.buy || s.money < d.buy * n) return false; addMoney(s, -d.buy * n); add(s, id, n, { silent: true }); return true; };
+const purchases = []; // [min, what]
 const log = [], clears = [], served = {}, away = {}, spent = {};
 let lastBossTry = -1e9, bossSince = 0, idx = -1;
 
@@ -41,6 +43,14 @@ function shopping() {
     if (cur && cur !== 'grey_jumpsuit' && (itemDef(cur).massPct ?? 0) >= d.massPct) continue;
     if (s.money >= d.buy + 10 && buy(id)) equip(s, id);
   }
+  // Bar: the Speed Rail first, then the cheapest fixture (keeping a little for basics), and renovate when ready
+  if (canBuySpeedRail(s)) { buySpeedRail(s); purchases.push([t / 60e3, 'speed rail']); }
+  if (canRenovate(s)) { renovate(s, rng); purchases.push([t / 60e3, 'RENOVATE']); }
+  for (;;) {
+    const f = FIXTURE_IDS.filter(x => canBuyFixture(s, x)).sort((a, c) => fixtureCost(s, a) - fixtureCost(s, c))[0];
+    if (!f || s.money < fixtureCost(s, f) + 15 || (barState(s).tier === 0 && FIXTURE_IDS.every(x => barState(s).fixtures[x] >= 6))) break;
+    buyFixture(s, f); purchases.push([t / 60e3, f]);
+  }
   // best Mass gear from shipments
   for (const id of Object.keys(s.inv)) { const d = itemDef(id); if (d.type === 'gear' && d.massPct && s.inv[id] > 0) { const cur = s.equip[d.slot]; if (!cur || cur === 'grey_jumpsuit' || (itemDef(cur).massPct ?? 0) < d.massPct) equip(s, id); } }
 }
@@ -48,15 +58,21 @@ function doBar() {
   const b = barState(s);
   for (let i = 0; i < seatCount(s); i++) {
     const c = b.seats[i]; if (!c) continue;
-    for (const x of needs(s, c)) if (x.have < x.need && itemDef(x.id).type === 'supply') buy(x.id, x.need - x.have + 2);
-    if (!canAccept(s, i)) { if (b.order) return false; const k = c.id + ':' + needs(s, c).filter(x => x.have < x.need).map(x => x.id).join('+'); away[k] = (away[k] ?? 0) + 1; turnAway(s, i, t); step(3); continue; }
+    if (!canAccept(s, i)) { const sf = shortfall(s, c); if (sf && sf.cost) buyShortfall(s, c); }
+    if (canMuscleMemory(s, i) && act.chance(0.5)) { muscleMemory(s, i, rng); step(3); return true; }
+    if (!canAccept(s, i)) continue;
     const o = accept(s, i, rng, t);
+    if (o.kind === 'drink' && o.stage === 'mise') { if (!miseAuto(s)) { for (const l of o.lines.slice().sort((x, y) => y.rho - x.rho)) o.dropped.push(l.name); o.stage = 'pour'; o.lines.sort((x, y) => y.rho - x.rho); } step(8); }
     step(o.kind === 'drink' ? 10 + P.lineSec * o.lines.length : P.snackSec);
     serve(s, quality(), false, rng, t); served[o.id] = (served[o.id] ?? 0) + 1;
     return true;
   }
+  // nobody can be served: dismiss the first customer whose produce is missing
+  const i = b.seats.findIndex(c => c && !canAccept(s, i0(c)));
+  if (i >= 0) { const c = b.seats[i]; const k = c.id + ':' + needs(s, c).filter(x => x.have < x.need).map(x => x.id).join('+'); away[k] = (away[k] ?? 0) + 1; dismiss(s, i, rng); step(3); }
   return false;
 }
+const i0 = c => barState(s).seats.indexOf(c);
 function doHydro(any = false) {
   const trays = ensureTrays(s); let did = false;
   trays.forEach((tr, i) => { if (tr && isRipe(tr, t)) { harvest(s, i, rng, t); step(3); did = true; } });
@@ -65,7 +81,7 @@ function doHydro(any = false) {
   // plant only what's short: shelf below cap, or a contract wants more than we have (counting what's growing)
   const want = {}; for (const c of shipState(s).slots) if (c) for (const [id, n] of Object.entries(c.wants)) want[id] = (want[id] ?? 0) + n;
   const growing = {}; for (const tr of ensureTrays(s)) if (tr) growing[CROPS[tr.crop].produce] = (growing[CROPS[tr.crop].produce] ?? 0) + B.crops[tr.crop].yield;
-  const deficit = c => { const id = CROPS[c].produce; return shelfCap(s, id) + (want[id] ?? 0) - available(s, id) - (growing[id] ?? 0); };
+  const deficit = c => { const id = CROPS[c].produce; return STOCK + (want[id] ?? 0) - available(s, id) - (growing[id] ?? 0); };
   crops.sort((a, b) => deficit(b) - deficit(a));
   for (const c of crops.filter(c => any || deficit(c) > 0)) {
     if (!(s.inv[CROPS[c].seed] > 0)) buy(CROPS[c].seed, 2);
@@ -107,18 +123,20 @@ function doBoss() {
   return true;
 }
 let nextLog = 0;
-while (t < 180 * 60e3 && currentBoss(s)) {
+while (t < (+process.env.MINUTES || 180) * 60e3 && currentBoss(s)) {
   clearListeners();
   if (t >= nextLog) { const st = computeStats(s, t); log.push([t / 60e3, st.mass, st.accel, st.force, currentBoss(s)?.section ?? '-', jobLevel(s, 'bar'), jobLevel(s, 'hydro'), jobLevel(s, 'shipping'), s.money]); nextLog += 5 * 60e3; }
   shopping();
   const t0 = t;
-  const which = doBoss() ? 'boss' : doHydro() ? 'hydro' : doShip() ? 'ship' : doBar() ? 'bar' : doHydro(true) ? 'hydro' : (step(5), 'idle');
+  const which = (!process.env.NOBOSS && doBoss()) ? 'boss' : doHydro() ? 'hydro' : doShip() ? 'ship' : doBar() ? 'bar' : doHydro(true) ? 'hydro' : (step(5), 'idle');
   spent[which] = (spent[which] ?? 0) + (t - t0) / 60e3;
 }
 const f = (x, d = 1) => x.toFixed(d).padStart(7);
 console.log(`seed ${seed}, ${expert ? 'expert' : 'learner'}`);
 console.log('   min    Mass   Accel   Force  boss  bar hyd shp  money');
 for (const r of log) console.log(`${f(r[0], 0)} ${f(r[1])} ${f(r[2], 3)} ${f(r[3])}  ${String(r[4]).padEnd(5)} ${String(r[5]).padStart(3)} ${String(r[6]).padStart(3)} ${String(r[7]).padStart(3)} ${f(r[8], 0)}`);
+console.log(`\nBar: tier ${barState(s).tier}, fixtures ${JSON.stringify(barState(s).fixtures)}, ${purchases.length} purchases; first 30 min: ${purchases.filter(p => p[0] <= 30).map(p => p[0].toFixed(0)).join(' ')}`);
+console.log(`renovated at: ${purchases.find(p => p[1] === 'RENOVATE')?.[0].toFixed(0) ?? 'never'} min`);
 console.log('\nboss clears:'); for (const c of clears) console.log(`  ${c.boss.padEnd(11)} at ${c.min.toFixed(0)} min, Force ${c.force.toFixed(0)} N, hits from full ${c.hits}`);
 if (process.env.DEBUG) console.log({ spent, served, away, points: s.bar.recipePoints, inv: s.inv, hold: s.storage.hold, equip: s.equip });
 console.log(`chapter done: ${currentBoss(s) ? 'NO' : 'yes'} at ${(t / 60e3).toFixed(0)} min`);

@@ -25,6 +25,7 @@ export const B = {
     // Force = Mass × Accel; Mass = (base + food Mass) × (1 + Σ gear Mass %); Accel = base + Σ recipe bonuses
     baseMass: 60,              // kg
     baseAccel: 1.0,            // m/s²
+    levelAccel: 0.01,          // m/s² per job level above 1, every job
   },
 
   // ---- Gear -------------------------------------------------------
@@ -83,49 +84,48 @@ export const B = {
   // Starters given when a node unlocks.
   starter: { seeds: 3, supplies: 3 },
 
-  // ---- Bar: drinks and snacks, one job -----------------------------
+  // ---- Bar: drinks and snacks, one job (SPEC §4) ----------------------
   bar: {
-    recipePoints: 5,           // points to fill a recipe's Accel bonus; a serve adds its quality
-    // seats and customers
-    seatsAtLevel: { 1: 1, 3: 2, 7: 3 }, // Bar level → seats (highest reached applies)
+    recipePoints: 5,           // star progress to master a recipe (★5); a serve adds quality × the customer's star mult
+    // customer types: w = odds weight, level = Bar level it starts at, pay/xp/stars = multipliers, tip = tip multiplier
+    types: {
+      crew: { w: 10, pay: 1, xp: 1, stars: 1 },
+      intern: { w: 4, pay: 0.6, xp: 0.6, stars: 1 },
+      table: { w: 3, level: 3, pay: 1, xp: 1.5, stars: 1, n: [2, 4] }, // pays for every drink in the round
+      vip: { w: 1.5, level: 5, pay: 3, xp: 2, stars: 2 },
+      tourist: { w: 2.5, level: 7, pay: 1, xp: 1.25, stars: 1, tip: 2 },
+    },
+    neonTypes: ['table', 'vip', 'tourist'], // the Neon Sign multiplies these weights
+    snackShare: 0.4,           // once snacks are unlocked: chance a crew customer orders a snack
+    shakenLevel: 9,            // Bar level for shaken drinks
+    shakenChance: 0.3,         // from then: chance a crew drink order is shaken (VIPs always want the hardest twist)
+    meltFrac: 0.2,             // shaking adds this fraction of the poured volume as meltwater
+    shooterMixMult: 0.5,       // a shooter poured in the wrong density order: quality × this
     substitutes: { starfruit: ['mutant_starfruit'] }, // used when the real ingredient runs out
-    arrivalSec: 40,            // an empty seat fills with a new customer every this many seconds (also offline)
-    touristChance: 0.25,       // after the 1.3b boss: share of drink customers who are Earth tourists (US units)
-    touristTipMult: 2,
-    regularsLevel: 9,          // Bar level: 1 in 5 customers is a Regular who tips double
-    regularChance: 0.2,
-    regularTipMult: 2,
-    snackShare: 0.4,           // once snacks are unlocked: chance a customer orders a snack (else a drink)
-    // the pour
-    pourRate: 25,              // mL/s
-    trickleRate: 4,            // mL/s
-    glassMl: 300,              // glass capacity; pouring stops at the brim
-    glassFill: 0.85,           // a recipe's target volumes sum to at most this fraction of the glass
+    // vessels: capacity (mL), pour and trickle rates (mL/s), the unit the readout shows, tick marks (mL)
+    vessels: {
+      glass: { ml: 300, pour: 25, trickle: 4, unit: 'mL', tick: 10, major: 50 },
+      pitcher: { ml: 1200, pour: 100, trickle: 12, unit: 'L', tick: 50, major: 200 },
+      shot: { ml: 60, pour: 6, trickle: 1.2, unit: 'mL', tick: 5, major: 20 },
+    },
+    glassFill: 0.85,           // an order's target volumes sum to at most this fraction of its vessel
     tol: 0.15,
     // rewards and streak
     tipQuality: 0.9,
-    tipFrac: 0.25,             // tip = price × this (× tourist/regular multipliers)
-    streakQuality: 0.7,        // serves at or above this extend the streak and fill recipe bonuses
+    tipFrac: 0.25,             // tip = price × this (× tip multipliers)
+    streakQuality: 0.7,        // serves at or above this extend the streak and fill star bars
     streakStep: 0.05,
-    streakCap: 1.25,
-    streakCapHigh: 1.5,        // from streakCapLevel
-    streakCapLevel: 5,
+    streakCapBase: 1.25,       // streak cap with no Chalkboard; the Chalkboard adds up to fixtures.chalkboard.A
+    muscleMemoryPay: 0.6,      // ★5 recipes: one-click serve at this share of the pay, no XP
+    signatureAt: [10, 25, 50, 100], // good serves of one recipe that raise its price
+    signatureMult: 1.5,        // × price at each signature milestone
+    onRollPerStreak: 0.2,      // On a Roll: Accel buff = (streak − 1) × this, right after a good serve
+    onRollFadeMin: 10,         // and it fades to 0 over this many minutes
     cheatSheetTipChance: 0.08, // per perfect drink: the customer tips a Cheat Sheet
     rubberGlovesTolMult: 1.05,
     goldenJiggerTolMult: 1.25,
-    xpPerServe: 10,            // base XP for a quality-1 serve (× recipe xpMult)
-  },
-
-  // ---- Storage -----------------------------------------------------
-  storage: {
-    shelfBase: 10,             // starting cap per Bar ingredient
-    shelvingStep: 5,           // each Shelving bought adds this to every cap
-    shelvingPrice: 40,         // × 1.5^n
-    shelvingGrowth: 1.5,
-    holdBase: 40,              // Cargo hold total capacity (produce overflow; export only)
-    // roadmap shelf bonuses
-    roadmapBonuses: [{ job: 'bar', level: 4, add: 5 }, { job: 'hydro', level: 9, add: 5, types: ['produce'] }],
-    holdBonuses: [{ job: 'shipping', level: 7, mult: 1.5 }], // Shipping Lv 7: hold +50%
+    xpPerServe: 10,            // base XP for a quality-1 serve (× recipe xp × type xp × streak)
+    speedRailPrice: 15,        // one-off: ingredients drop into the shaker by themselves
   },
 
   // ---- Snack extruder ---------------------------------------------
@@ -151,6 +151,7 @@ export const B = {
     trays: 2,                  // at the start
     traysAtLevel: { 3: 1, 7: 1 }, // Hydroponics level → extra trays (roadmap)
     greenhouseTrays: 2,        // the 1.3c boss's Greenhouse wing
+    bonusProduceLevel: 9,      // from this level, perfect harvests give +1 produce
     perfectLevel: 5,           // from this level, perfect harvests give perfectMultHigh and perfectSeedChanceHigh
     perfectMultHigh: 1.75,
     perfectSeedChanceHigh: 0.25,
@@ -212,24 +213,42 @@ B.recipes = {
   sugar_rush: { level: 6, lock: 'greenhouse', accel: 0.09, price: 13, xp: 1.9, ingredients: ['sugarcane', 'lime', 'water'], units: VOL1, rhoUnits: ['kg/m³'],
     lines: [{ ing: 'sugarcane', name: 'cane syrup', by: 'mass', rho: 1.33, ml: [30, 80] }, { ing: 'lime', name: 'lime juice', by: 'vol', ml: [20, 60] },
       { ing: 'water', name: 'station water', by: 'vol', ml: [40, 100] }] },
-  irish_coffee: { level: 8, accel: 0.10, price: 18, xp: 2.2, ingredients: ['coffee_beans', 'sugarcane', 'whiskey_essence'], units: VOL1, massLines: [1, 2],
+  irish_coffee: { level: 8, lock: 'greenhouse', accel: 0.10, price: 18, xp: 2.2, ingredients: ['coffee_beans', 'sugarcane', 'whiskey_essence'], units: VOL1, massLines: [1, 2],
     lines: [{ ing: 'coffee_beans', name: 'cold brew', by: 'vol', canMass: { name: 'ground coffee', rho: 0.40 }, ml: [60, 120] },
       { ing: 'sugarcane', name: 'cane syrup', by: 'mass', rho: 1.33, ml: [15, 40] },
       { ing: 'whiskey_essence', name: 'whiskey essence', by: 'vol', ml: [20, 50] }] },
   starfruit_sling: { level: 10, accel: 0.12, price: 25, xp: 2.6, ingredients: ['starfruit', 'vacuum_vanilla', 'ice'], units: VOL1,
     lines: [{ ing: 'starfruit', name: 'starfruit pulp', by: 'mass', rho: 1.08, ml: [40, 90] }, { ing: 'vacuum_vanilla', name: 'vanilla cream', by: 'mass', rho: 1.02, ml: [15, 40] },
       { ing: 'ice', name: 'crushed ice', by: 'vol', ml: [20, 50] }, { ing: 'water', name: 'station water', by: 'vol', ml: [20, 60], opt: true }] },
-  comet_cooler: { rare: 'comet_ice', accel: 0.10, price: 30, xp: 2.8, ingredients: ['comet_ice', 'lime', 'ice'], units: VOL1,
-    lines: [{ ing: 'comet_ice', name: 'comet meltwater', by: 'vol', ml: [50, 110] }, { ing: 'lime', name: 'lime juice', by: 'vol', ml: [20, 60] },
-      { ing: 'ice', name: 'crushed ice', by: 'vol', ml: [20, 60] }] },
-  nebula_nectar: { rare: 'nebula_syrup', accel: 0.11, price: 35, xp: 3, ingredients: ['nebula_syrup', 'berries', 'water'], units: VOL1,
-    lines: [{ ing: 'nebula_syrup', name: 'nebula syrup', by: 'mass', rho: 1.6, ml: [25, 70] }, { ing: 'berries', name: 'berry juice', by: 'vol', ml: [30, 80] },
-      { ing: 'water', name: 'station water', by: 'vol', ml: [40, 90] }] },
-  void_float: { rare: 'vacuum_vanilla', rareCount: 2, lock: 'tourists', accel: 0.11, price: 35, xp: 3, ingredients: ['vacuum_vanilla', 'vacuum_vanilla', 'ice'], units: ['tbsp', 'tsp'],
-    lines: [{ ing: 'vacuum_vanilla', name: 'vanilla extract', by: 'vol', ml: [10, 45] }, { ing: 'vacuum_vanilla', name: 'vacuum cream', by: 'vol', ml: [30, 90] },
-      { ing: 'ice', name: 'crushed ice', by: 'vol', ml: [15, 45] }] },
+  layered_shooter: { level: 5, accel: 0.08, price: 12, xp: 1.8, ingredients: ['berries', 'liqueur_set'], shooter: true, layers: 3,
+    // a layered shot: berry purée plus (layers − 1) of these, each poured by mass, densest at the bottom. ml: per-layer target.
+    lines: [{ ing: 'berries', name: 'berry purée', by: 'mass', rho: 1.05, ml: [12, 17] }],
+    pool: [{ ing: 'liqueur_set', name: 'grenadine', rho: 1.27 }, { ing: 'liqueur_set', name: 'coffee liqueur', rho: 1.16 },
+      { ing: 'liqueur_set', name: 'reactor-blue curaçao', rho: 1.09 }, { ing: 'liqueur_set', name: 'cream liqueur', rho: 0.99 },
+      { ing: 'liqueur_set', name: 'space whiskey', rho: 0.94 }] },
 };
 B.touristUnits = ['fl oz', 'cup', 'tbsp', 'tsp']; // Earth tourists order any drink in these
+// Bar basics: bought right on the seat card when you're out (SPEC §4.1). Produce comes from Hydroponics.
+B.barBasics = ['ice', 'liqueur_set', 'whiskey_essence', 'vacuum_vanilla'];
+
+// Grades α → ω (SPEC §9.3): one curve for every graded thing.
+//   cost of grade n = base × growth^n;  benefit at grade n = A × ln(1 + n) / ln(1 + 24)
+B.grades = { growth: 1.3, max: 24 };
+// Bar fixtures (SPEC §4.3). base: cost curve base ($); A: benefit at ω. looks: what it looks like per tier.
+B.fixtures = {
+  glassware: { base: 12, A: 1.5 },   // every drink pays +A × curve
+  tipjar: { base: 10, A: 2 },        // tips +A × curve
+  neon: { base: 15, A: 2 },          // good customer types: odds × (1 + A × curve)
+  chalkboard: { base: 10, A: 1.75 }, // streak cap = streakCapBase + A × curve
+  press: { base: 14, A: 0.6 },       // chance a drink doesn't use up its produce
+};
+// Bar tiers. maxGrade: fixture grade cap; seats; payMult: × every drink; cost: renovation price. later: not in the demo.
+B.barTiers = [
+  { id: 'dive', maxGrade: 6, seats: 2, payMult: 1, cost: 0 },
+  { id: 'lounge', maxGrade: 12, seats: 3, payMult: 1.25, cost: 2000 },
+  { id: 'cocktail', maxGrade: 18, seats: 4, payMult: 1.5625, cost: 25000, later: true },
+  { id: 'orbital', maxGrade: 24, seats: 5, payMult: 1.953125, cost: 300000, later: true },
+];
 
 // Item prices: buy (shop) and base sell value.
 B.prices = {
@@ -241,7 +260,7 @@ B.prices = {
   cheat_sheet: { sell: 10 },
   rubber_gloves: { buy: 60, sell: 20 }, work_boots: { buy: 60, sell: 20 }, oxygen_tank: { buy: 150, sell: 50 }, hard_hat: { buy: 120 }, padded_vest: { buy: 350 },
   // Bar supplies: snack prices roughly break even against these
-  ice: { buy: 1, sell: 3 }, dough: { buy: 2 }, salt: { buy: 1 }, bun: { buy: 2 }, synthmeat: { buy: 3 }, cheese: { buy: 3 },
+  ice: { buy: 1, sell: 3 }, liqueur_set: { buy: 3 }, whiskey_essence: { buy: 4 }, vacuum_vanilla: { buy: 5 }, dough: { buy: 2 }, salt: { buy: 1 }, bun: { buy: 2 }, synthmeat: { buy: 3 }, cheese: { buy: 3 },
   salvage_crate: { sell: 15 },
 };
 
@@ -262,15 +281,15 @@ B.crops = {
 // nodes describe live in their own tables above (tested to agree: tests/roadmap.test.mjs).
 B.roadmaps = {
   bar: {
-    1: [{ t: 'recipe', id: 'wheat_beer' }, { t: 'seat', n: 1 }, { t: 'snack', id: 'pretzel', lock: 'snacks' }],
+    1: [{ t: 'recipe', id: 'wheat_beer' }, { t: 'snack', id: 'pretzel', lock: 'snacks' }],
     2: [{ t: 'recipe', id: 'margarita' }],
-    3: [{ t: 'seat', n: 2 }, { t: 'snack', id: 'hotdog', lock: 'snacks' }],
-    4: [{ t: 'recipe', id: 'berry_smash' }, { t: 'shelf', text: 'Shelf +5 for every ingredient' }],
-    5: [{ t: 'perk', text: 'Streak cap ×1.5' }, { t: 'snack', id: 'sandwich', lock: 'snacks' }],
+    3: [{ t: 'twist', id: 'table', text: 'Rounds: tables of 2–4 order one drink each' }, { t: 'snack', id: 'hotdog', lock: 'snacks' }],
+    4: [{ t: 'recipe', id: 'berry_smash' }],
+    5: [{ t: 'recipe', id: 'layered_shooter' }, { t: 'twist', id: 'vip', text: 'VIPs: ×3 pay for the hardest twist you have' }, { t: 'snack', id: 'sandwich', lock: 'snacks' }],
     6: [{ t: 'recipe', id: 'sugar_rush', lock: 'greenhouse' }],
-    7: [{ t: 'seat', n: 3 }],
-    8: [{ t: 'recipe', id: 'irish_coffee' }, { t: 'snack', id: 'sub', lock: 'snacks' }],
-    9: [{ t: 'perk', text: 'Regulars: 1 in 5 customers tips double' }],
+    7: [{ t: 'twist', id: 'tourist', text: 'Earth tourists: fl oz, cup, tbsp, tsp; tips ×2' }],
+    8: [{ t: 'recipe', id: 'irish_coffee', lock: 'greenhouse' }, { t: 'snack', id: 'sub', lock: 'snacks' }],
+    9: [{ t: 'twist', id: 'shaken', text: 'Shaken drinks: +20% meltwater' }],
     10: [{ t: 'recipe', id: 'starfruit_sling' }],
   },
   hydro: {
@@ -282,7 +301,7 @@ B.roadmaps = {
     6: [{ t: 'crop', id: 'sugarcane', lock: 'greenhouse' }],
     7: [{ t: 'tray', n: 4 }],
     8: [{ t: 'crop', id: 'coffee' }],
-    9: [{ t: 'shelf', text: 'Shelf +5 for all produce' }],
+    9: [{ t: 'perk', text: 'Perfect harvests give +1 produce' }],
     10: [{ t: 'crop', id: 'starfruit' }, { t: 'perk', text: 'Mutant Starfruit seeds (rare, 5% on a perfect starfruit harvest)' }],
   },
   shipping: {
@@ -292,7 +311,7 @@ B.roadmaps = {
     4: [{ t: 'perk', text: 'Contracts refresh 25% faster' }],
     5: [{ t: 'outpost', id: 'rigel' }],
     6: [{ t: 'slot', n: 3 }],
-    7: [{ t: 'perk', text: 'Cargo hold +50%' }],
+    7: [{ t: 'perk', text: 'Bigger contracts: outposts want more at every level' }],
     8: [{ t: 'perk', text: 'Rush contracts: optional, 10-minute timer, double imports' }],
     9: [{ t: 'perk', text: '★★★ shipments roll the gear table twice' }],
     10: [{ t: 'perk', text: 'Standing order: pin one contract to repeat when filled' }],
@@ -319,7 +338,6 @@ B.shipping = {
   standingLevel: 10,           // pin one contract to repeat when filled
   rareWantMult: 3,             // a rare import wanted by Cantina Rigel counts as this many offer rolls
   customsMult: 2,              // Customs Office contracts: wants and offer rolls × this
-  holdUpgrade: 10,             // Customs Office hold upgrade: + this many hold slots
 };
 // Outposts. level: Shipping level (lock: boss flag instead); wants: produce (and imports for Rigel);
 // offers: weighted rolls { id, n: [min, max] } or { bundle: {id: n} } or { upgrade }; gear: the gear-roll table.
@@ -330,16 +348,16 @@ B.outposts = {
   verdant: { name: 'Verdant Botany Lab', crew: [10, 40], noun: 'botanists', level: 3, wants: ['berries', 'sugarcane', 'coffee_beans'],
     offers: [{ id: 'vacuum_vanilla', n: [2, 4], w: 5 }, { id: 'seed_coffee', n: [2, 3], w: 2 }, { id: 'seed_starfruit', n: [1, 2], w: 1 }],
     gear: ['green_thumb_gloves', 'watering_pack'] },
-  rigel: { name: 'Cantina Rigel', crew: [80, 300], noun: 'regulars', level: 5, wants: ['starfruit', 'coffee_beans', 'whiskey_essence', 'vacuum_vanilla', 'moon_salt', 'comet_ice', 'nebula_syrup'],
+  rigel: { name: 'Cantina Rigel', crew: [80, 300], noun: 'regulars', level: 5, wants: ['starfruit', 'coffee_beans', 'moon_salt', 'comet_ice', 'nebula_syrup'],
     offers: [{ id: 'comet_ice', n: [1, 2], w: 3 }, { id: 'nebula_syrup', n: [1, 2], w: 3 }, { id: 'vacuum_vanilla', n: [2, 4], w: 2 }],
     gear: ['golden_jigger', 'bartenders_vest'] },
   customs: { name: 'Customs Office', crew: [200, 600], noun: 'inspectors', lock: 'customsOffice', wants: ['wheat', 'lime', 'berries', 'sugarcane', 'coffee_beans', 'starfruit'],
-    offers: [{ upgrade: 'shelving', w: 2 }, { upgrade: 'hold', w: 2 }, { id: 'cheat_sheet', n: [1, 2], w: 2 },
+    offers: [{ id: 'cheat_sheet', n: [1, 2], w: 4 },
       { id: 'whiskey_essence', n: [2, 4], w: 1 }, { id: 'vacuum_vanilla', n: [2, 4], w: 1 }, { id: 'moon_salt', n: [1, 2], w: 1 },
       { id: 'comet_ice', n: [1, 2], w: 1 }, { id: 'nebula_syrup', n: [1, 2], w: 1 }],
     gear: ['lucky_dice'] },
 };
-B.roadmapLocks = { snacks: 'inspector', greenhouse: 'overgrown', tourists: 'smuggler', shipping: 'auditor', customsOffice: 'requisition' };
+B.roadmapLocks = { shipping: 'inspector', snacks: 'smuggler', greenhouse: 'overgrown', customsOffice: 'auditor' };
 B.roadmaps.shipping[1].push({ t: 'outpost', id: 'customs', lock: 'customsOffice' });
 
 // Snacks: all need the 1.3a boss. cm: ordered length range; mass: kg of permanent food Mass for a

@@ -7,7 +7,6 @@ import { RECIPES, SNACKS } from '../content/recipes.js';
 import { cropUnlocked } from './hydro.js';
 import { store, available, takeForExport, storage, isShelfItem } from './storage.js';
 import { add } from './inventory.js';
-import { barState } from './bar.js';
 import { gearBonus, gearStars } from './stats.js';
 import { generate } from '../problems/registry.js';
 import { recordSolve } from './mastery.js';
@@ -104,21 +103,8 @@ export function grantGear(state, id) {
   emit('drop', after > before ? `${itemDef(id).icon} ${itemDef(id).name} ★${after}!` : `${itemDef(id).icon} ${itemDef(id).name} is already ★${B.gear.maxStars}.`, { id });
   return { id, stars: after, dup: true, maxed: after === before };
 }
-// First receipt of a rare ingredient unlocks its rare recipe(s) (banner + NEW badge).
-function noteSeen(state, id) {
-  const sh = shipState(state);
-  if (sh.seen[id]) return;
-  sh.seen[id] = true;
-  const b = barState(state);
-  for (const [rid, r] of Object.entries(B.recipes)) if (r.rare === id && !b.rareKnown[rid]) {
-    b.rareKnown[rid] = true; state.newBadges[`recipe:${rid}`] = true;
-    emit('unlock', `Rare recipe: ${RECIPES[rid].icon} ${RECIPES[rid].name}!`, { job: 'bar', banner: 'RARE RECIPE!', rare: true });
-  }
-  for (const [sid, d] of Object.entries(B.snacks)) if (d.rare === id && !b.rareKnown[sid]) {
-    b.rareKnown[sid] = true; state.newBadges[`snack:${sid}`] = true;
-    emit('unlock', `Rare snack: ${SNACKS[sid].icon} ${SNACKS[sid].name}!`, { job: 'bar', banner: 'RARE RECIPE!', rare: true });
-  }
-}
+// Remember what has arrived (the Shipping Desk shows NEW for first receipts).
+function noteSeen(state, id) { shipState(state).seen[id] = true; }
 // Ship slot i with a customs-form guess. The goods go either way; stars scale the imports.
 export function ship(state, i, guess, rng, now, sec = 30) {
   const sh = shipState(state), c = sh.slots[i];
