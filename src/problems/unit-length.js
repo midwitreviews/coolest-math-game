@@ -4,13 +4,13 @@ import { OS, fa, M, U, Q, MQ, MU, FR, ANS } from './common.js';
 import { fmtVal } from '../format.js';
 
 export const LEN_CM = { mm: 0.1, cm: 1, m: 100, in: 2.54, ft: 30.48, yd: 91.44 };
-const POOLS = { 1: ['mm', 'cm', 'm'], 2: ['mm', 'cm', 'm', 'in', 'ft'], 3: ['mm', 'cm', 'm', 'in', 'ft', 'yd'] };
+export const LENGTH_POOLS = { 1: ['mm', 'cm', 'm'], 2: ['mm', 'cm', 'm', 'in', 'ft'], 3: ['mm', 'cm', 'm', 'in', 'ft', 'yd'] };
 
 export default {
   id: 'unit-length', title: 'Length unit conversion', section: '1.3',
   openstax: OS + '1-3-unit-conversion', par: 15,
   generate(rng, difficulty = 1, opts = {}) {
-    const pool = POOLS[Math.min(3, Math.max(1, difficulty))];
+    const pool = LENGTH_POOLS[Math.min(3, Math.max(1, difficulty))];
     let from, to, value;
     if (opts.targetCm) {
       to = 'cm';

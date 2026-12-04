@@ -1,12 +1,12 @@
 // Names and icons for the Bar's drink recipes and snacks (numbers live in B.recipes / B.snacks).
 export const RECIPES = {
-  wheat_beer: { name: 'Wheat Beer', icon: '🍺' },
-  margarita: { name: 'Margarita', icon: '🍸' },
-  berry_smash: { name: 'Berry Smash', icon: '🍹' },
-  sugar_rush: { name: 'Sugar Rush', icon: '🥤' },
-  irish_coffee: { name: 'Irish Coffee', icon: '☕' },
-  starfruit_sling: { name: 'Starfruit Sling', icon: '🍷' },
-  layered_shooter: { name: 'Layered Shooter', icon: '🥃' },
+  wheat_beer: { name: 'Wheat Beer', icon: '🍺', section: '1.2–1.3', teaches: 'Metric prefixes: the recipe gives each line in cL or L; pour it in mL.' },
+  margarita: { name: 'Margarita', icon: '🍸', section: '1.2–1.3', teaches: 'Metric prefixes again, with three lines to pour (the ice line is optional).' },
+  berry_smash: { name: 'Berry Smash', icon: '🍹', section: '1.3', teaches: 'Density: the berry purée is given as a mass in g; pour its volume, V = m ÷ ρ.' },
+  sugar_rush: { name: 'Sugar Rush', icon: '🥤', section: '1.3', teaches: 'Density in SI units: ρ is in kg/m³, so convert it to g/mL before V = m ÷ ρ.' },
+  irish_coffee: { name: 'Irish Coffee', icon: '☕', section: '1.3', teaches: 'Mixed lines: some by volume, some by mass (cane syrup, sometimes ground coffee), each with its own density.' },
+  starfruit_sling: { name: 'Starfruit Sling', icon: '🍷', section: '1.3', teaches: 'Two mass lines with different densities (starfruit pulp, vanilla cream) beside volume lines.' },
+  layered_shooter: { name: 'Layered Shooter', icon: '🥃', section: '1.3', teaches: 'Comparing densities: layer the liqueurs densest first (look-alikes have different ρ), and pour the purée by mass.' },
 };
 export function recipeName(id) { return RECIPES[id]?.name ?? id; }
 export const SNACKS = {

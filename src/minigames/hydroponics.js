@@ -12,12 +12,14 @@ import {
   hydroState, ghTier, nextGhTier, ghGrade, ghEffect, ghCost, ghMaxed, canBuyGh, buyGh, ghRenovationReady, canGhRenovate, ghRenovate,
   GH_FIXTURE_IDS, buyReplant, harvestAll, strainCrops, strainGrade, strainEffect, strainCost, canBreed, breed,
 } from '../systems/hydro.js';
+import { cropTeaches, HYDRO_TWISTS } from '../content/teaches.js';
+import { jobLevel } from '../systems/jobs.js';
 import { parseNumber } from '../systems/grading.js';
 import { fmtTime, fmtMoney, fmtNum, pct } from '../format.js';
 import { roadmapStrip, newTag } from '../ui/widgets.js';
 import { isNew, clearNew } from '../systems/roadmap.js';
 import { answerBox } from '../ui/problem.js';
-import { toast, modal } from '../ui/modal.js';
+import { toast, modal, tooltip } from '../ui/modal.js';
 import { openManualModal } from '../ui/boss.js';
 import { gradeBadge, gradeName } from '../ui/grades.js';
 import { stars } from './bar.js';
@@ -88,7 +90,7 @@ export const hydroView = {
           return btn(`${icon(c)} ${CROPS[c].name} (${seeds})`, () => choose(i, c), 'small', { disabled: !seeds, 'data-crop': c, title: cropMastered(s, c) ? 'Auto-Timer: plants itself' : `~${B.crops[c].growMin} min` });
         })));
       }
-      const title = h('b', `Tray ${i + 1}: ${icon(t.crop)} ${CROPS[t.crop].name}`);
+      const title = cropTitle(s, t.crop, `Tray ${i + 1}: `);
       if (t.stage === 'ask') {
         const p = t.problem;
         const tag = p.params?.twoPhase ? h('span.chip.twist', 'two-phase · ×2 yield') : p.twist === 'transplant' ? h('span.chip.twist', 'seedling') : null;
@@ -108,6 +110,11 @@ export const hydroView = {
       const txt = h('span'), barWrap = h('div');
       timers.push({ t, txt, barWrap });
       return h('div.tray.growing' + cls, h('div.trayhead', title, band), res, h('div.small', 'Ripe in ', txt), barWrap, tools);
+    }
+    // A crop's name in its Strain grade's colour, with the grade letter (SPEC §4.3 look).
+    function cropTitle(s, c, prefix = '') {
+      const g = strainGrade(s, c);
+      return h('b', prefix, `${icon(c)} `, gradeName(g, CROPS[c].name), ' ', gradeBadge(g, 'Strain'));
     }
     function traysPanel() {
       const s = G.state, H = hydroState(s), trays = ensureTrays(s);
@@ -133,14 +140,23 @@ export const hydroView = {
       return h('div.panel', h('h3', 'Seed packets', h('span.note', free >= 0 ? `click a packet to plant it in tray ${free + 1}` : 'all trays are busy')),
         h('div.seedpackets', crops.map(c => {
           const seeds = s.inv[CROPS[c].seed] ?? 0, prod = CROPS[c].produce, can = seeds > 0 && free >= 0, fill = cropFill(s, c), m = B.crops[c].mass ?? 0;
-          return h('div.packet' + (seeds ? '' : '.empty'), { 'data-packet': c, title: can ? `Plant in tray ${free + 1}` : seeds ? 'No empty tray' : 'No seeds: Cargo sells them; harvests give seeds back.',
+          const el = h('div.packet' + (seeds ? '' : '.empty'), { 'data-packet': c,
             on: { click: () => { if (can) choose(free, c); } } },
-            h('div', `${itemDef(prod).icon} `, gradeName(strainGrade(s, c), CROPS[c].name), isNew(s, 'crop:' + c) ? newTag() : null),
+            h('div', `${itemDef(prod).icon} `, gradeName(strainGrade(s, c), CROPS[c].name, 'b'), ' ', gradeBadge(strainGrade(s, c), 'Strain'), isNew(s, 'crop:' + c) ? newTag() : null),
             h('div.n', `${seeds} seed${seeds === 1 ? '' : 's'}`),
             h('div.small', `in stock: ${s.inv[prod] ?? 0} · ~${B.crops[c].growMin} min · yield ${B.crops[c].yield}`),
             m ? h('div.small.stars', `${stars(fill)} +${fmtNum(m * fill, 2)} / ${m} kg`) : null,
             cropMastered(s, c) ? h('div.small.good', 'Auto-Timer') : null);
+          tooltip(el, () => packetTip(s, c, can ? `Click to plant in tray ${free + 1}.` : seeds ? 'No empty tray.' : 'No seeds: Cargo sells them; harvests give seeds back.'));
+          return el;
         })));
+    }
+    // Hover a packet: what its timer question teaches, and the twists any crop can get at your level.
+    function packetTip(s, c, action) {
+      const T = cropTeaches(c), L = jobLevel(s, 'hydro');
+      return [h('b', `${icon(c)} ${CROPS[c].name}`), h('div.small.dim', `OpenStax §${T.section}`), h('div', T.text),
+        ...HYDRO_TWISTS().map(([lv, txt]) => h('div.small' + (L >= lv ? '' : '.dim'), `${L >= lv ? '•' : `🔒 Lv ${lv}:`} ${txt}`)),
+        h('div.small.dim', action)];
     }
 
     // --- Greenhouse fixtures and the renovation ---

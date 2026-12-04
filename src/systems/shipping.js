@@ -4,8 +4,8 @@
 import { B } from '../balance.js';
 import { jobLevel, addXp } from './jobs.js';
 import { itemDef } from '../content/items.js';
-import { CROPS } from '../content/crops.js';
-import { cropUnlocked, strainGrade } from './hydro.js';
+import { strainGrade } from './hydro.js';
+import { obtainable, cropOf } from './sources.js';
 import { available, takeForExport } from './storage.js';
 import { add } from './inventory.js';
 import { gearBonus, gearStars } from './stats.js';
@@ -57,10 +57,9 @@ export function outpostOpen(state, id) {
   return o.lock ? !!state.unlocks[o.lock] : jobLevel(state, 'shipping') >= o.level;
 }
 export const openOutposts = state => Object.keys(B.outposts).filter(id => outpostOpen(state, id));
-const cropOf = produce => Object.keys(CROPS).find(c => CROPS[c].produce === produce && c !== 'mutant_starfruit');
 // What an outpost can ask you for: produce you can grow, imports you have received at least once.
 export function wantPool(state, id) {
-  return B.outposts[id].wants.filter(w => itemDef(w).type === 'import' ? !!shipState(state).seen[w] : cropUnlocked(state, cropOf(w)));
+  return B.outposts[id].wants.filter(w => obtainable(state, w) && (itemDef(w).type !== 'import' || !!shipState(state).seen[w]));
 }
 // The customs form: an order-of-magnitude question (1, or 2 steps from Shipping Lv 4) until the Customs Office opens,
 // then a Fermi estimate.

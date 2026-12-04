@@ -143,11 +143,17 @@ The Bar is **fully active** in Chapter 1: nothing happens at the Bar while you'r
 
 | Type | From | Order | Worth |
 |---|---|---|---|
-| Crew | start | any unlocked recipe | base pay |
+| Crew | start | any recipe you can make | base pay |
 | Intern | start | the simplest recipe | ×0.6 pay, an easy streak builder |
 | Table of 2–4 | Lv 3 | a Round | pays for the whole table |
 | Earth tourist | Lv 7 | recipe in US units | tips ×2 |
 | VIP | Lv 5 | the hardest twist you have (shooter, shaken) | ×3 pay, ×2 ★ progress |
+
+**Only orders you can fill.** Customers (and outposts, §6) never ask for something you can't get yet:
+produce needs its crop unlocked in Hydroponics (or some in Cargo), imports must have come in a crate.
+A recipe on the menu that is waiting for an ingredient is dimmed with what it needs ("🍓 Berries:
+Hydroponics Lv 4"). **Hovering a menu item** shows the OpenStax section and the concept it teaches,
+as in the table above; hovering a seed packet does the same for its rate question and twists.
 | Critic | boss 5 | wants a receipt with sig figs | ×2 pay if the receipt is right |
 
 The odds of each type are in `balance.js`; the **Neon Sign** fixture raises the good ones.

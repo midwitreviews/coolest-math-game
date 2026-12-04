@@ -28,6 +28,7 @@ export function barState(state) {
 // Benefit curve: 0 at no grade, 1 at ω (SPEC §9.3).
 import { gradeCurve, gradeCost } from './grades.js';
 import { produceStrainBonus } from './hydro.js';
+import { allObtainable, sourceLock } from './sources.js';
 export { gradeCurve, gradeCost };
 export function tierDef(state) { return B.barTiers[barState(state).tier]; }
 export function seatCount(state) { return tierDef(state).seats; }
@@ -83,6 +84,16 @@ export function snackUnlocked(state, sid) {
   if (d.rare) return (state.inv[d.rare] ?? 0) > 0;
   return jobLevel(state, 'bar') >= d.level;
 }
+// On the menu but missing an ingredient you can't get yet (e.g. berries before Hydroponics Lv 4): customers don't order it.
+export function orderable(state, kind, id) {
+  const d = kind === 'drink' ? B.recipes[id] : B.snacks[id];
+  return (kind === 'drink' ? recipeUnlocked(state, id) : snackUnlocked(state, id)) && allObtainable(state, d.ingredients.filter(i => !FREE.has(i)));
+}
+// Why a menu item isn't ordered yet: the missing ingredients' sources (empty if it is).
+export function orderLocks(state, kind, id) {
+  const d = kind === 'drink' ? B.recipes[id] : B.snacks[id];
+  return d.ingredients.map(i => sourceLock(state, i)).filter(Boolean);
+}
 export function menu(state) {
   return {
     drinks: Object.keys(B.recipes).filter(r => recipeUnlocked(state, r)),
@@ -106,8 +117,11 @@ function weighted(rng, weights) {
   return e[e.length - 1][0];
 }
 export function newCustomer(state, rng, { type: forceType, recipe } = {}) {
-  const m = menu(state);
-  if (!m.drinks.length) return null;
+  const all = menu(state);
+  if (!all.drinks.length) return null;
+  // Only what you can make; if somehow nothing is, fall back to the whole menu so seats never stay empty.
+  const m = { drinks: all.drinks.filter(r => orderable(state, 'drink', r)), snacks: all.snacks.filter(x => orderable(state, 'snack', x)) };
+  if (!m.drinks.length) m.drinks = all.drinks;
   const plain = m.drinks.filter(r => !B.recipes[r].shooter);
   const name = rng.pick(CUSTOMERS);
   if (recipe) return { kind: 'drink', id: recipe, type: forceType ?? 'crew', name };
@@ -139,7 +153,12 @@ export function tickBar(state, rng) {
   const b = barState(state), n = seatCount(state);
   while (b.seats.length < n) b.seats.push(null);
   if (b.seats.length > n) b.seats.length = n;
-  for (let i = 0; i < n; i++) if (!b.seats[i]) b.seats[i] = newCustomer(state, rng);
+  for (let i = 0; i < n; i++) {
+    const c = b.seats[i];
+    // A customer from an old save who wants something you can't get yet is swapped for one who doesn't.
+    if (c && !b.order && !orderable(state, c.kind, c.id) && menu(state).drinks.some(r => orderable(state, 'drink', r))) b.seats[i] = null;
+    if (!b.seats[i]) b.seats[i] = newCustomer(state, rng);
+  }
 }
 const defOf = c => (c.kind === 'drink' ? B.recipes[c.id] : B.snacks[c.id]);
 // Ingredients a customer's order needs: [{ id, need, have, basic }]. A round needs one set per drink.

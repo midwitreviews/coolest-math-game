@@ -70,6 +70,8 @@ notes, decisions and feedback are in git history before commit `02aac00`.
 
 ## Decisions
 
+- 2026-12-04: an ingredient counts as obtainable if it is in Cargo, is produce whose crop you can plant, is an import seen in a
+  crate, or is a basic/supply. Snack and crop "teaches" text is built from their unit data; recipe text lives in `content/recipes.js`.
 - 2026-12-04 N5: a 0★ form still ships, in a Bronze crate (the goods are gone either way; Scrap and imports keep it worth it).
 - 2026-12-04 N5: Scanner thresholds: α shows the gear table, γ the odds, ζ (the Loading Bay's max) two different picks. SPEC's
   "the top one" became the odds table, which says more.
@@ -160,6 +162,11 @@ _(Newest first.)_
 ## Owner feedback log
 
 _(Paste batched feedback here or in chat, labelled **bug** or **design**. Newest first.)_
+
+- 2026-12-04 **design**: planted crops and seed packets show their Strain colour and Greek letter; customers asked for berry
+  drinks before berries were unlocked, prevent that in every system; hovering the menu should show what each recipe teaches.
+  **Done:** tray titles and packets use the grade name and badge; `systems/sources.js` decides what you can get, used by Bar
+  customers (seated ones are swapped) and Shipping wants; menu rows and seed packets have a "teaches" tooltip (SPEC §4.2).
 
 - 2026-12-04 go-ahead for N5. **Done.**
 

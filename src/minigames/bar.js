@@ -10,7 +10,9 @@ import {
   newCustomer, tierDef, nextTier, fixtureGrade, fixtureEffect, fixtureCost, fixtureMaxed, canBuyFixture, buyFixture, renovationReady,
   canRenovate, renovate, quote, mastered, canMuscleMemory, muscleMemory, signatureLevel, nextSignature,
   priceOf, shortfall, buyShortfall, miseDrop, vesselDef, pouredValue, FIXTURE_IDS, tickBar, onRollAccel,
+  orderable, orderLocks,
 } from '../systems/bar.js';
+import { recipeTeaches, snackTeaches } from '../content/teaches.js';
 import { rhoGml } from '../problems/bar-twists.js';
 import { gradeMinigame } from '../systems/grading.js';
 import { recordSolve } from '../systems/mastery.js';
@@ -23,7 +25,7 @@ import { isNew, clearNew } from '../systems/roadmap.js';
 import { openManualModal } from '../ui/boss.js';
 import { unitsButton } from '../ui/units.js';
 import { gradeBadge, gradeName } from '../ui/grades.js';
-import { toast, modal } from '../ui/modal.js';
+import { toast, modal, tooltip } from '../ui/modal.js';
 
 export function barTolMult(s) { return (1 + gearBonus(s, 'barTol')) * ch1TolMult(s); }
 export function stars(fill) { const n = Math.round(fill * 5 - 1e-9); return '★'.repeat(n) + '☆'.repeat(5 - n); }
@@ -423,9 +425,21 @@ export const barView = {
       const snacks = Object.keys(B.snacks).filter(x => snackUnlocked(s, x));
       return h('div.panel.menupanel', h('h3', `Menu · ${drinks.length + snacks.length}`),
         h('p.small.dim', `Stars give Accel; ★5 is mastered (one-click serves for plain orders). Every ${B.bar.signatureAt.join(' / ')} good serves raise a recipe's price ×${B.bar.signatureMult}.`),
-        h('table.t', drinks.map(r => h('tr', h('td', itemLabel('drink', r), isNew(s, 'recipe:' + r) ? newTag() : null), h('td.small.stars', recipeStarsText(s, r)),
+        h('p.small.dim', 'Hover a recipe to see what it teaches.'),
+        h('table.t', drinks.map(r => menuRow('drink', r, h('td.small.stars', recipeStarsText(s, r)),
           h('td.small', fmtMoney(priceOf(s, 'drink', r))), h('td.small.dim', nextSignature(s, r) ? `${st().good[r] ?? 0}/${nextSignature(s, r)} to the next signature` : 'top signature'))),
-        snacks.map(x => h('tr', h('td', itemLabel('snack', x), isNew(s, 'snack:' + x) ? newTag() : null), h('td.small.good', `+${B.snacks[x].mass} kg`), h('td.small', fmtMoney(B.snacks[x].price)), h('td')))));
+        snacks.map(x => menuRow('snack', x, h('td.small.good', `+${B.snacks[x].mass} kg`), h('td.small', fmtMoney(B.snacks[x].price)), h('td')))));
+    }
+    // A menu row: dimmed with what's missing while customers can't order it yet; hover shows the concept it teaches.
+    function menuRow(kind, id, ...cells) {
+      const s = G.state, can = orderable(s, kind, id), locks = can ? [] : orderLocks(s, kind, id);
+      const T = kind === 'drink' ? recipeTeaches(id) : snackTeaches(id);
+      const row = h('tr.menurow' + (can ? '' : '.waiting'),
+        h('td', itemLabel(kind, id), isNew(s, (kind === 'drink' ? 'recipe:' : 'snack:') + id) ? newTag() : null,
+          locks.length ? h('div.small.dim', `not ordered yet · ${locks.join(' · ')}`) : null), ...cells);
+      tooltip(row, () => [h('b', itemLabel(kind, id)), h('div.small.dim', `OpenStax §${T.section}`), h('div', T.text),
+        locks.length ? h('div.small.bad', `Customers won't order it until you can get: ${locks.join(', ')}`) : null]);
+      return row;
     }
 
     let sig = '';
