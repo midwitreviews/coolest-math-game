@@ -189,11 +189,11 @@ export function accept(state, idx, rng, now) {
   const b = barState(state), c = b.seats[idx];
   const saved = consume(state, c, rng);
   b.seats[idx] = newCustomer(state, rng);
-  if (c.kind === 'snack') b.order = { ...c, problem: snackProblem(c.id, rng), length: 0, startedAt: now, saved };
+  if (c.kind === 'snack') b.order = { ...c, problem: snackProblem(c.id, rng), length: 0, startedAt: now, acceptedAt: now, saved };
   else {
     const { lines, vessel } = orderLines(state, c, rng);
     const shooter = !!B.recipes[c.id].shooter;
-    b.order = { ...c, lines, vessel, cur: 0, startedAt: now, saved, shooter,
+    b.order = { ...c, lines, vessel, cur: 0, startedAt: now, acceptedAt: now, saved, shooter, // startedAt restarts per line (mastery timing); acceptedAt times the tip
       stage: shooter ? 'mise' : 'pour', dropped: [], shelf: shooter ? miseShelf(lines, rng) : [] }; // ingredients go in by themselves; a shooter's layer order is yours
   }
   return b.order;
@@ -291,12 +291,22 @@ export function miseDrop(state, name) {
 // --- pouring and serving -----------------------------------------------------------
 // The value of a poured line in the vessel's reading unit (mL or L).
 export function pouredValue(o, l) { return vesselDef(o.vessel).unit === 'L' ? l.poured / 1000 : l.poured; }
-// Pay and tip for a customer at a given quality, at the current streak (for seat cards and previews).
-export function quote(state, c, quality = 1) {
+// The tip's two parts, each in [0, 1]. Accuracy: 0 at tipQuality, 1 at 100%. Speed: 1 within tipFastSec per step,
+// tipSpeedFloor from tipSlowSec per step on. A step is a pour line (a snack counts 1; a shooter adds 1 for the layer order).
+export function tipAccuracy(quality) { const T = B.bar; return Math.min(1, Math.max(0, (quality - T.tipQuality) / (1 - T.tipQuality))); }
+export function orderSteps(o) { return o.kind === 'snack' ? 1 : Math.max(1, o.lines?.length ?? 1) + (o.shooter ? 1 : 0); }
+export function tipSpeed(o, sec) {
+  const T = B.bar, n = orderSteps(o), fast = T.tipFastSec * n, slow = T.tipSlowSec * n;
+  const x = Math.min(1, Math.max(0, (slow - sec) / (slow - fast)));
+  return T.tipSpeedFloor + (1 - T.tipSpeedFloor) * x;
+}
+// Pay and tip for a customer at a given quality and tip speed factor, at the current streak. Seat cards show the
+// best case (quality 1, speed 1), i.e. "up to" that tip.
+export function quote(state, c, quality = 1, speed = 1) {
   const t = B.bar.types[c.type ?? 'crew'], n = c.n ?? 1, price = priceOf(state, c.kind, c.id) * n;
   const streak = barState(state).streak;
   const pay = price * t.pay * payMult(state) * quality * streak;
-  const tip = quality >= B.bar.tipQuality ? price * B.bar.tipFrac * (t.tip ?? 1) * tipMult(state) * streak : 0;
+  const tip = price * B.bar.tipFrac * t.pay * (t.tip ?? 1) * tipMult(state) * streak * tipAccuracy(quality) * speed;
   return { pay, tip, total: pay + tip };
 }
 // quality in [0, 1]; perfect: every line perfect. Returns a summary for the UI.
@@ -308,11 +318,13 @@ export function serve(state, quality, perfect, rng, now) {
   if (o.mixed) { quality *= B.bar.shooterMixMult; perfect = false; }
   const good = quality >= B.bar.streakQuality;
   if (!good) b.streak = 1; // a poor serve pays without the streak
-  const q = quote(state, o, quality);
+  const sec = Math.max(0, (now - (o.acceptedAt ?? now)) / 1000);
+  const speed = tipSpeed(o, sec);
+  const q = quote(state, o, quality, speed);
   addMoney(state, q.total);
   const xp = B.bar.xpPerServe * def.xp * t.xp * quality * b.streak;
   addXp(state, 'bar', Math.round(xp));
-  const res = { kind: o.kind, id: o.id, name: o.name, type: o.type, quality, perfect, pay: q.pay, tip: q.tip, xp, streakUsed: b.streak, order: o, mixed: !!o.mixed };
+  const res = { kind: o.kind, id: o.id, name: o.name, type: o.type, quality, perfect, pay: q.pay, tip: q.tip, tipAcc: tipAccuracy(quality), tipSpeed: speed, sec, xp, streakUsed: b.streak, order: o, mixed: !!o.mixed };
   if (drink) {
     if (good) {
       const before = b.recipePoints[o.id] ?? 0;
@@ -354,8 +366,8 @@ export function muscleMemory(state, idx, rng) {
   if (!canMuscleMemory(state, idx)) return null;
   const b = barState(state), c = b.seats[idx];
   consume(state, c, rng);
-  const q = quote(state, c, 1);
-  const pay = q.total * B.bar.muscleMemoryPay;
+  const q = quote(state, c, 1, 0); // autopilot: no tip
+  const pay = q.pay * B.bar.muscleMemoryPay;
   addMoney(state, pay);
   b.seats[idx] = newCustomer(state, rng);
   b.served[c.id] = (b.served[c.id] ?? 0) + 1;

@@ -232,8 +232,21 @@ test('serve: pay = price × type × fixtures × tier × quality × streak; stars
   b.streak = 1; open({ id: 'margarita', type: 'vip' }); r = serve(s, 0.8, false, rng, 0);
   close(r.pay, 3 * 0.8 * B.recipes.margarita.price, 'vip'); close(b.recipePoints.margarita, 1.6, 'double stars');
   b.streak = 1; open({ type: 'tourist', tourist: true }); r = serve(s, 1, false, rng, 0); close(r.tip, P * B.bar.tipFrac * 2, 'tourist tip');
+  // tips: × customer pay (VIP ×3) × tip mult; accuracy part 0 at tipQuality → 1 at 100%; speed part from fast to slow
+  const T = B.bar;
+  b.streak = 1; open({ type: 'vip' }); r = serve(s, 1, false, rng, 0); close(r.tip, P * T.tipFrac * 3, 'vip tips on ×3 pay');
+  b.streak = 1; open(); r = serve(s, T.tipQuality, false, rng, 0); close(r.tip, 0, 'no tip at the accuracy floor');
+  const midQ = (1 + T.tipQuality) / 2;
+  b.streak = 1; open(); r = serve(s, midQ, false, rng, 0); close(r.tip, P * T.tipFrac * 0.5, 'half accuracy, half tip');
+  const L2 = [{}, {}]; // 2 lines: fast within 2 × tipFastSec, floor from 2 × tipSlowSec
+  b.streak = 1; open({ lines: L2, acceptedAt: 0, startedAt: 0 }); r = serve(s, 1, false, rng, 2 * T.tipFastSec * 1000); close(r.tip, P * T.tipFrac, 'fast');
+  b.streak = 1; open({ lines: L2, acceptedAt: 0, startedAt: 0 }); r = serve(s, 1, false, rng, 2 * T.tipSlowSec * 1000 + 5e5); close(r.tip, P * T.tipFrac * T.tipSpeedFloor, 'slow');
+  const midSec = (T.tipFastSec + T.tipSlowSec); // per 2 lines: halfway
+  b.streak = 1; open({ lines: L2, acceptedAt: 0, startedAt: 0 }); r = serve(s, 1, false, rng, midSec * 1000);
+  close(r.tip, P * T.tipFrac * (T.tipSpeedFloor + (1 - T.tipSpeedFloor) / 2), 'halfway speed');
+  b.streak = 1; open({ lines: L2, acceptedAt: 0, startedAt: 0, shooter: true }); r = serve(s, 1, false, rng, 3 * T.tipFastSec * 1000); close(r.tipSpeed, 1, 'a shooter gets a step for the layer order');
   // fixtures and the tier
-  b.streak = 1; b.fixtures.glassware = 6; b.fixtures.tipjar = 6; b.tier = 1;
+  b.good = {}; b.streak = 1; b.fixtures.glassware = 6; b.fixtures.tipjar = 6; b.tier = 1;
   open(); r = serve(s, 1, false, rng, 0);
   const g = B.fixtures.glassware.A * Math.log(7) / Math.log(25), t = B.fixtures.tipjar.A * Math.log(7) / Math.log(25);
   close(r.pay, P * 1.25 * (1 + g), 'glassware + lounge'); close(r.tip, P * B.bar.tipFrac * (1 + t), 'tip jar');
@@ -284,7 +297,7 @@ test('Signature milestones raise the price; Muscle Memory serves ★5 plain orde
   b.seats[1] = { kind: 'drink', id: 'wheat_beer', type: 'table', twist: 'round', n: 2, name: 'c' };
   assert.equal(canMuscleMemory(s, 1), false, 'twists still ask the maths');
   const xp = s.jobs.bar.xp, money = s.money, good = b.good.wheat_beer;
-  const expect = quote(s, b.seats[0]).total * B.bar.muscleMemoryPay;
+  const expect = quote(s, b.seats[0]).pay * B.bar.muscleMemoryPay; // no tip on autopilot
   const r = muscleMemory(s, 0, rng);
   close(r.pay, expect, 'pay'); close(s.money, money + expect, 'money');
   assert.equal(s.jobs.bar.xp, xp, 'no XP'); assert.equal(b.good.wheat_beer, good, 'no signature progress'); assert.equal(s.inv.wheat, 4);
@@ -316,4 +329,14 @@ test('storage has no caps (SPEC §10); export takes from an old hold first', () 
 test('pouredValue reads the pitcher in litres', () => {
   assert.equal(pouredValue({ vessel: 'pitcher' }, { poured: 750 }), 0.75);
   assert.equal(pouredValue({ vessel: 'glass' }, { poured: 75 }), 75);
+});
+
+test('the tip clock runs from accepting the order, not from the last line', () => {
+  const s = defaultState(0); const rng = new RNG(8); const b = barState(s);
+  s.inv = { wheat: 3 }; b.seats = [{ kind: 'drink', id: 'wheat_beer', type: 'crew', name: 'x' }, null];
+  const o = accept(s, 0, rng, 1000);
+  assert.equal(o.acceptedAt, 1000);
+  o.startedAt = 1e9; // the UI restarts startedAt per line
+  const r = serve(s, 1, false, rng, 1000 + 1000 * B.bar.tipSlowSec * o.lines.length);
+  close(r.sec, B.bar.tipSlowSec * o.lines.length); close(r.tipSpeed, B.bar.tipSpeedFloor, 'slow');
 });

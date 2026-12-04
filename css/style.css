@@ -536,6 +536,8 @@ button.btn.cyan { background: linear-gradient(180deg, #b6f5ff 0, #3fe0ff 50%, #1
 .servenote .row { margin-top: 6px; }
 @keyframes notein { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes coinpop { 0% { transform: translateY(10px) scale(.6); opacity: 0; } 30% { transform: translateY(-6px) scale(1.25); opacity: 1; } 100% { transform: none; } }
+.gname.omega { animation: omeganame 2.4s ease-in-out infinite; }
+@keyframes omeganame { 50% { filter: brightness(1.35); } }
 .fx .look { font-size: 12px; font-style: italic; color: #cfe2ff; min-height: 32px; line-height: 1.25; }
 .fx .nextlook { font-size: 11px; color: var(--dim); font-style: italic; line-height: 1.2; }
 .menupanel { max-height: none; }
@@ -568,6 +570,7 @@ button.btn.cyan { background: linear-gradient(180deg, #b6f5ff 0, #3fe0ff 50%, #1
 @keyframes renovated { 0% { filter: brightness(2.2) saturate(1.6); } 100% { filter: none; } }
 @media (prefers-reduced-motion: reduce) {
   .servenote { transition: none; }
+  .gname.omega { animation: none; }
   .cust, .servenote, .servenote .sn-total, .fx .obj.glow, .barview.renovated { animation: none; }
   .bottle:hover { transform: none; }
 }

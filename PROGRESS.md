@@ -34,6 +34,7 @@ notes, decisions and feedback are in git history before commit `02aac00`.
 **N3 (Bar):** start the game (`python3 -m http.server` → http://localhost:8000) and open the Bar.
 - **Seats:** two seats, always full. Each card shows the customer type, the pay and its ★ progress. Serve any one; ✕ dismisses (new customer, streak reset).
 - **Taking an order:** ingredients go in by themselves; the pour replaces the Seats panel in the same place, and the seats come back after you serve.
+- **Tips:** serve fast and accurately for the whole tip; the popup shows "accuracy × speed (seconds)". Fixture names glow in their grade's colour.
 - **Serve result:** a popup in the bottom right (drink + tip, Accel, streak) fades after 6 s; hover keeps it, "Worked solutions" opens the line table and steps.
 - **Fixtures:** each card shows its current look and the next one. Hover a price to see every seat's pay change. The Menu is always open below.
 - **Later content:** to see it quickly, open the debug panel (`` ` ``), set Bar XP high and give money and stock, or use the console:
@@ -85,6 +86,11 @@ _(One line per implementation decision, newest first.)_
 - 2026-12-04 feedback: serve popup lasts `B.bar.noticeMs` (6 s), at most `B.bar.noticeMax` (3) stacked; the tip
   is not multiplied by the VIP's ×3 pay (it is 25% of the menu price), so VIP cards read e.g. "$62 + $5 tip".
 
+- 2026-12-04 tips: accuracy part is linear from 70% (`tipQuality`) to 100%; speed part is 1 within `tipFastSec` (12 s)
+  per step, linear down to `tipSpeedFloor` (0.4) at `tipSlowSec` (45 s); steps = pour lines (+1 for a shooter's
+  layer order; snacks 1). Timed from `acceptedAt`, since `startedAt` restarts per line. Muscle Memory pays no tip.
+  `tipFrac` 0.25 → 0.3 since most serves now tip less than the maximum. Seat cards show "up to"; tips under $10 show cents.
+
 ## Known issues
 
 _(Newest first.)_
@@ -104,6 +110,11 @@ _(Newest first.)_
 ## Owner feedback log
 
 _(Paste batched feedback here or in chat, labelled **bug** or **design**. Newest first.)_
+
+- 2026-12-04 **design**: tips from a mix of accuracy and speed, multiplied by the customer multipliers; things with
+  Greek-letter grades get their name coloured ROYGBIV with a glow that grows. **Done:** tip = 30% of price × customer
+  pay × customer tip × Tip Jar/gear × streak × accuracy × speed (SPEC §4.1); fixture names in grade colour with growing
+  glow, ω gold and shimmering (SPEC §4.3).
 
 - 2026-12-04 **design**: the Speed Rail is too cheap to matter: remove it and always fill ingredients; the serve result
   should be a popup, not a panel you OK every time; keep the Menu always open; show fixture flavour text per grade

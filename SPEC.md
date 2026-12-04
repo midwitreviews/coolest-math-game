@@ -110,8 +110,13 @@ Tabs: **Boss**, **Bar**, **Hydroponics**, **Shipping** (after boss 1), **Locker*
 3. **Pour:** hold POUR/TRICKLE for each line (as now). Coloured layers stack in the glass.
 4. **Serve:** a sound and a popup in the corner that fades by itself (hovering keeps it): quality,
    money split into drink and tip, Accel, streak, and a button for the worked solutions.
-   Pay = `price × quality × streak × multipliers`. **Tip** = 25% of the price × Tip Jar × gear ×
-   customer tip multiplier × streak, paid only at 90%+ quality. Seat cards show both ("$4 + $1 tip").
+   Pay = `price × quality × streak × multipliers`.
+   **Tip** = 30% of the price × the customer's pay multiplier (VIP ×3) × their tip multiplier
+   (tourist ×2) × Tip Jar and gear × streak × **accuracy** × **speed**. Accuracy runs from 0 at 70%
+   quality to 1 at 100%. Speed is 1 if served within 12 s per step (a pour line; a shooter's layer
+   order is one more step) and falls to 0.4 at 45 s per step, timed from taking the order. Seat cards
+   show the best case ("$4 + up to $1.20 tip"); the popup shows both parts. Muscle Memory serves
+   don't tip.
    **Streak:** +5% per good serve; only a pour below 70% quality breaks it.
 5. **Recipe stars:** each good serve fills that recipe's star bar. Stars give Accel. At ★5 the
    recipe is **mastered**: it gets Muscle Memory (one-click serves at 60% pay, §9.2), and the Bar
@@ -185,6 +190,8 @@ So Bar upgrades are **fixtures**, physical objects drawn along the bar. Each has
 
 - **Impact shows on the thing it changes:** hovering a fixture's button previews the new pay
   on every seated customer ("Dr. Okafor $63 → $72").
+- **A graded thing's name is drawn in its grade's colour** (the same red → violet as the badge,
+  ω gold), and it glows brighter as the grade climbs.
 - **Every grade has its own flavour line**, shown on the fixture card with the next one under it
   ("paper cups with a coffee ring" → "mismatched mugs" → … → "a drop of starlight, served in
   nothing at all"), so each purchase visibly upgrades the object. Lines live in `src/content/recipes.js`.

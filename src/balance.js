@@ -111,8 +111,12 @@ export const B = {
     glassFill: 0.85,           // an order's target volumes sum to at most this fraction of its vessel
     tol: 0.15,
     // rewards and streak
-    tipQuality: 0.9,
-    tipFrac: 0.25,             // tip = price × this (× tip multipliers)
+    // tip = price × tipFrac × customer pay × customer tip × Tip Jar/gear × streak × accuracy × speed
+    tipFrac: 0.3,              // the most a customer tips, as a share of the price (fast and perfect)
+    tipQuality: 0.7,           // accuracy part: 0 at this quality, rising linearly to 1 at 100%
+    tipFastSec: 12,            // speed part: full if served within this many seconds per step (a line, or the layer order)
+    tipSlowSec: 45,            // ... falling linearly to tipSpeedFloor at this many seconds per step
+    tipSpeedFloor: 0.4,        // a slow but perfect serve still earns this share of the tip
     streakQuality: 0.7,        // serves at or above this extend the streak and fill star bars
     streakStep: 0.05,
     streakCapBase: 1.25,       // streak cap with no Chalkboard; the Chalkboard adds up to fixtures.chalkboard.A

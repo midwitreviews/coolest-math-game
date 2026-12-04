@@ -22,7 +22,7 @@ import { roadmapStrip, newTag } from '../ui/widgets.js';
 import { isNew, clearNew } from '../systems/roadmap.js';
 import { openManualModal } from '../ui/boss.js';
 import { unitsButton } from '../ui/units.js';
-import { gradeBadge } from '../ui/grades.js';
+import { gradeBadge, gradeName } from '../ui/grades.js';
 import { toast, modal } from '../ui/modal.js';
 
 export function barTolMult(s) { return (1 + gearBonus(s, 'barTol')) * ch1TolMult(s); }
@@ -31,6 +31,7 @@ export function recipeStarsText(s, rid) {
   return `${stars(recipeFill(s, rid))} +${fmtNum(recipeBonus(s, rid), 2)} / ${B.recipes[rid].accel} m/s²`;
 }
 const cap = t => t[0].toUpperCase() + t.slice(1);
+const fmtTip = x => (x < 10 ? `$${x.toFixed(2)}` : fmtMoney(x)); // small tips show cents
 const colour = name => LAYER_COLOURS[name] ?? '#5ee8ff';
 const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const targetMl = p => (p.unit === 'L' ? p.answer * 1000 : p.answer);
@@ -346,7 +347,8 @@ export const barView = {
       const el = h('div.servenote' + (r.perfect ? '.perfect' : good ? '' : '.poor'),
         h('div.sn-head', h('b', `${orderTitle(o)} · ${pct(r.quality)}${r.perfect ? ' · PERFECT' : ''}`), btn('✕', close, 'small', { title: 'Dismiss' })),
         h('div.sn-money', h('span.sn-total', `+${fmtMoney(r.pay + r.tip)}`),
-          h('span.sn-split', h('span', `drink ${fmtMoney(r.pay)}`), r.tip ? h('span.sn-tip', ` + tip ${fmtMoney(r.tip)}`) : h('span.dim', r.quality >= B.bar.tipQuality ? '' : ` · no tip below ${pct(B.bar.tipQuality)}`))),
+          h('span.sn-split', h('span', `drink ${fmtMoney(r.pay)}`), h('span.sn-tip', ` + tip ${fmtTip(r.tip)}`))),
+        h('div.small.dim', `Tip: accuracy ${pct(r.tipAcc)} × speed ${pct(r.tipSpeed)} (${Math.round(r.sec)} s)`),
         lines, h('div.row', btn('Worked solutions', () => serveDetails(r), 'small')));
       const arm = () => { clearTimeout(timer); timer = setTimeout(close, B.bar.noticeMs); };
       el.addEventListener('mouseenter', () => clearTimeout(timer));
@@ -366,8 +368,8 @@ export const barView = {
         default: return '';
       }
     }
-    // drink price and tip apart: the tip only comes at 90%+ quality
-    function payText(q) { return q.tip ? `${fmtMoney(q.pay)} + ${fmtMoney(q.tip)} tip` : fmtMoney(q.pay); }
+    // drink price and the best possible tip (perfect and fast) apart
+    function payText(q) { return `${fmtMoney(q.pay)} + up to ${fmtTip(q.tip)} tip`; }
     function preview(fid) {
       const b = st();
       for (const { el, c } of seatPays) {
@@ -387,7 +389,7 @@ export const barView = {
         maxed ? 'small' : 'primary', { disabled: maxed || !canBuyFixture(s, id), 'data-fixture': id,
           on: { mouseenter: () => preview(id), mouseleave: () => preview(null), focus: () => preview(id), blur: () => preview(null) } });
       return h('div.fx' + (maxed ? '.capped' : '') + `.fx-${id}`, { title: `${F.name}: ${F.does}.` },
-        h('div.obj' + (id === 'neon' && g > 0 ? '.glow' : ''), F.icon), h('div.nm', F.name), gradeBadge(g, F.does),
+        h('div.obj' + (id === 'neon' && g > 0 ? '.glow' : ''), F.icon), gradeName(g, F.name, 'div.nm'), gradeBadge(g, F.does),
         h('div.look', F.looks[g]),
         h('div.eff', h('b', effectText(id, g)), maxed ? h('div', `max for the ${TIER_NAMES[t.id]}`) : h('div', `→ ${effectText(id, g + 1)}`)),
         maxed ? null : h('div.nextlook', `next: ${F.looks[g + 1]}`),
