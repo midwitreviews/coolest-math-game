@@ -129,7 +129,8 @@ export const B = {
     rubberGlovesTolMult: 1.05,
     goldenJiggerTolMult: 1.25,
     xpPerServe: 10,            // base XP for a quality-1 serve (× recipe xp × type xp × streak)
-    noticeMs: 6000,            // the serve popup fades after this long (hovering keeps it)
+    readoutMinLum: 0.45,         // the pour readout is the liquid's colour, lightened to at least this luminance
+  noticeMs: 6000,            // the serve popup fades after this long (hovering keeps it)
     noticeMax: 3,              // at most this many serve popups stacked
   },
 

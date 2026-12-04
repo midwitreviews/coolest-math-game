@@ -35,6 +35,14 @@ export function recipeStarsText(s, rid) {
 const cap = t => t[0].toUpperCase() + t.slice(1);
 const fmtTip = x => (x < 10 ? `$${x.toFixed(2)}` : fmtMoney(x)); // small tips show cents
 const colour = name => LAYER_COLOURS[name] ?? '#5ee8ff';
+// The liquid's colour, lightened toward white just enough to read on the dark pour display (cold brew is nearly black).
+function textColour(name) {
+  const hex = colour(name), n = parseInt(hex.slice(1), 16);
+  let [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255];
+  const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255, min = B.bar.readoutMinLum;
+  if (lum < min) { const t = (min - lum) / (1 - lum); [r, g, b] = [r, g, b].map(c => Math.round(c + (255 - c) * t)); }
+  return `rgb(${r},${g},${b})`;
+}
 const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const targetMl = p => (p.unit === 'L' ? p.answer * 1000 : p.answer);
 const fmtVessel = (ml, v) => (vesselDef(v).unit === 'L' ? `${(ml / 1000).toFixed(3)} L` : `${ml.toFixed(1)} mL`);
@@ -233,7 +241,7 @@ export const barView = {
         o.lines.map((x, i) => h('div.ing' + (o.stage === 'pour' && i === o.cur ? '.cur' : o.stage === 'pour' && i < o.cur ? '.done' : ''),
           h('span.swatch-dot', { style: { background: colour(x.name) } }),
           `${o.stage === 'pour' ? (i === o.cur ? '▶ ' : i < o.cur ? '✓ ' : '· ') : '· '}${lineText(x)}`,
-          o.stage === 'pour' && i < o.cur ? h('span.small', ` (${fmtVessel(x.poured, o.vessel)}, ${pct(x.grade.accuracy)})`) : null)),
+          o.stage === 'pour' && i < o.cur ? h('span.small', ' (', h('b.lcdchip', { style: { color: textColour(x.name) } }, fmtVessel(x.poured, o.vessel)), `, ${pct(x.grade.accuracy)})`) : null)),
         h('div.small.dim', `Vessel: ${o.vessel} (${vessel.unit === 'L' ? `${vessel.ml / 1000} L` : `${vessel.ml} mL`}).`));
     }
     function bottleEl(b, o) {
@@ -280,7 +288,8 @@ export const barView = {
     function pourScreen(o) {
       holdBtns = [];
       const v = vesselDef(o.vessel), l = o.lines[o.cur];
-      const g = vesselGauge(o), readout = h('div.readout'), total = h('div.small.dim');
+      const tc = textColour(l.name);
+      const g = vesselGauge(o), readout = h('div.readout', { style: { color: tc, textShadow: `0 0 10px ${tc}` } }), total = h('div.small.dim');
       live = () => {
         o.lines.forEach((x, i) => { g.layers[i].style.height = (x.poured / v.ml * 100) + '%'; });
         readout.textContent = fmtVessel(o.lines[o.cur].poured, o.vessel);

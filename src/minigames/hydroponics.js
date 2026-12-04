@@ -87,7 +87,10 @@ export const hydroView = {
         const crops = Object.keys(B.crops).filter(c => cropUnlocked(s, c));
         return h('div.tray.empty' + cls, h('b', `Tray ${i + 1}: empty`), h('div.seedrow', crops.map(c => {
           const seeds = s.inv[CROPS[c].seed] ?? 0;
-          return btn(`${icon(c)} ${CROPS[c].name} (${seeds})`, () => choose(i, c), 'small', { disabled: !seeds, 'data-crop': c, title: cropMastered(s, c) ? 'Auto-Timer: plants itself' : `~${B.crops[c].growMin} min` });
+          const g = strainGrade(s, c);
+          const b = btn('', () => choose(i, c), 'small cropbtn', { disabled: !seeds, 'data-crop': c, title: cropMastered(s, c) ? 'Auto-Timer: plants itself' : `~${B.crops[c].growMin} min` });
+          b.append(`${icon(c)} `, gradeName(g, CROPS[c].name), ` (${seeds}) `, gradeBadge(g, 'Strain'));
+          return b;
         })));
       }
       const title = cropTitle(s, t.crop, `Tray ${i + 1}: `);

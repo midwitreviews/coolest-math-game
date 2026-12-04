@@ -641,3 +641,4 @@ span.r-common { color: #d6dde8; } span.r-uncommon { color: var(--lime); } span.r
 .hydroview .packet:not(.empty) { cursor: pointer; }
 .hydroview .packet.empty { opacity: .72; }
 .tray .trayhead .gr, .packet .gr { vertical-align: 1px; }
+.lcdchip { font-family: var(--mono); background: #031219; border-radius: 6px; padding: 0 6px; text-decoration: none; display: inline-block; }
