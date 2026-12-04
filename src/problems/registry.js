@@ -1,3 +1,4 @@
+// Prompt wording in these generators is placeholder from an earlier prototype; rewrite it freely.
 import unitVolume from './unit-volume.js';
 import density from './density.js';
 import unitLength from './unit-length.js';

@@ -1,9 +1,9 @@
-// The Precision Scale (SPEC §4.2, OpenStax 1.6): a mass reading "212 ± 2 g". Percent uncertainty = δm ÷ m × 100%.
+// The Precision Scale (OpenStax 1.6): a mass reading "212 ± 2 g". Percent uncertainty = δm ÷ m × 100%.
 import { OS, M, Q, FR, fa } from './common.js';
 import { B } from '../balance.js';
 
-// The scale's ± for a reading: coarser for heavier loads (B.bar.scaleUnc: [[upTo g, ± g], …]).
-export function scaleUnc(m) { return B.bar.scaleUnc.find(([upTo]) => m <= upTo)[1]; }
+// The scale's ± for a reading: coarser for heavier loads (B.problems.scaleUnc: [[upTo g, ± g], …]).
+export function scaleUnc(m) { return B.problems.scaleUnc.find(([upTo]) => m <= upTo)[1]; }
 
 export default {
   id: 'uncertainty', title: 'Percent uncertainty', section: '1.6',
@@ -14,7 +14,7 @@ export default {
     const answer = dm / m * 100;
     return {
       type: 'uncertainty', prompt: `The Precision Scale read ${M(`${Q(m, 'g')} \\pm ${Q(dm, 'g')}`)} for ${name}. What is the percent uncertainty?`,
-      params: { mass: m, unc: dm }, answer, unit: '%', tol: B.bar.uncTol, grade: 'rel',
+      params: { mass: m, unc: dm }, answer, unit: '%', tol: B.problems.tol.uncertainty, grade: 'rel',
       steps: [
         `Percent uncertainty = ${M(`${FR('\\delta m', 'm')} \\times 100\\%`)}.`,
         `${M(`${FR(Q(dm, 'g'), Q(m, 'g'))} \\times 100\\% = ${fa(answer)}\\%`)}.`,

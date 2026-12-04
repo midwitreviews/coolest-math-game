@@ -1,7 +1,7 @@
 // Calculator engine (the in-game calculator must never mislead a player).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluate, fmtCalc } from '../src/systems/calc.js';
+import { evaluate, fmtCalc } from '../src/lib/calc.js';
 
 const near = (a, b) => assert.ok(Math.abs(a - b) <= 1e-12 * Math.max(1, Math.abs(b)), `${a} vs ${b}`);
 test('calculator: precedence, unary minus, powers', () => {

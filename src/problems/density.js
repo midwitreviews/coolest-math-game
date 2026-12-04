@@ -1,7 +1,7 @@
 import { B } from '../balance.js';
-import { roundSig } from '../rng.js';
+import { roundSig } from '../lib/rng.js';
 import { OS, fa, M, U, Q, MQ, MU, FR, ANS } from './common.js';
-import { fmtVal } from '../format.js';
+import { fmtVal } from '../lib/format.js';
 import { scaleUnc } from './uncertainty.js';
 
 export const SUBSTANCES = [
@@ -62,6 +62,6 @@ export default {
         ANS(answer, massUnit),
       ];
     }
-    return { type: 'density', prompt, params, answer, unit, tol: opts.tol ?? B.bar.tol, grade: 'rel', steps };
+    return { type: 'density', prompt, params, answer, unit, tol: opts.tol ?? B.problems.tol.density, grade: 'rel', steps };
   },
 };

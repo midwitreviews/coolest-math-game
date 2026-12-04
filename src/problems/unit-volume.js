@@ -1,7 +1,7 @@
 import { B } from '../balance.js';
-import { roundSig } from '../rng.js';
+import { roundSig } from '../lib/rng.js';
 import { OS, fa, M, U, Q, MQ, MU, FR, ANS } from './common.js';
-import { fmtVal } from '../format.js';
+import { fmtVal } from '../lib/format.js';
 
 // mL per unit (US customary for fl oz / cup / tsp / tbsp).
 export const VOL_ML = { mL: 1, cL: 10, L: 1000, 'fl oz': 29.5735, cup: 236.588, tbsp: 14.7868, tsp: 4.92892 };
@@ -41,7 +41,7 @@ export default {
     steps.push(ANS(answer, to));
     return {
       type: 'unit-volume', prompt: `Convert ${MQ(value, from)} to ${MU(to)}.`,
-      params: { value, from, to }, answer, unit: to, tol: opts.tol ?? B.bar.tol, grade: 'rel', steps,
+      params: { value, from, to }, answer, unit: to, tol: opts.tol ?? B.problems.tol.volume, grade: 'rel', steps,
       display: `${value} ${from}`,
     };
   },

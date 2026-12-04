@@ -1,7 +1,7 @@
-// Bar receipts (SPEC §4.2, OpenStax 1.6): the volumes you poured, each read on a measure with its own precision.
+// Bar receipts (OpenStax 1.6): the volumes you poured, each read on a measure with its own precision.
 // Write the total with the right significant figures: for a sum, keep the fewest decimal places of any reading.
 import { OS, M, Q } from './common.js';
-import { countSigFigs } from '../systems/grading.js';
+import { countSigFigs } from '../lib/grading.js';
 
 export const MEASURES = [
   { name: 'pipette', dp: 2 }, { name: 'jigger', dp: 1 }, { name: 'measuring cup', dp: 0 },

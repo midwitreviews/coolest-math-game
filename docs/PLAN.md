@@ -1,0 +1,108 @@
+# Build plan
+
+How the game gets built, milestone by milestone. The design lives in [DESIGN.md](DESIGN.md);
+this file tracks what's built.
+
+**Approach:** risky first, thin and wide, polish last. Each milestone ends with something
+playable, and the owner plays it before the next one starts. Code for milestones 1 to 4 should be
+clean but disposable: rewrite anything that doesn't survive playtesting.
+
+**Every milestone:** `node --test tests/` passes; the new content is played end to end through the
+debug panel; this file is updated (boxes ticked, how to test, known issues, decisions).
+
+---
+
+## Milestone 1: Skeleton
+
+- [x] Game state, saving to localStorage, versioned save
+- [x] Simulation step: `simulate(state, seconds)`, used both for the live tick and offline progress
+- [x] Offline progress on load
+- [x] All numbers in `src/balance.js`
+- [x] Debug panel: skip time, add money, trigger a crisis, perfect pour, reset
+- [x] Tests for the simulation (production, running out, offline, crises)
+
+## Milestone 2: The Bar loop (rough visuals)
+
+The riskiest part of the design (DESIGN.md §6). Goal: find out whether by hand → machine →
+menu → crisis is fun, and tune N (calibration runs) and tip size by playing.
+
+- [x] The seat: one customer at a time, ordering the newest recipe that isn't automated yet
+- [x] Pour minigame carried over: hold to pour / trickle, mL readout and ticks, graded per line
+- [x] Tips for accuracy and speed (small)
+- [x] Recipes: Station Water (mL), Instant Coffee (cL), Synth Juice (L), Ration Fizz (fl oz, cups)
+- [x] Machines: bought with money, then calibrated by N hand-made runs (earlier runs count)
+- [x] Menu: slots; running drinks produce money and use up ingredients; stop when out
+- [x] Ingredient stock bought with money (stand-in until Botany and Cargo supply it)
+- [x] Shop: recipe cards, machines, glasses, an extra menu slot, stock
+- [x] Two crises: Firmware Update (metric units), The Purist (fl oz)
+- [ ] **Owner playtest** → tune N, tip size, prices, crisis timing
+
+### How to test milestone 2
+
+```bash
+python3 -m http.server
+```
+
+Open http://localhost:8000. The debug panel is at the bottom right (press `` ` `` to toggle).
+
+- Pour water at the seat until you can buy the water dispenser, then put it on the menu.
+- Use **Skip 10 min** to see idle income and stock running out.
+- **Trigger crisis** starts one immediately; resolve it at the seat.
+- **Perfect pour** fills the current line exactly, for testing everything else quickly.
+
+The component sandbox (problem generators, calculator) moved to `sandbox.html`.
+
+### Known issues / not yet
+
+- No sound, no art beyond simple shapes.
+- Stock is bought with money for now; Botany and Cargo replace that.
+- Only two crises; the catalogue comes later.
+- More menu slots cost money for now; permits replace that when the Lawyer's office exists.
+
+## Milestone 3: Botany
+
+- [ ] Trays (start with one), plants, Greek-letter grades, per-plant upgrades costing the plant
+- [ ] Harvest-timing minigame (Chapter 3 generators, adapted from OpenStax problems)
+- [ ] Auto-harvesters as Botany's machines
+- [ ] The Bar's menu drains plant stock; ingredient quality sets drink value
+- [ ] Hydroponics bay repair job (tutorial size)
+- [ ] Owner playtest
+
+## Milestone 4: Cargo
+
+- [ ] Orders (saving up produce and money), crates, crate materials
+- [ ] Launch minigame: Chapter 2 twists first (Chapters 2 and 4 generators)
+- [ ] Cargo's shop: mechanical upgrades ("better" things)
+- [ ] Cargo supplies Bar ingredients and new plants
+- [ ] Cargo hold repair job
+- [ ] Owner playtest
+
+## Milestone 5: Lawyer's office and repair jobs
+
+- [ ] Opens after the first crisis; cases as quizzes; permits ("more" things)
+- [ ] Precedents (the office's automation), mandatory restoration permits
+- [ ] Repair-job framework: steps, kept progress, worked solutions, spare-part detour, grade
+- [ ] Owner playtest
+
+## Milestone 6: Balance pass
+
+- [ ] Headless balance simulation reporting time to each landmark (DESIGN.md §15)
+- [ ] Tune against the pacing targets, then by playing
+
+## Milestone 7: Polish
+
+- [ ] Art, sound, juice; more crises from the catalogue
+
+## Milestone 8 and on: more departments
+
+- [ ] One at a time, following the department template (DESIGN.md §4)
+
+---
+
+## Decisions (implementation)
+
+- Calibration counts every hand-made serve of a recipe, before or after the machine is bought
+  (`B.bar.calibrateMinAccuracy` can require a minimum accuracy; it's 0 for now).
+- Pour accuracy only sets the tip; drinks always pay their full value (DESIGN.md §7.6).
+- A crisis order takes over the seat until resolved; the normal customer waits.
+- Offline progress has no time cap: machines run until their ingredients run out.

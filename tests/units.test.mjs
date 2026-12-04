@@ -1,10 +1,10 @@
-// Every unit a problem shows must have a glossary entry (owner feedback: explain units on first use).
+// Every unit a problem shows must have a glossary entry (units are explained on first use).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TYPE_IDS, generate } from '../src/problems/registry.js';
-import { RNG } from '../src/rng.js';
-import { unitsIn } from '../src/tex.js';
-import { UNITS, unitKeys, normUnit } from '../src/content/units.js';
+import { RNG } from '../src/lib/rng.js';
+import { unitsIn } from '../src/lib/tex.js';
+import { UNITS, unitKeys, normUnit } from '../src/problems/data/units.js';
 
 test('units: every \\unit{} and answer unit is in the glossary', () => {
   const skipAnswerUnit = new Set(['fermi', 'dimensional', 'nutrient', 'uncertainty']); // counts ("sheets") and "n ="

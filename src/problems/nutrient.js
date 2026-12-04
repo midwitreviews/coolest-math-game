@@ -1,4 +1,4 @@
-// Nutrient Lab bag labels (SPEC §5.2, OpenStax 1.4 dimensional analysis): a formula with a constant k, e.g.
+// Nutrient Lab bag labels (OpenStax 1.4 dimensional analysis): a formula with a constant k, e.g.
 // D = k · V · t (D in g, V in L, t in days). Units of k? Difficulty 1–2: pick from 4. Difficulty 3 (Hydroponics Lv 7):
 // k's units are written out with one exponent missing; type it.
 import { OS, M, FR } from './common.js';

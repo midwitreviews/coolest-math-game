@@ -1,59 +1,32 @@
 # Instructions for Claude sessions in this repo
 
-This is **Force Station**: a browser-based incremental RPG that teaches university physics
-(OpenStax University Physics Vol. 1) through SS13-flavoured station-job minigames.
+This branch (`redesign`) is a fresh start on an incremental/idle game set on a derelict space
+station, where each department is an idle minigame built around a chapter of OpenStax University
+Physics. The design is settled enough to build: work follows `docs/PLAN.md` milestone by milestone.
 
 ## Files that matter
 
-- `SPEC.md`: **source of truth** for what to build (the Chapter 1 demo). The owner approved it on
-  2026-12-04. Follow it. §13 holds the engineering rules (tests, grading, generators, look).
-- `PROGRESS.md`: milestone checklist, decisions log, known issues and the owner's feedback.
-  Read it first every session. Update it before you finish.
-- `DESIGN.md`: a loose vision of the whole game (chapters 2–17 etc.). Context only. Don't build
-  anything from it unless `SPEC.md` says so. Keep it consistent with `SPEC.md`.
-- `docs/mockups/`: the look and layout to build toward (`station.css` is the style source).
+- `docs/DESIGN.md`: the design document, worked out with the owner. Each decision is marked
+  **Decided**, **Proposed** or **Open**. Only the owner moves something to Decided.
+- `docs/CRISES.md`: the crisis list. `docs/PLAN.md`: milestones, checklists, known issues.
+- `index.html`, `src/main.js`, `src/game/` (pure rules and state), `src/content/` (wording),
+  `src/ui/app.js` and `src/ui/seat.js`: the game.
+- `src/lib/`, `src/problems/`, `src/ui/`: pieces reused from an earlier prototype (TeX rendering,
+  calculator, answer box and keypad, grading, problem generators, unit glossary). They are kept
+  because they work and are tested. Their prompt wording is placeholder and can be rewritten.
+- `sandbox.html` + `src/sandbox.js`: a test bench for those pieces. Not the game.
 
-## How to work
+## Rules
 
-- When asked to "implement SPEC.md" (or "continue"), build the **next unchecked milestone**
-  in `PROGRESS.md`, then the next, committing after each. If your context is getting long,
-  stop at a milestone boundary, update `PROGRESS.md`, commit, and say where you stopped.
-  The owner will start a fresh session to continue.
-- Small implementation choices: decide, then record them in one line under "Decisions" in
-  `PROGRESS.md`.
-- Design changes (anything that changes rules, rewards or scope in `SPEC.md`): ask the
-  owner first, unless they're fixing an obvious bug.
-- When the owner sends feedback, they'll label items **bug** or **design**. Fix bugs first.
-  Log design decisions in `PROGRESS.md` and update `SPEC.md` (and `DESIGN.md` if it is affected) to match.
-
-## Hard rules
-
-- Plain HTML/CSS/JS ES modules. **No build step, no framework, no runtime npm
-  dependencies.** It must work from any static server and GitHub Pages.
-- **Every tunable number lives in `src/balance.js`.** No magic numbers in game code.
-- **Math correctness is the top priority.** Every problem generator has tests that recheck
-  its answer independently (see SPEC §7 and §13.4). A wrong answer key is the worst possible bug.
-- Run `node --test tests/` before every commit. It must pass.
-- If Playwright is available (it is in the cloud environment: `require('playwright')`,
-  `chromium.launch()`), run `node tests/smoke.mjs` before finishing a milestone. Also play
-  the new content yourself through the debug panel and screenshot it to check it works.
-- Audio: only short sounds synthesized at runtime (WebAudio, no audio files), with a mute
-  toggle in Settings. No network calls at runtime. No SS13 or Space Station Idle sprites or code.
-- Polish is welcome everywhere: juice (number pops, hit shakes, crate opening, level-up flashes)
-  and decoration that makes the station look good. Keep `prefers-reduced-motion` respected.
-- Chapters 2–3 code was deleted in N1 (it stays in git history). Don't bring it back.
-
-## Finishing a milestone
-
-1. Tests pass, smoke test passes (if available), and the new content was played once
-   end to end.
-2. Update `PROGRESS.md`:
-   - tick the boxes
-   - add a short **"How to test this milestone"** note (which debug-panel shortcuts to use)
-   - list known issues
-3. Commit with a clear message and push to `main`. The owner has approved pushing
-   milestones directly to `main`.
-4. Tell the owner, in 3–5 lines: what's playable now, how to play it locally
-   (`python3 -m http.server` → http://localhost:8000) or on GitHub Pages
-   (https://midwitreviews.github.io/coolest-math-game/, redeploys on each push to `main`), and anything you
-   need from them.
+- Don't build game systems until `docs/DESIGN.md` marks them Decided. Don't fill design gaps
+  with assumptions in code: add them to the doc's Open questions instead.
+- Don't bring back content, systems or wording from the `main` branch (the earlier prototype).
+  Only the reusable infrastructure listed above was carried over, on purpose.
+- Plain HTML/CSS/JS ES modules. No build step, no framework, no runtime npm dependencies.
+  It must work from any static server.
+- Every tunable number lives in `src/balance.js`.
+- Math correctness is the top priority. Every problem generator has tests that recheck its
+  answer by an independent path. A wrong answer key is the worst possible bug.
+- Run `node --test tests/` before every commit. It must pass. After UI changes also run
+  `node tests/smoke.mjs <screenshot-dir>` and look at the screenshots.
+- No network calls at runtime. No sprites, code or names taken from other games.

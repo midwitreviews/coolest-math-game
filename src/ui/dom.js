@@ -1,6 +1,6 @@
 // Tiny DOM helper: h('div.cls#id', {attrs, on:{click}}, ...children)
 // String children containing \( … \) or \[ … \] are rendered as maths (see src/tex.js).
-import { toHTML } from '../tex.js';
+import { toHTML } from '../lib/tex.js';
 export function h(tag, props, ...kids) {
   if (props === null || typeof props !== 'object' || props instanceof Node || Array.isArray(props)) { kids.unshift(props); props = {}; }
   const m = tag.match(/^([a-z0-9]+)?((?:[.#][\w-]+)*)$/i);

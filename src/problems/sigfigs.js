@@ -1,5 +1,5 @@
 import { OS } from './common.js';
-import { countSigFigs } from '../systems/grading.js';
+import { countSigFigs } from '../lib/grading.js';
 
 // Make a number string with exactly `sf` significant figures, value in [lo, hi).
 function operand(rng, lo, hi, sf) {

@@ -1,10 +1,9 @@
-// "New unit" card: the first time a unit shows up in a problem, explain it (owner feedback
-// 2026-12-03). Seen units are remembered in state.unitsSeen; all of them are in the
-// Units glossary page of the Training Manuals.
+// "New unit" card: the first time a unit shows up in a problem, explain it. Seen units are
+// remembered in prefs.unitsSeen.
 import { h, mount, btn } from './dom.js';
-import { G, save } from '../game.js';
-import { UNITS, unitKeys } from '../content/units.js';
-import { unitsIn } from '../tex.js';
+import { prefs, savePrefs } from './prefs.js';
+import { UNITS, unitKeys } from '../problems/data/units.js';
+import { unitsIn } from '../lib/tex.js';
 
 let card = null, shown = [], reopened = false;
 
@@ -14,13 +13,10 @@ export function problemUnits(p) {
   return [...new Set(raw.flatMap(u => unitKeys(u) ?? []))];
 }
 export function introduceUnits(keys) {
-  const s = G.state;
-  if (!s) return;
-  s.unitsSeen = s.unitsSeen ?? [];
-  const fresh = keys.filter(k => UNITS[k] && !s.unitsSeen.includes(k));
+  const fresh = keys.filter(k => UNITS[k] && !prefs.unitsSeen.includes(k));
   if (!fresh.length) return;
-  s.unitsSeen.push(...fresh);
-  save();
+  prefs.unitsSeen.push(...fresh);
+  savePrefs();
   shown = [...(reopened ? [] : shown.filter(k => !fresh.includes(k))), ...fresh];
   reopened = false;
   draw();
@@ -51,6 +47,6 @@ function draw() {
     shown.map(k => h('div.unit-entry',
       h('span.usym', `\\(\\unit{${k}}\\)`),
       h('div', h('b', UNITS[k].name), h('span.small.dim', ` · ${UNITS[k].kind}`), h('div.small', UNITS[k].what)))),
-    h('div.small.dim', 'All units: Training Manuals → 📏 Units.'));
+  );
 }
 function close() { shown = []; reopened = false; card?.remove(); card = null; }

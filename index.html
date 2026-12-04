@@ -1,23 +1,18 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Force Station</title>
-<link rel="stylesheet" href="css/style.css">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%23222830'/><text x='3' y='13' font-size='12' fill='%2378c850' font-family='monospace'>F</text></svg>">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Station Bar (prototype)</title>
+  <link rel="stylesheet" href="css/sandbox.css">
+  <link rel="stylesheet" href="css/game.css">
 </head>
-<body>
-<div id="app">
-  <header id="statbar"></header>
-  <nav id="sidebar"></nav>
-  <main id="center"></main>
+<body class="game">
+  <header id="top"></header>
+  <main id="seat"></main>
+  <section id="middle"></section>
   <aside id="right"></aside>
-</div>
-<div id="toasts"></div>
-<div id="modal-root"></div>
-<div id="debug-root"></div>
-<noscript>Force Station needs JavaScript (ES modules).</noscript>
-<script type="module" src="src/main.js"></script>
+  <div id="debug"></div>
+  <script type="module" src="src/main.js"></script>
 </body>
 </html>

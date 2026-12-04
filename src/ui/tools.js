@@ -1,8 +1,8 @@
-// Right-column tools: Calculator and Scratchpad (gear lives in Cargo's Locker).
+// Side-panel tools: Calculator and Scratchpad. initTools() mounts them into #right.
 // The calculator's "→ Answer" sends its result to the answer box you used last.
 import { h, mount, btn } from './dom.js';
-import { G, save } from '../game.js';
-import { evaluate, fmtCalc } from '../systems/calc.js';
+import { prefs, savePrefs } from './prefs.js';
+import { evaluate, fmtCalc } from '../lib/calc.js';
 
 let panes = null, active = 'calc';
 
@@ -35,7 +35,7 @@ export function initTools() {
     h('button.tool-tab', { 'data-tool': id, on: { click: () => showTool(id) } }, label)));
   mount(root, tabs, calc.el, scratch.el);
   panes.onShow = { scratch: scratch.resize, calc: calc.focus };
-  showTool(G.state?.settings?.tool ?? 'calc', false);
+  showTool(prefs.tool, false);
   window.addEventListener('resize', () => { if (active === 'scratch') scratch.resize(); });
 }
 export function showTool(id, remember = true) {
@@ -44,7 +44,7 @@ export function showTool(id, remember = true) {
   for (const k of ['calc', 'scratch']) panes[k].style.display = k === id ? '' : 'none';
   for (const b of document.querySelectorAll('.tool-tab')) b.classList.toggle('active', b.dataset.tool === id);
   panes.onShow?.[id]?.();
-  if (remember && G.state) { G.state.settings.tool = id; save(); }
+  if (remember) { prefs.tool = id; savePrefs(); }
 }
 
 // --- calculator -------------------------------------------------------------------
@@ -69,7 +69,7 @@ function calculator() {
     } catch (e) { out.textContent = e.message; out.classList.add('err'); return null; }
   }
   input.addEventListener('keydown', e => {
-    e.stopPropagation(); // keep Space/Enter away from the Bar and Extruder hotkeys
+    e.stopPropagation(); // keep keys away from any page-level hotkeys
     if (e.key === 'Enter') { e.preventDefault(); equals(); }
   });
   input.addEventListener('keyup', e => e.stopPropagation());
@@ -103,7 +103,7 @@ function calculator() {
     const ok = !!targetAnswerInput();
     if (sendBtn.disabled === !ok) return;
     sendBtn.disabled = !ok;
-    sendBtn.title = ok ? 'copy the result into the answer box you used last' : 'No answer box on screen right now (Bar orders are poured, not typed).';
+    sendBtn.title = ok ? 'copy the result into the answer box you used last' : 'No answer box on screen right now.';
   };
   sendBtn.disabled = false; syncSend();
   setInterval(syncSend, 300);

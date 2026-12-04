@@ -1,7 +1,7 @@
 // The TeX-subset → MathML / plain converter used for problem text.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { texToMathML, texToPlain, toHTML, plain, unitsIn, splitMath } from '../src/tex.js';
+import { texToMathML, texToPlain, toHTML, plain, unitsIn, splitMath } from '../src/lib/tex.js';
 
 test('tex: MathML structure', () => {
   assert.equal(texToMathML('x^2'), '<math><mrow><msup><mi>x</mi><mn>2</mn></msup></mrow></math>');
@@ -27,18 +27,10 @@ test('tex: mixed text and unit discovery', () => {
   assert.match(toHTML('<b> \\(x\\)'), /^&lt;b&gt; <math>/);
   assert.deepEqual(unitsIn('\\(3\\,\\unit{fl oz}\\) and \\(\\unit{mL}\\)'), ['fl oz', 'mL']);
 });
-test('tex: signs, functions and manual formulas', async () => {
+test('tex: signs and functions', () => {
   assert.equal(texToPlain('(18.5, -142.7)'), '(18.5, −142.7)');
   assert.equal(texToPlain('a - b'), 'a − b');
   assert.match(texToMathML('-3'), /<mo form="prefix">−<\/mo><mn>3<\/mn>/);
   assert.match(texToMathML('\\sin\\theta'), /<mi mathvariant="normal">sin<\/mi><mspace/);
   assert.doesNotMatch(texToMathML('\\cos(30°)'), /mspace/);
-  const { MANUALS, CALCULUS } = await import('../src/content/manuals.js');
-  for (const [k, m] of Object.entries({ ...MANUALS, ...CALCULUS })) {
-    for (const f of [].concat(m.formula)) {
-      if (!Array.isArray(m.formula)) continue;
-      assert.doesNotThrow(() => texToMathML(f, true), `manual ${k}: ${f}`);
-      assert.doesNotMatch(texToPlain(f), /\\[a-zA-Z]/, `manual ${k}`);
-    }
-  }
 });

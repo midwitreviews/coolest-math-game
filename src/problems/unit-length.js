@@ -1,7 +1,7 @@
 import { B } from '../balance.js';
-import { roundSig } from '../rng.js';
+import { roundSig } from '../lib/rng.js';
 import { OS, fa, M, U, Q, MQ, MU, FR, ANS } from './common.js';
-import { fmtVal } from '../format.js';
+import { fmtVal } from '../lib/format.js';
 
 export const LEN_CM = { mm: 0.1, cm: 1, m: 100, in: 2.54, ft: 30.48, yd: 91.44 };
 export const LENGTH_POOLS = { 1: ['mm', 'cm', 'm'], 2: ['mm', 'cm', 'm', 'in', 'ft'], 3: ['mm', 'cm', 'm', 'in', 'ft', 'yd'] };
@@ -14,7 +14,7 @@ export default {
     let from, to, value;
     if (opts.targetCm) {
       to = 'cm';
-      const choices = opts.fromUnits ?? pool.filter(u => u !== 'cm'); // the Kitchen orders in in/ft/yd (SPEC §4.2)
+      const choices = opts.fromUnits ?? pool.filter(u => u !== 'cm'); // the Kitchen orders in in/ft/yd
       from = rng.pick(choices);
       value = roundSig(opts.targetCm / LEN_CM[from], 2);
     } else {
@@ -30,6 +30,6 @@ export default {
     if (to !== 'cm') steps.push(`${M(`1\\,${U(to)} = ${Q(LEN_CM[to], 'cm')}`)}, so ${M(`${Q(fmtVal(cm, 6), 'cm')} \\times ${FR(Q(1, to), Q(LEN_CM[to], 'cm'))}`)}.`);
     steps.push(ANS(answer, to));
     return { type: 'unit-length', prompt: `Convert ${MQ(value, from)} to ${MU(to)}.`, params: { value, from, to },
-      answer, unit: to, tol: opts.tol ?? B.extruder.tol, grade: 'rel', steps, display: `${value} ${from}` };
+      answer, unit: to, tol: opts.tol ?? B.problems.tol.length, grade: 'rel', steps, display: `${value} ${from}` };
   },
 };

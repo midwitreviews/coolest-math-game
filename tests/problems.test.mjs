@@ -2,13 +2,13 @@
 // answer rechecked by an independent path, last step contains the answer, sane ranges.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RNG } from '../src/rng.js';
+import { RNG } from '../src/lib/rng.js';
 import { PROBLEMS, TYPE_IDS } from '../src/problems/registry.js';
-import { countSigFigs } from '../src/systems/grading.js';
+import { countSigFigs } from '../src/lib/grading.js';
 import { NUTRIENT_TEMPLATES } from '../src/problems/nutrient.js';
 import { fa, tn } from '../src/problems/common.js';
-import { toHTML, plain } from '../src/tex.js';
-import { FERMI } from '../src/content/fermi.js';
+import { toHTML, plain } from '../src/lib/tex.js';
+import { FERMI } from '../src/problems/data/fermi.js';
 import { QTY } from '../src/problems/dimensional.js';
 
 const N = 500;
@@ -207,15 +207,23 @@ test('generator options used by minigames produce consistent answers', () => {
   }
 });
 
-test('unit-rate: Hydroponics options (crop units, transplants, two-phase) recheck and stay near the grow time', async () => {
-  const { B } = await import('../src/balance.js');
+// Option sets that span the generator's range: slow and fast targets, every rate/height unit.
+const RATE_FIXTURES = [
+  { growMin: 2, rateUnits: [['mm', 'min'], ['cm', 'min']], hUnits: ['cm'], heightCm: [20, 90] },
+  { growMin: 5, rateUnits: [['cm', 'h']], hUnits: ['mm'], heightCm: [20, 80] },
+  { growMin: 15, rateUnits: [['in', 'h']], hUnits: ['cm', 'in'], heightCm: [30, 120] },
+  { growMin: 30, rateUnits: [['cm', 'h'], ['mm', 'min']], hUnits: ['m'], heightCm: [150, 400] },
+  { growMin: 60, rateUnits: [['m', 'day']], hUnits: ['mm'], heightCm: [40, 150] },
+  { growMin: 180, rateUnits: [['cm', 'day'], ['mm', 'h']], hUnits: ['m', 'cm'], heightCm: [100, 300] },
+];
+test('unit-rate: options (unit sets, transplants, two-phase) recheck and stay near the target time', () => {
   const r = new RNG(77);
-  for (const [crop, c] of Object.entries(B.crops)) for (let i = 0; i < 150; i++) {
+  for (const [n, c] of RATE_FIXTURES.entries()) for (let i = 0; i < 150; i++) {
     const T = c.growMin * r.float(0.8, 1.2);
     for (const mode of [{}, { transplant: true }, { twoPhase: true }]) {
       const p = PROBLEMS['unit-rate'].generate(r, 1, { targetMin: T, rateUnits: c.rateUnits, hUnits: c.hUnits, heightCm: c.heightCm, ...mode });
       CHECKS['unit-rate'](p);
-      assert.ok(Math.abs(p.answer - T) / T < 0.12, `${crop} ${JSON.stringify(mode)}: ${p.answer} vs ${T}`);
+      assert.ok(Math.abs(p.answer - T) / T < 0.12, `fixture ${n} ${JSON.stringify(mode)}: ${p.answer} vs ${T}`);
       for (const [l, t] of c.rateUnits) assert.ok(IND_LEN_M[l] && IND_T_S[t]);
     }
   }

@@ -1,13 +1,13 @@
 // Rates in mixed units (OpenStax 1.3): time = height ÷ rate, after putting both in the same units.
-// Hydroponics passes per-crop options (SPEC §5.2):
+// Hydroponics passes per-crop options:
 //   rateUnits / hUnits / heightCm   the crop's units and size
 //   transplant   the seedling already stands h₀ tall, so only the rest grows: t = (H − h₀) / r
 //   twoPhase     rate A up to h₁, then rate B: t = h₁ / r_A + (H − h₁) / r_B
 // Without options it keeps the difficulty pools (bosses and manuals use those).
 import { B } from '../balance.js';
-import { roundSig } from '../rng.js';
+import { roundSig } from '../lib/rng.js';
 import { OS, fa, M, Q, MQ, FR } from './common.js';
-import { fmtVal } from '../format.js';
+import { fmtVal } from '../lib/format.js';
 
 export const LEN_MM = { mm: 1, cm: 10, m: 1000, in: 25.4 };
 export const TIME_MIN = { s: 1 / 60, min: 1, h: 60, day: 1440 };
@@ -37,7 +37,7 @@ export default {
     const height = roundSig(rng.float(hMin, hMax) * 10 / LEN_MM[hUnit], 2);
     const H = height * LEN_MM[hUnit]; // mm, exact from the shown value
     const crop = opts.crop ?? 'The sample';
-    const base = { type: 'unit-rate', unit: 'min', tol: opts.tol ?? B.hydro.tol, grade: 'rel' };
+    const base = { type: 'unit-rate', unit: 'min', tol: opts.tol ?? B.problems.tol.rate, grade: 'rel' };
 
     if (opts.twoPhase) {
       const h1Unit = rng.pick(opts.hUnits ?? H_POOLS[d]);

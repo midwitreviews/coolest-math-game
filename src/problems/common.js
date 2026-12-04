@@ -1,5 +1,5 @@
 // Shared helpers for problem generators.
-import { fmtVal } from '../format.js';
+import { fmtVal } from '../lib/format.js';
 export const OS = 'https://openstax.org/books/university-physics-volume-1/pages/';
 // The canonical way an answer is written in the final step (tests check for it).
 export function fa(x) { return fmtVal(x, 4); }
