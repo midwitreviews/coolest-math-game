@@ -12,17 +12,15 @@ import { act, cash, toast } from './app.js';
 import { pct } from '../lib/format.js';
 
 const V = B.bar.vessel;
-const RESULT_MS = 4000;
-let holding = null, raf = 0, lastT = 0, startedAt = null, live = null, result = null;
+let holding = null, raf = 0, lastT = 0, startedAt = null, live = null;
 
 const order = () => G.s.seat.order;
 const colour = ing => COLOURS[ing] ?? '#9fd8ff';
 const lineText = l => `${l.amount} ${l.unit} ${l.ing}`;
-const fresh = () => result && performance.now() - result.at < RESULT_MS;
 
 export function seatSig() {
   const o = order(), s = G.s;
-  return JSON.stringify([o?.id ?? null, o?.cur ?? null, orderBlockedBy(s, o), frontier(s), !!s.crisis, fresh() ? result.at : 0]);
+  return JSON.stringify([o?.id ?? null, o?.cur ?? null, orderBlockedBy(s, o), frontier(s), !!s.crisis]);
 }
 
 // ---- pouring ------------------------------------------------------------------------------
@@ -52,13 +50,14 @@ function nextLine() {
   const l = o.lines[o.cur];
   l.grade = gradeMinigame(l.p, String(l.poured));
   o.cur++;
+  document.dispatchEvent(new Event('answer-submitted')); // clears the calculator
   if (o.cur < o.lines.length) { act(() => {}); return; }
   const accuracy = o.lines.reduce((a, x) => a + x.grade.accuracy, 0) / o.lines.length;
   const seconds = startedAt ? (performance.now() - startedAt) / 1000 : 0;
   const lines = o.lines.map(x => ({ text: lineText(x), target: x.ml, poured: x.poured, acc: x.grade.accuracy }));
   const res = act(s => serve(s, { accuracy, seconds }));
   startedAt = null;
-  result = { res, lines, at: performance.now() };
+  toast(resultCard(res, lines), res.good ? 'good' : 'bad', 4500);
   if (res.calibratedNow) toast(`${RECIPES[res.rid].name}: ${G.s.recipes[res.rid].machine ? `the ${MACHINES[res.rid].toLowerCase()} is calibrated and running!` : 'enough runs to calibrate a machine.'}`, 'good');
   if (res.crisis) toast(`Crisis resolved: ${CRISES[res.crisis].reward}`, 'good');
   act(() => {});
@@ -106,18 +105,20 @@ function gauge(o) {
   return el;
 }
 
-function resultCard() {
-  const { res, lines } = result;
+function resultCard(res, lines) {
   const s = G.s, rid = res.rid;
   const parts = [];
   if (res.value) parts.push(cash(res.value));
   if (res.tip) parts.push(`tip ${cash(res.tip)}`);
   if (res.bonus) parts.push(`bonus ${cash(res.bonus)}`);
   const cal = s.recipes[rid];
-  return h('div.result-card' + (res.accuracy >= 0.9 ? '.good' : ''),
-    h('div.big', `+${cash(res.pay)}`, h('span.small', parts.length > 1 ? ` (${parts.join(' + ')})` : '')),
-    h('div.small', `Accuracy ${pct(res.accuracy)}`, res.kind === 'drink' && !calibrated(s, rid)
-      ? ` · calibration ${Math.min(cal.made, B.bar.calibrateRuns)}/${B.bar.calibrateRuns}` : ''),
+  const head = res.good
+    ? h('div.big', `+${cash(res.pay)}`, h('span.small', parts.length > 1 ? ` (${parts.join(' + ')})` : ''))
+    : h('div.big.bad', res.kind === 'crisis' ? 'Not good enough: try again' : 'Sent back: no pay');
+  return h('div.result-card',
+    head,
+    h('div.small', `Accuracy ${pct(res.accuracy)}`, res.good ? '' : ` (needs ${pct(B.bar.goodPourAccuracy)})`,
+      res.kind === 'drink' && !calibrated(s, rid) && res.good ? ` · calibration ${Math.min(cal.made, B.bar.calibrateRuns)}/${B.bar.calibrateRuns}` : ''),
     h('ul.small.lines', lines.map(l => h('li', `${l.text}: poured ${l.poured.toFixed(1)} mL, target ${l.target.toFixed(1)} mL (${pct(l.acc)})`))));
 }
 
@@ -125,10 +126,9 @@ export function seatPanel() {
   live = null;
   const s = G.s, o = order();
   const head = h('h3', '🪑 The seat');
-  const top = fresh() ? resultCard() : null;
   if (!o) {
     const f = frontier(s);
-    return [head, top, h('div.panel.empty', f
+    return [head, h('div.panel.empty', f
       ? h('p', 'A customer is on their way…')
       : h('p', 'The seat is empty. Everything you know how to make is automated. Learn a new recipe to get customers again.'))];
   }
@@ -142,9 +142,9 @@ export function seatPanel() {
       h('span.swatch-dot', { style: { background: colour(l.ing) } }),
       `${i === o.cur ? '▶ ' : i < o.cur ? '✓ ' : '· '}${lineText(l)}`,
       i < o.cur ? h('span.small.dim', ` (${l.poured.toFixed(1)} mL, ${pct(l.grade.accuracy)})`) : null)),
-    h('div.small.dim', `Glass: ${V.ml} mL, marked in mL.`));
+    h('div.small.dim', `Glass: ${V.ml} mL, marked in mL. A drink needs ${pct(B.bar.goodPourAccuracy)} accuracy or it's sent back.`));
   if (missing) {
-    return [head, top, title, card, h('div.panel.warnbox', h('p', `Out of ${missing}.`),
+    return [head, title, card, h('div.panel.warnbox', h('p', `Out of ${missing}.`),
       btn(`Buy ${B.stock[o.rid].pack} ${missing} · ${cash(B.stock[o.rid].cost)}`, () => act(st => buyStock(st, o.rid)), 'primary', { 'data-cost': B.stock[o.rid].cost }))];
   }
   const l = o.lines[o.cur];
@@ -161,12 +161,12 @@ export function seatPanel() {
   };
   live();
   const last = o.cur === o.lines.length - 1;
-  return [head, top, title,
+  return [head, title,
     h('div.pour', g,
       h('div.pour-side', card,
         h('div', h('span.small.dim', 'Now: '), h('b', lineText(l)), ' ', unitsButton(l.p)),
         readout, total,
         h('div.row', pourBtn, trickleBtn),
         h('div.row', btn(last ? 'Serve (Enter)' : 'Next line (Enter)', nextLine, 'good'), btn('Empty this line (⌫)', emptyLine, 'small')),
-        h('div.small.dim', 'Space: pour · Shift: trickle · Enter: next · the calculator is on the right.')))];
+        h('div.small.dim', 'Space: pour · Shift: trickle · Enter: next · the calculator is on the left.')))];
 }

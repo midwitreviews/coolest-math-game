@@ -43,6 +43,32 @@ for (let i = 0; i < 5; i++) {
 }
 await page.waitForTimeout(300);
 await shot('2-served.png');
+await step('result toast does not move the seat', async () => {
+  await page.waitForSelector('.gauge', { timeout: 6000 });
+  const y0 = (await page.locator('.gauge').boundingBox()).y;
+  await page.click('text=Perfect pour');
+  await page.click('button:has-text("Serve")');
+  await page.waitForSelector('#toasts .result-card', { timeout: 2000 });
+  await page.waitForSelector('.gauge', { timeout: 6000 });
+  const y1 = (await page.locator('.gauge').boundingBox()).y;
+  if (Math.abs(y1 - y0) > 1) errors.push(`the glass moved ${y1 - y0}px after serving`);
+});
+await step('unit card opens under the calculator', async () => {
+  const gy = (await page.locator('.gauge').boundingBox()).y;
+  await page.click('button:has-text("Units")');
+  const card = await page.locator('#unit-note').boundingBox(), calc = await page.locator('.pane.calc').boundingBox();
+  if (!(card.y > calc.y + calc.height - 1 && Math.abs(card.x - calc.x) < 2)) errors.push('unit card is not under the calculator');
+  if (Math.abs((await page.locator('.gauge').boundingBox()).y - gy) > 1) errors.push('the unit card moved the glass');
+  await shot('2b-units-and-toast.png');
+  await page.click('#unit-note button:has-text("Got it")');
+});
+await step('calculator clears on submit', async () => {
+  await page.fill('.calc-in', '12*3');
+  await page.click('text=Perfect pour');
+  await page.click('.pour-side button.good');
+  const v = await page.inputValue('.calc-in');
+  if (v !== '') errors.push(`calculator kept "${v}" after a submit`);
+});
 await step('buy dispenser', async () => {
   await page.click('text=+$100');
   await page.click('button:has-text("Buy water dispenser")');

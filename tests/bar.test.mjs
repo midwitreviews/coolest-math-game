@@ -7,7 +7,7 @@ import { newState, save, load } from '../src/game/state.js';
 import { VOL_ML } from '../src/problems/unit-volume.js';
 import {
   makeOrder, serve, simulate, frontier, buyMachine, buyRecipe, buyShop, buyStock, setMenu, running,
-  calibrated, startCrisis, tipFor, incomePerSec, hasStock,
+  calibrated, startCrisis, pickRecipe, seatRecipes, tipFor, incomePerSec, hasStock,
 } from '../src/game/bar.js';
 
 const rich = (s, m = 1e6) => { s.money = m; return s; };
@@ -139,6 +139,10 @@ test('crises: start after a machine runs, block it, take the seat, and resolve w
   assert.deepEqual(units, ['L', 'cL', 'mL'], 'three samples in three units');
   const speed = s.recipes.water.speed;
   serve(s, { accuracy: 0.3, seconds: 30 });
+  assert.ok(s.crisis, 'a bad pour does not fix it');
+  simulate(s, B.bar.customerDelaySec, rng);
+  assert.equal(s.seat.order.kind, 'crisis', 'the crisis comes back with new numbers');
+  serve(s, { accuracy: 0.9, seconds: 30 });
   assert.equal(s.crisis, null);
   assert.ok(s.recipes.water.speed < speed, 'reward: that machine is faster');
   assert.ok(running(s, 'water'));
@@ -164,4 +168,35 @@ test('crises never start without an automated drink on the menu', () => {
   simulate(s, 1e5, rng);
   assert.equal(s.crisis, null); assert.equal(s.nextCrisisAt, null);
   assert.ok(!startCrisis(s, rng));
+});
+
+test('bad pours: sent back, pay nothing, and never count toward calibration', () => {
+  const s = newState(), rng = new RNG(10);
+  for (let i = 0; i < 20; i++) {
+    const res = serveSeat(s, rng, B.bar.goodPourAccuracy - 0.01);
+    assert.equal(res.pay, 0); assert.equal(res.good, false);
+  }
+  assert.equal(s.recipes.water.made, 0);
+  assert.equal(s.money, 0);
+  const res = serveSeat(s, rng, B.bar.goodPourAccuracy);
+  assert.ok(res.good && res.pay >= B.recipes.water.value);
+  assert.equal(s.recipes.water.made, 1);
+});
+
+test('the seat mixes every unautomated recipe, newest more often, never the same twice in a row', () => {
+  const s = rich(newState()), rng = new RNG(11);
+  buyShop(s, 'glasses'); buyRecipe(s, 'coffee'); buyRecipe(s, 'juice');
+  assert.deepEqual(seatRecipes(s), ['water', 'coffee', 'juice']);
+  const n = { water: 0, coffee: 0, juice: 0 };
+  let last = null;
+  for (let i = 0; i < 3000; i++) {
+    s.seat.lastRid = last;
+    const r = pickRecipe(s, rng);
+    assert.notEqual(r, last); n[r]++; last = r;
+  }
+  assert.ok(n.juice > n.water && n.juice > n.coffee, JSON.stringify(n));
+  assert.ok(n.water > 300 && n.coffee > 300, JSON.stringify(n));
+  // automated recipes leave the seat
+  s.recipes.water.made = B.bar.calibrateRuns; buyMachine(s, 'water');
+  assert.deepEqual(seatRecipes(s), ['coffee', 'juice']);
 });

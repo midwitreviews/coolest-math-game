@@ -28,7 +28,6 @@ export function showUnits(keys) {
   if (!ks.length) return;
   shown = ks; reopened = true;
   draw();
-  card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 // 📏 Units button for a problem (or a list of unit strings); null when nothing to explain.
 export function unitsButton(src) {
@@ -38,8 +37,8 @@ export function unitsButton(src) {
 }
 
 function draw() {
-  // In the right column's flow (above the tool tabs), so it never covers an answer box.
-  if (!card) { card = h('div#unit-note.panel', { role: 'status' }); (document.getElementById('right') ?? document.body).prepend(card); }
+  // Under the calculator, in the tools column's flow, so it never covers or moves the work area.
+  if (!card) { card = h('div#unit-note.panel', { role: 'status' }); (document.getElementById('right') ?? document.body).append(card); }
   mount(card,
     h('div.row', { style: { justifyContent: 'space-between', alignItems: 'center' } },
       h('b', `📏 ${reopened ? 'Units' : 'New unit'}${shown.length > 1 ? 's' : ''}`.replace('Unitss', 'Units')),

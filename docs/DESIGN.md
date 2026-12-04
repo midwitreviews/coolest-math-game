@@ -219,7 +219,9 @@ it should also stop being *worth it* at about the same time. Three rules line th
    N times. You're teaching the machine by doing. Those hand-made drinks are still sold
    normally (pay plus tip). Hand-made runs from **before** the purchase count too, so if you've
    already made it N times, the machine runs straight away. You can't automate a task without
-   doing it. N needs tuning, maybe 5 to 15.
+   doing it. Only **good** runs count: a drink below the accuracy bar (70% for now) is sent back,
+   pays nothing and doesn't count, so N careless pours can't calibrate a machine. A failed crisis
+   task comes back with new numbers. N is 3 for now (playtest 1); tune it.
 2. **By hand pays a bit more per drink, automation pays far more per hour.** A hand-made drink
    is worth the automated value plus a small tip. But a machine runs nonstop, and several machines
    run at once, so idle income soon dwarfs hand income. Nobody feels they're losing out by
@@ -1035,3 +1037,6 @@ Grouped by what they block, most important first.
 | 2026-12-04 | Newer hand work can upgrade older machines across departments. |
 | 2026-12-04 | Lawyer permits buy more of things (seats, slots, trays, bays); Cargo materials buy better things. |
 | 2026-12-04 | Every proposal so far accepted as the working baseline. |
+| 2026-12-04 | Playtest 1: pouring was too slow (rates doubled); results, unit notes and toasts must never move the work area; the calculator sits beside the pour and clears on every submit. |
+| 2026-12-04 | Playtest 1: only good runs (≥ 70% accuracy) calibrate or pay; bad drinks are sent back. *(Proposed fix for the "answer wrong 5 times" exploit.)* |
+| 2026-12-04 | Playtest 1: the seat mixes every unautomated recipe, newest twice as likely, never the same drink twice in a row; N lowered to 3 and early prices cut so recipes overlap. *(Proposed fix for "5 of the same drink, then 5 of the next".)* |

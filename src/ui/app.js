@@ -26,11 +26,15 @@ export function act(fn) {
   return r;
 }
 
-export function toast(text, cls = '') {
-  const el = h('div.toast' + (cls ? '.' + cls : ''), text);
-  document.body.append(el);
-  setTimeout(() => el.classList.add('out'), 2600);
-  setTimeout(() => el.remove(), 3200);
+// Fading notes stacked in the bottom-right corner, over the page, so nothing else moves.
+export function toast(content, cls = '', ms = 3000) {
+  let box = document.getElementById('toasts');
+  if (!box) { box = h('div#toasts', { 'aria-live': 'polite' }); document.body.append(box); }
+  const el = h('div.toast' + (cls ? '.' + cls : ''), content);
+  box.append(el);
+  while (box.children.length > 3) box.firstChild.remove();
+  setTimeout(() => el.classList.add('out'), ms);
+  setTimeout(() => el.remove(), ms + 600);
 }
 
 export function awayNote(sec, earned, drinks) { pendingNote = { sec, earned, drinks }; }

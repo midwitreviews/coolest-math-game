@@ -1,7 +1,10 @@
 /* Milestone 2 prototype: rough, readable, no art yet. */
-body.game { grid-template-columns: minmax(380px, 1.2fr) minmax(320px, 1fr) 300px; grid-template-rows: auto 1fr; align-items: start; }
-@media (max-width: 1100px) { body.game { grid-template-columns: 1fr 1fr; } body.game #right { grid-column: span 2; } }
-@media (max-width: 760px) { body.game { grid-template-columns: 1fr; } body.game #right { grid-column: auto; } }
+/* tools (calculator, unit notes) | the seat | menu, recipes, shop */
+body.game { grid-template-columns: 300px minmax(380px, 1.2fr) minmax(320px, 1fr); grid-template-rows: auto 1fr; align-items: start;
+  grid-template-areas: "top top top" "tools seat mid"; }
+body.game #top { grid-area: top; } body.game #right { grid-area: tools; } body.game #seat { grid-area: seat; } body.game #middle { grid-area: mid; }
+@media (max-width: 1100px) { body.game { grid-template-columns: 300px 1fr; grid-template-areas: "top top" "tools seat" "mid mid"; } }
+@media (max-width: 760px) { body.game { grid-template-columns: 1fr; grid-template-areas: "top" "seat" "tools" "mid"; } }
 #top { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px;
   border-bottom: 1px solid var(--line); padding-bottom: 8px; }
 .brand { font-weight: 700; font-size: 1.1rem; }
@@ -49,9 +52,13 @@ button.btn.good { background: var(--good); color: #102010; border-color: var(--g
 .log div { margin: 2px 0; }
 
 /* toasts and debug */
-.toast { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line);
-  border-radius: 8px; padding: 10px 16px; z-index: 50; max-width: 90vw; box-shadow: 0 6px 24px #0008; transition: opacity .5s; animation: pop .3s; }
-.toast.good { border-color: var(--good); } .toast.out { opacity: 0; }
+#toasts { position: fixed; right: 64px; bottom: 12px; z-index: 50; display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+  max-width: min(420px, 90vw); pointer-events: none; }
+.toast { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; box-shadow: 0 6px 24px #0008;
+  transition: opacity .6s; animation: pop .3s; }
+.toast.good { border-color: var(--good); } .toast.bad { border-color: var(--bad); } .toast.out { opacity: 0; }
+.toast .result-card { background: none; border: none; padding: 0; margin: 0; animation: none; }
+.result-card .big.bad { color: var(--bad); }
 #debug { position: fixed; right: 12px; bottom: 12px; z-index: 40; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 #debug .debug-body { display: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px; max-width: 280px;
   flex-wrap: wrap; gap: 4px; order: -1; }

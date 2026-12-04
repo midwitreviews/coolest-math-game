@@ -26,11 +26,23 @@ export function log(s, text) {
   s.log.length = Math.min(s.log.length, 40);
 }
 
-// The recipe a new customer orders: the first unlocked one that isn't automated yet (the seat is
-// for what's new, DESIGN.md §7.3). Null when everything unlocked is automated.
-export function frontier(s) {
-  return RECIPE_ORDER.find(rid => s.recipes[rid].unlocked && !automated(s, rid)) ?? null;
+// Recipes a customer may order: unlocked and not automated yet (the seat is for what's new,
+// DESIGN.md §7.3). Empty when everything unlocked is automated.
+export const seatRecipes = s => RECIPE_ORDER.filter(rid => s.recipes[rid].unlocked && !automated(s, rid));
+// The newest of those, or null.
+export function frontier(s) { return seatRecipes(s).at(-1) ?? null; }
+// What the next customer orders: any of seatRecipes, the newest more likely, and not the same
+// drink as last time when there's a choice.
+export function pickRecipe(s, rng) {
+  let c = seatRecipes(s);
+  if (c.length > 1) c = c.filter(r => r !== s.seat.lastRid);
+  if (!c.length) return null;
+  const newest = frontier(s), w = c.map(r => (r === newest ? B.bar.newestWeight : 1));
+  let x = rng.float(0, w.reduce((a, b) => a + b, 0));
+  for (const [i, r] of c.entries()) { x -= w[i]; if (x < 0) return r; }
+  return c.at(-1);
 }
+export const goodPour = accuracy => accuracy >= B.bar.goodPourAccuracy;
 
 // ---- orders ------------------------------------------------------------------------
 const round5 = x => Math.max(5, Math.round(x / 5) * 5);
@@ -52,7 +64,7 @@ export function makeOrder(s, rng) {
   return o;
 }
 function drinkOrder(s, rng) {
-  const rid = frontier(s);
+  const rid = pickRecipe(s, rng);
   if (!rid) return null;
   return { kind: 'drink', rid, who: rng.pick(CUSTOMERS), lines: makeLines(rng, B.recipes[rid].lines), cur: 0 };
 }
@@ -91,19 +103,20 @@ export function serve(s, { accuracy, seconds }) {
   if (!o) return null;
   const r = s.recipes[o.rid];
   const value = B.recipes[o.rid].value;
-  const res = { rid: o.rid, kind: o.kind, crisis: o.crisis ?? null, accuracy, value, tip: 0, bonus: 0, calibratedNow: false };
+  const good = goodPour(accuracy);
+  const res = { rid: o.rid, kind: o.kind, crisis: o.crisis ?? null, accuracy, good, value: good ? value : 0, tip: 0, bonus: 0, calibratedNow: false };
   const countsAsRun = o.kind === 'drink' || o.crisis === 'purist';
   if (countsAsRun) {
     const it = stockItem(o.rid);
-    if (it) s.stock[it] = Math.max(0, s.stock[it] - 1);
-    res.tip = tipFor(value, accuracy, seconds, o.lines.length);
-    if (accuracy >= B.bar.calibrateMinAccuracy) {
-      const was = calibrated(s, o.rid);
-      r.made++;
-      res.calibratedNow = !was && calibrated(s, o.rid);
-    }
+    if (it) s.stock[it] = Math.max(0, s.stock[it] - 1); // a sent-back drink still used its ingredients
   }
-  if (o.kind === 'crisis') {
+  if (countsAsRun && good) {
+    res.tip = tipFor(value, accuracy, seconds, o.lines.length);
+    const was = calibrated(s, o.rid);
+    r.made++;
+    res.calibratedNow = !was && calibrated(s, o.rid);
+  }
+  if (o.kind === 'crisis' && good) {
     if (o.crisis === 'firmware') { r.speed *= B.crisis.firmwareSpeedup; res.value = 0; }
     if (o.crisis === 'purist') res.bonus = value * B.crisis.puristTipMult;
     endCrisis(s);
@@ -111,7 +124,8 @@ export function serve(s, { accuracy, seconds }) {
   res.pay = res.value + res.tip + res.bonus;
   s.money += res.pay;
   s.stats.handServed++; s.stats.handEarned += res.pay;
-  s.seat.order = null;
+  if (o.kind === 'drink') s.seat.lastRid = o.rid;
+  s.seat.order = null; // a failed crisis comes back with new numbers (s.crisis is still set)
   s.seat.readyAt = s.time + B.bar.customerDelaySec;
   return res;
 }

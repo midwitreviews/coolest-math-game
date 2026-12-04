@@ -19,7 +19,7 @@ export function newState(now = Date.now()) {
     stock,
     menu: Array(B.bar.startSlots).fill(null),
     progress: {},                  // machine progress toward the next drink, in seconds, by recipe
-    seat: { order: null, readyAt: 0 },
+    seat: { order: null, readyAt: 0, lastRid: null },
     orderSeq: 0,                   // id of the last order, so the UI can tell orders apart
     crisis: null,                  // { id, rid } while a crisis is on
     crisisCount: 0,

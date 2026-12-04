@@ -7,15 +7,17 @@ export const B = {
   // ---- The Bar (DESIGN.md §7) ----------------------------------------
   bar: {
     startMoney: 0,
-    vessel: { ml: 300, pour: 25, trickle: 4, tick: 10, major: 50 }, // mL, mL/s, mL/s, mL, mL
+    vessel: { ml: 300, pour: 50, trickle: 8, tick: 10, major: 50 }, // mL, mL/s, mL/s, mL, mL
     fillMax: 0.85,             // an order's lines add up to at most this share of the vessel
     tipMax: 0.25,              // best possible tip, as a share of the drink's value
-    tipParSecPerLine: 9,       // at or under this many seconds per line, the speed part of the tip is full
+    tipParSecPerLine: 6,       // at or under this many seconds per line, the speed part of the tip is full
     tipSlowFloor: 0.4,         // a slow but accurate pour still earns this share of the tip
     tipSlowAtPar: 3,           // ...reached at this many × par
-    calibrateRuns: 5,          // N: hand-made runs a machine needs before it runs (DESIGN.md §6.2)
-    calibrateMinAccuracy: 0,   // a run counts toward calibration at this accuracy or better
-    customerDelaySec: 2,       // pause between one customer leaving and the next sitting down
+    calibrateRuns: 3,          // N: good hand-made runs a machine needs before it runs (DESIGN.md §6.2)
+    goodPourAccuracy: 0.7,     // a drink at or above this average accuracy is paid for and counts toward
+                               // calibration; below it the customer sends it back (pays nothing). 0.7 ≈ 4.5% off.
+    newestWeight: 2,           // the seat picks among unautomated recipes; the newest is this many times as likely
+    customerDelaySec: 1,       // pause between one customer leaving and the next sitting down
     machineSec: 6,             // a machine makes one drink every this many seconds
     startSlots: 2,             // menu slots at the start
   },
@@ -24,10 +26,10 @@ export const B = {
   // (0 = known from the start); machine: $ for its machine. lines: [ingredient, min mL, max mL,
   // units the recipe may write that line in]. Names and colours live in src/content/bar.js.
   recipes: {
-    water: { value: 1, unlock: 0, machine: 12, lines: [['water', 150, 250, ['mL']]] },
-    coffee: { value: 3, unlock: 20, needs: 'glasses', machine: 45,
+    water: { value: 1, unlock: 0, machine: 8, lines: [['water', 150, 250, ['mL']]] },
+    coffee: { value: 3, unlock: 8, needs: 'glasses', machine: 45,
       lines: [['hot water', 140, 200, ['cL']], ['coffee concentrate', 20, 40, ['mL', 'cL']]] },
-    juice: { value: 5, unlock: 60, machine: 120,
+    juice: { value: 5, unlock: 40, machine: 120,
       lines: [['juice concentrate', 30, 60, ['cL', 'mL']], ['water', 100, 180, ['L']]] },
     fizz: { value: 8, unlock: 150, machine: 300,
       lines: [['ration syrup', 30, 60, ['fl oz']], ['soda water', 110, 170, ['fl oz', 'cup']]] },
@@ -41,7 +43,7 @@ export const B = {
   },
   // Other shop items. cost: $.
   shop: {
-    glasses: { cost: 8 },      // real glasses: needed before any recipe beyond water
+    glasses: { cost: 4 },      // real glasses: needed before any recipe beyond water
     slot3: { cost: 60 },       // a third menu slot (permits replace this in milestone 5)
     slot4: { cost: 250, needs: 'slot3' },
   },

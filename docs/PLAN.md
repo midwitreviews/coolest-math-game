@@ -35,7 +35,9 @@ menu → crisis is fun, and tune N (calibration runs) and tip size by playing.
 - [x] Ingredient stock bought with money (stand-in until Botany and Cargo supply it)
 - [x] Shop: recipe cards, machines, glasses, an extra menu slot, stock
 - [x] Two crises: Firmware Update (metric units), The Purist (fl oz)
-- [ ] **Owner playtest** → tune N, tip size, prices, crisis timing
+- [x] Owner playtest 1 → faster pour, stable layout (tools on the left, toasts bottom right), calculator
+  clears on submit, accuracy bar for pay and calibration, mixed seat orders, N = 3, cheaper early prices
+- [ ] **Owner playtest 2** → check pacing and variety after those changes; tune tips and crisis timing
 
 ### How to test milestone 2
 
