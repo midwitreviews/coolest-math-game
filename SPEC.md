@@ -85,8 +85,9 @@ Tabs: **Boss**, **Bar**, **Hydroponics**, **Shipping** (after boss 1), **Locker*
 
 - **Upgrades live on the screen they affect.** Each job tab has a **Fixtures** panel. There is
   no separate shop.
-- **Bar layout, top to bottom (owner):** title and XP bar, then **Seats**, then **Pouring** (the active drink),
-  then **Fixtures** with the renovation strip.
+- **Bar layout, top to bottom (owner):** title and XP bar, then **Seats**, then **Fixtures** with the renovation
+  strip. **Taking an order swaps the Seats panel for the Pouring panel in the same place** (owner: keep the current
+  behaviour); the seats come back once the drink is served.
 - **Removed:** Cargo (basics are bought inline, gear comes from crates), the Station Log
   footer (already done), shelf caps, cargo hold, compost, arrival timers.
 - **Locker:** paper doll, gear cards with rarity and stars, and a breakdown of how Force is

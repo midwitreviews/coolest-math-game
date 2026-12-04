@@ -81,6 +81,8 @@ _(Newest first.)_
 
 _(Paste batched feedback here or in chat, labelled **bug** or **design**. Newest first.)_
 
+- 2026-12-04 **design**: keep the current Bar behaviour where taking an order puts the pour UI in place of the
+  seats box. **In SPEC §3, built in N3.**
 - 2026-12-04 **design**: polish everywhere; N2 go-ahead; boss problems must match the OpenStax chapter problems in
   complexity. **Done in N2 (SPEC §7).**
 - 2026-12-04 **design**: clean up the repo; keep `DESIGN.md` as a vague vision but make every design doc match what
