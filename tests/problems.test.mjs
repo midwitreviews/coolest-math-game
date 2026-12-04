@@ -226,7 +226,10 @@ test('order-of-magnitude forms: every template rechecks; one-step forms only bel
   for (const lvl of [1, 2]) for (let i = 0; i < 300; i++) {
     const p = PROBLEMS.fermi.generate(r, 1, { oom: lvl, ship: { outpost: 'Kepler Mining', noun: 'miners', crew: r.int(40, 120) } });
     CHECKS.fermi(p); assert.ok(p.oom <= lvl); assert.ok(p.params.template.startsWith('oom_'));
+    assert.ok(p.data?.length > 0, 'order-of-magnitude forms print the facts they need');
   }
+  const f = PROBLEMS.fermi.generate(r, 1, { ship: { outpost: 'Kepler Mining', noun: 'miners', crew: 80 } });
+  assert.equal(f.data, undefined, 'Fermi forms leave the assumptions to the player');
 });
 
 test('fermi bank: at least 20 templates, at least half about the station and its goods', () => {

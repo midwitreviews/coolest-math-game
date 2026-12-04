@@ -309,7 +309,7 @@ reused, and the maths would only be done once per crop.
 - **The forms grow with the chapter:** the answer is always a typed estimate graded on a log
   scale (multiple choice would be a 1-in-4 guess for a Gold crate). Shipping Lv 1–3 asks simple
   order-of-magnitude questions (1.1: "about how many litres are in the hydro tanks?") with wide
-  star bands: ★★★ within ×3. After the Customs Office (boss 4), forms are multi-factor Fermi
+  star bands: ★★★ within ×3. These print the facts they need ("Station data: 1 m³ holds 1000 L"): the skill is the power of ten. After the Customs Office (boss 4), forms are multi-factor Fermi
   estimates with ★★★ within ×2 (★★ ×5, ★ ×10; the simple forms are ×3 / ×10 / ×30).
 - **Crate opening** is an event: the crate shakes, then a rarity flash and a sound. It holds
   1 gear roll from that outpost's table (Common / Uncommon / Rare / Legendary; better odds from

@@ -14,7 +14,9 @@ export default {
     const answer = t.ref(params);
     const steps = [...t.assume.map(a => `Assume: ${a}`), `Multiply it out (keep one or two significant figures).`,
       opts.oom ? `Reference: ${fa(answer)} ${t.unit}. An order of magnitude is the nearest power of ten: about 10${sup(Math.round(Math.log10(answer)))}.` : `Reference: ${fa(answer)} ${t.unit}. Within a factor of 2 to 3 is a good estimate.`];
-    return { type: 'fermi', oom: opts.oom ? t.oom : undefined, prompt: t.q(params), params: { template: t.id, ...params }, answer,
+    // Order-of-magnitude forms are about powers of ten, not trivia: their facts are printed on the form ("station data").
+    // Fermi forms leave the assumptions to you (SPEC §6); the reference shows them afterwards.
+    return { type: 'fermi', oom: opts.oom ? t.oom : undefined, prompt: t.q(params), data: opts.oom ? t.assume : undefined, params: { template: t.id, ...params }, answer,
       unit: t.unit, tol: B.fermi.accuracyScale, grade: 'log', steps };
   },
 };

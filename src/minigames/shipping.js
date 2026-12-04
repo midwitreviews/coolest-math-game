@@ -107,7 +107,9 @@ export const shippingView = {
       const preview = sc.table ? h('div.small.dim', 'Crate can hold: ', o.gear.map(([id], k) => [k ? ', ' : '', gearName(s, id)])) : h('div.small.dim', `Crate: one gear roll from ${o.name}, imports, Scrap.`);
       if (open === i) {
         return h('div.order.form', head, h('div.small.dim', c.kind === 'fermi' ? 'Customs form: a Fermi estimate.' : 'Customs form: an order-of-magnitude estimate.'),
-          h('div.prompt', c.problem.prompt), answerBox(c.problem, v => submit(v), { label: 'Ship', placeholder: 'estimate' }),
+          h('div.prompt', c.problem.prompt),
+          c.problem.data ? h('div.formdata', h('b', '📋 Station data: '), c.problem.data.join(' ')) : null,
+          answerBox(c.problem, v => submit(v), { label: 'Ship', placeholder: 'estimate' }),
           h('div.small.dim', bandText(c.kind) + (c.rush ? ` · Rush: ${starStr(B.shipping.rushStars)} or better gives a Gold crate` : '')),
           h('div.row', btn('Cancel', () => { open = null; setProblem(null); draw(); }, 'small')));
       }

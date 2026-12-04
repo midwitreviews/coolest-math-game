@@ -607,6 +607,7 @@ button.btn.hold { text-transform: none; }
 .orders .order.form { box-shadow: inset 0 0 0 2px var(--cyan); }
 .orders .order.empty { background: repeating-linear-gradient(-45deg, #20232c 0 12px, #1a1d25 12px 24px); }
 .order .orderhead { display: flex; gap: 8px; align-items: center; }
+.formdata { font-size: 14px; background: var(--inset); border-left: 3px solid var(--cyan); padding: 4px 8px; border-radius: 4px; }
 .chip.rush { background: #ff7a88; border-color: var(--edge); color: #2a0008; font-weight: 700; }
 .crate-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 6px; }
 .crate { font-size: 30px; line-height: 1; text-align: center; padding: 6px 8px; border-radius: 10px; border: 3px solid var(--edge); }

@@ -201,6 +201,9 @@ _(Newest first.)_
 
 _(Paste batched feedback here or in chat, labelled **bug** or **design**. Newest first.)_
 
+- 2026-12-04 **bug**: Shipping forms needed facts you weren't given (how many grams in a litre of water?). **Fixed:** order-of-magnitude
+  forms (Shipping Lv 1–3) show a "📋 Station data" line with their facts (SPEC §6 updated). Fermi forms still leave the assumptions to you.
+
 - 2026-12-04 **bug**: Shipping's ingredient chips were white text on a light background. **Fixed:** `.chip` sets its own dark
   text colour (the Bar and Cargo had patched it locally); the smoke test checks every tab's chips.
 
