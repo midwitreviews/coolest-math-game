@@ -490,8 +490,10 @@ input.ans.small-ans { width: 90px; }
 .cchip { align-self: flex-start; font: 12px var(--head); letter-spacing: 1px; border-radius: 6px; padding: 1px 6px; color: #08101a; border: 2px solid var(--edge); }
 .c-vip { background: var(--amber); } .c-table { background: var(--lime); } .c-intern { background: #b9c6dc; } .c-tourist { background: var(--cyan); } .c-crew { background: var(--pink); }
 .cust .order { margin: 4px 0 0; font-weight: 700; font-size: 17px; }
-.cust .pay { font: 21px var(--head); color: var(--lime); text-shadow: 0 0 10px rgba(125,255,90,.35); transition: color .15s; }
-.cust .pay.preview { color: var(--amber); font-size: 22px; }
+.cust .pay { color: var(--lime); text-shadow: 0 0 10px rgba(125,255,90,.35); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cust .pay .p-drink { font: 24px/1.15 var(--head); height: 28px; transition: color .15s; }
+.cust .pay .p-tip { font: 15px/1.2 var(--head); height: 19px; color: #c8f7b0; transition: color .15s; }
+.cust .pay .preview { color: var(--amber); }
 .cust .meta { font-size: 13px; color: var(--amber); }
 .cust .meta.dim { color: var(--dim); } .cust .meta.good { color: var(--lime); }
 .cust .chips .chip { color: #0c1828; }

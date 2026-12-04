@@ -186,7 +186,8 @@ export const barView = {
       if (!c) return h('div.cust.empty', h('p.dim', 'Nobody here yet.'));
       const type = c.type ?? 'crew', T = CUSTOMER_TYPES[type];
       const q = quote(s, c);
-      const payEl = h('div.pay', payText(q));
+      const payEl = h('div.pay');
+      setPay(payEl, q);
       seatPays.push({ el: payEl, c });
       const nk = `${c.kind === 'drink' ? 'recipe' : 'snack'}:${c.id}`;
       const meta = [];
@@ -369,20 +370,23 @@ export const barView = {
       }
     }
     // drink price and the best possible tip (perfect and fast) apart
-    function payText(q) { return `${fmtMoney(q.pay)} + up to ${fmtTip(q.tip)} tip`; }
+    // Two fixed lines (drink, then tip) that never wrap, so a hover preview can't change the card's height.
+    function setPay(el, q, q1 = null) {
+      const part = (a, b, f) => (b == null || Math.abs(b - a) < 0.005 ? f(a) : `${f(a)} → ${f(b)}`);
+      const drink = part(q.pay, q1?.pay, fmtMoney), tip = part(q.tip, q1?.tip, fmtTip);
+      mount(el, h('div.p-drink' + (q1 && drink.includes('→') ? '.preview' : ''), drink),
+        h('div.p-tip' + (q1 && tip.includes('→') ? '.preview' : ''), `+ up to ${tip} tip`));
+      return drink.includes('→') || tip.includes('→');
+    }
     function preview(fid) {
       const b = st();
       for (const { el, c } of seatPays) {
         const q0 = quote(G.state, c);
-        if (!fid) { el.textContent = payText(q0); el.classList.remove('preview'); continue; }
+        if (!fid) { setPay(el, q0); continue; }
         b.fixtures[fid]++;
         const q1 = quote(G.state, c);
         b.fixtures[fid]--;
-        // show pay and tip apart, so a small change (a tip in cents) isn't lost in a rounded total
-        const payPart = Math.abs(q1.pay - q0.pay) < 0.005 ? fmtMoney(q0.pay) : `${fmtMoney(q0.pay)} → ${fmtMoney(q1.pay)}`;
-        const tipPart = Math.abs(q1.tip - q0.tip) < 0.005 ? fmtTip(q0.tip) : `${fmtTip(q0.tip)} → ${fmtTip(q1.tip)}`;
-        if (payPart === fmtMoney(q0.pay) && tipPart === fmtTip(q0.tip)) continue;
-        el.textContent = `${payPart} + up to ${tipPart} tip`; el.classList.add('preview');
+        setPay(el, q0, q1); // pay and tip apart, so a tip change in cents isn't lost in a rounded total
       }
     }
     function fixtureEl(id) {

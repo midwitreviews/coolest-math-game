@@ -111,6 +111,9 @@ _(Newest first.)_
 
 _(Paste batched feedback here or in chat, labelled **bug** or **design**. Newest first.)_
 
+- 2026-12-04 **bug**: hovering a fixture could wrap the seat's pay onto 2 lines and make the page jitter. **Fixed:** the
+  pay is two fixed-height lines (drink, then "+ up to $X tip") that never wrap. Go-ahead for N4.
+
 - 2026-12-04 **bug**: hovering the Tip Jar didn't preview the bigger tip (the preview compared rounded totals).
   **Fixed:** the preview shows pay and tip apart, e.g. "$4 + up to $1.20 → $1.72 tip".
 
