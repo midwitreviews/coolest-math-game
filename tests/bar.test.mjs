@@ -102,10 +102,11 @@ test('recipes come in tiers: a snack and a drink, each tier after the last', () 
   assert.deepEqual(Object.keys(s.recipes).filter(r => s.recipes[r].unlocked), ['water'], 'only water at the start');
   for (const t of B.tiers) assert.equal(t.recipes.map(r => B.vessels[B.recipes[r].vessel].kind === 'pour').sort().join(), 'false,true', 'a snack and a drink');
   assert.ok(!canBuyTier(s, 1), 'tier 2 needs tier 1');
-  assert.ok(buyTier(s, 0) && buyTier(s, 1) && buyTier(s, 2));
-  assert.ok(!canBuyTier(s, 3), 'produce needs the hydroponics bay');
+  assert.ok(buyTier(s, 0) && buyTier(s, 1));
+  assert.ok(!canBuyTier(s, 2), 'berry cordial needs the hydroponics bay');
   s.owned.hydroponics = true;
-  assert.ok(buyTier(s, 3));
+  assert.ok(!canBuyTier(s, 3), 'still one tier at a time');
+  assert.ok(buyTier(s, 2) && buyTier(s, 3));
   assert.ok(Object.values(s.recipes).every(r => r.unlocked));
 });
 
@@ -198,10 +199,10 @@ test('counter: good hand-made orders keep training machines', () => {
 test('counter: orders mix every known recipe, newest more often, never the same twice in a row', () => {
   const s = rich(newState()), rng = new RNG(11);
   buyTier(s, 0); buyTier(s, 1);
-  const n = { water: 0, breadstick: 0, coffee: 0, pizza: 0, cordial: 0 };
+  const n = { water: 0, breadstick: 0, coffee: 0, pizza: 0, fizz: 0 };
   let last = null;
   for (let i = 0; i < 4000; i++) { const r = pickRecipe(s, rng, last); assert.notEqual(r, last); n[r]++; last = r; }
-  assert.ok(n.pizza > n.coffee && n.cordial > n.water && n.water > 300, JSON.stringify(n));
+  assert.ok(n.pizza > n.coffee && n.fizz > n.water && n.water > 300, JSON.stringify(n));
 });
 
 test('crises: start after a machine runs, block it, and resolve at the seat with a reward', () => {
@@ -226,7 +227,7 @@ test('crises: start after a machine runs, block it, and resolve at the seat with
 
 test('crises: the Purist pays a bonus', () => {
   const s = rich(newState()), rng = new RNG(13);
-  calibrate(s, 'water'); buyMachine(s, 'water'); s.recipes.fizz.made = 1;
+  calibrate(s, 'water'); buyMachine(s, 'water'); s.recipes.cordial.made = 1;
   assert.ok(startCrisis(s, rng, 'purist'));
   simulate(s, 0, rng);
   assert.ok(s.seat.order.lines.every(l => l.shown.endsWith('fl oz')));

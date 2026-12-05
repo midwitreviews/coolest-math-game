@@ -56,7 +56,8 @@ const making = (s, rid) => seated(s).find(o => o.machine && o.rid === rid) ?? nu
 export const machinePay = (s, o) => machineValue(s, o.rid) * B.customers[o.type].pay;
 
 // Advance the counter by dt seconds. busyId: the order the player has started making by hand (a
-// machine leaves it alone). Returns events for the UI: {type: 'arrive'|'walkout'|'machine', order}.
+// machine leaves it alone). Returns events for the UI: {type: 'arrive'|'walkout'|'start'|'machine', order}
+// ('start': a machine took an order; 'machine': it served it, with .pay).
 export function tickCounter(s, dt, rng, busyId = null) {
   const c = s.counter, ev = [];
   c.t += dt;
@@ -83,6 +84,7 @@ export function tickCounter(s, dt, rng, busyId = null) {
     if (o.machine || o.id === busyId || !running(s, o.rid) || making(s, o.rid)) continue;
     useStock(s, o.rid);
     o.machine = { left: machinePeriod(s, o.rid), total: machinePeriod(s, o.rid) };
+    ev.push({ type: 'start', order: o });
   }
   if (c.t >= c.nextArrival) {
     const free = c.seats.indexOf(null);

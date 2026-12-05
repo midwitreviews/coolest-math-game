@@ -138,7 +138,7 @@ export const tierLearned = (s, i) => B.tiers[i].recipes.every(r => s.recipes[r].
 export const nextTiers = s => B.tiers.map((t, i) => i).filter(i => !tierLearned(s, i));
 export function tierOpen(s, i) {
   const t = B.tiers[i];
-  return t.needs ? !!s.owned[t.needs] : i === 0 || tierLearned(s, i - 1);
+  return (i === 0 || tierLearned(s, i - 1)) && (!t.needs || !!s.owned[t.needs]);
 }
 export function canBuyTier(s, i) { return !tierLearned(s, i) && tierOpen(s, i) && s.money >= B.tiers[i].cost; }
 export function buyTier(s, i) {
@@ -199,9 +199,9 @@ export function startCrisis(s, rng, id = null) {
   const cands = crisisCandidates(s);
   if (!cands.length) return false;
   const rid = rng.pick(cands);
-  // The Purist orders in fluid ounces, so he only turns up once the player has met them (Ration Fizz).
+  // The Purist orders in fluid ounces, so he only turns up once the player has met them (Berry Cordial).
   // He only drinks: snacks always get the Firmware Update.
-  const puristOk = s.recipes.fizz.made > 0 && B.vessels[B.recipes[rid].vessel].kind === 'pour';
+  const puristOk = s.recipes.cordial.made > 0 && B.vessels[B.recipes[rid].vessel].kind === 'pour';
   s.crisis = { id: id ?? (puristOk && rng.chance(0.5) ? 'purist' : 'firmware'), rid };
   s.seat.order = null;
   s.nextCrisisAt = null;

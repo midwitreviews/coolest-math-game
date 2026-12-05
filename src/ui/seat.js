@@ -141,11 +141,25 @@ function report(res, lines, o) {
   if (res.kind === 'crisis' && res.good) toast(`Crisis resolved: ${CRISES[res.crisis].reward}`, 'good');
 }
 
+// A payout that floats up from a customer's card (the card is still on screen: events come before
+// the redraw).
+function floatPay(id, text) {
+  const card = document.querySelector(`.cust[data-oid="${id}"]`);
+  if (!card) return;
+  const r = card.getBoundingClientRect();
+  card.classList.add('done');
+  const f = h('div.float-pay', { style: { left: `${r.left + r.width / 2}px`, top: `${r.top + 10}px` } }, '⚙ ', text);
+  document.body.append(f);
+  setTimeout(() => f.remove(), 1300);
+}
+
 // Shift events from the live tick (main.js).
 export function onShiftEvents(events) {
   const here = ui.tab === 'bar'; // counter sounds only while you're looking at the counter
   for (const e of events) {
     if (e.type === 'arrive') { if (here) sfx('arrive'); }
+    else if (e.type === 'start') { if (here) sfx('whirr'); }
+    else if (e.type === 'machine') { if (here) { sfx('served'); floatPay(e.order.id, `+${cash(e.pay)}`); } }
     else if (e.type === 'walkout') {
       if (here) sfx('walkout');
       toast(`${cap(e.order.who)} ${pick(REACTIONS.walkout)}${G.s.counter.best > 1 ? ' Streak lost.' : ''}`, 'bad');
@@ -304,11 +318,11 @@ function seatCard(o, i) {
 // A customer whose order a machine on the menu is making.
 function machineCard(o, i) {
   const s = G.s, T = CUSTOMER_TYPES[o.type], bar = h('div.patience.machine', h('i'));
-  const el = h('div.cust.claimed', { 'data-live': '1' },
+  const el = h('div.cust.claimed', { 'data-live': '1', 'data-oid': String(o.id) },
     h('div.cust-top', h('span.key-hint', String(i + 1)), h('span.type-ico', { title: T.name }, T.icon), h('b.price', cash(machinePay(s, o)))),
     h('div.cust-order', `${RECIPES[o.rid].icon} ${RECIPES[o.rid].name}`),
     h('div.small.dim', `${T.name} · happy`),
-    h('div.small.status', `⚙ ${MACHINES[o.rid].toLowerCase()} on it`), bar);
+    h('div.small.status', h('span.gear', '⚙'), ` ${MACHINES[o.rid].toLowerCase()} on it`), bar);
   el.live = () => { bar.firstChild.style.width = Math.min(100, (1 - o.machine.left / o.machine.total) * 100).toFixed(1) + '%'; };
   el.live();
   return el;

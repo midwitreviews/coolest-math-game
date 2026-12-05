@@ -361,12 +361,12 @@ goods (a renovation costing money *and* materials)? Recommendation: taper.
 |---|---|---|---|
 | start | — | Station Water | reading a scale, fractions |
 | 1 | Breadstick | Instant Coffee | metric prefixes; parts |
-| 2 | Sheet Pizza | Berry Cordial | area; density (g/mL) |
-| 3 | Licorice Rope | Ration Fizz | imperial length; imperial volume |
-| 4 (needs Hydroponics) | Herb Pizza | Mint Cooler | equal areas, √(l × w); density in kg/m³ |
+| 2 | Sheet Pizza | Ration Fizz | area; density (soda syrup, g/mL) |
+| 3 (needs Hydroponics) | Licorice Rope | Berry Cordial (berries) | imperial length; imperial volume |
+| 4 (needs Hydroponics) | Herb Pizza (basil) | Mint Cooler (mint) | equal areas, √(l × w); density in kg/m³ |
 
 **Decided.** A concept is met at the bar before a repair job asks about it: the hydroponics
-repair has a density step, so it can't start until the Cordial (tier 2) is learned. Synth Juice
+repair has a density step, so it can't start until the Fizz (tier 2) is learned. Synth Juice
 (strength) was dropped: Coffee already teaches ratios.
 
 **Decided.** Snack ingredients (dough) and soda ingredients will be supplied by **Cargo** (§9).
@@ -577,9 +577,14 @@ upgrading a plant instantly improves every drink that uses it.
 **Decided: cost and benefit curves** (the earlier prototype's curve, to be checked in balancing):
 
 ```
-cost of grade n    = base × growth^n                 (growth ≈ 1.3)
-benefit at grade n = A × ln(1 + n) / ln(1 + 24)      (A = benefit at ω)
+cost of grade n → n+1 = base × growth^n               (growth ≈ 1.3)
+benefit at grade n    = A × (n / 24)^0.8              (A = benefit at ω)
 ```
+
+**Decided (owner, playtest 7):** a plant starts with **no grade** (shown "—"); the first upgrade
+is α. The log curve made α worth +44%, too steep a start; the power curve starts gentler (α
+about +16% with A = 2) and still diminishes a little each grade. The boost is shown wherever
+the grade is.
 
 **Decided: what quality does.** It makes drinks more profitable (§7.2) and raises the rarity of
 Cargo's crates (§9).
@@ -1128,6 +1133,7 @@ Grouped by what they block, most important first.
 | 2026-12-04 | Newer hand work can upgrade older machines across departments. |
 | 2026-12-04 | Lawyer permits buy more of things (seats, slots, trays, bays); Cargo materials buy better things. |
 | 2026-12-04 | Every proposal so far accepted as the working baseline. |
+| 2026-12-05 | Playtest 7 (owner): machines serving customers make a sound and show a floating payout. Ration Fizz teaches density (soda syrup) at tier 2; Berry Cordial moves to the Hydroponics tier and uses berries, a third plant (mm/s). Plants start ungraded ("—"); grade benefit A × (n/24)^0.8. |
 | 2026-12-05 | After playtest 5 (owner): only water at the start, then recipe tiers of a snack and a drink (§7.2.1). Machines on the menu serve the customers at the counter instead of a separate idle loop (§7.3). Density is taught at the bar (Cordial) before the hydroponics repair asks about it. Cargo will supply snack and soda ingredients. Restorations are full chapter exams with OpenStax-style word problems (hydroponics excepted). Icons stick to emoji Windows 10 shows. Plant grades run red to violet (ω gold), the plant's name glows in its grade's colour, and the boost shows wherever the grade does. Counter sounds only play on the Bar tab. |
 | 2026-12-05 | Playtest 5: customer types (§7.6.2) with prices on their cards *(Proposed, built)*. Milestone 3 built as designed: hydroponics repair job, trays, harvest timer, grades, auto-harvesters, Mint Cooler and Herb Pizza. Grades count α = 0 to ω = 23, so ω gets exactly the full benefit A. Upgrades that only make a task easier are out; upgrades should add things or choices. |
 | 2026-12-05 | Playtest 4: no shifts; customers keep coming and wander off if ignored. Streak resets on a lost customer or a botched order. Numbers in orders are clickable into the calculator; √ and x² act on the entry. |

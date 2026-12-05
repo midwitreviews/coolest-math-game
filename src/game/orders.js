@@ -2,9 +2,9 @@
 //   pour    — a vessel with markings in its own unit (glass in mL, mug in cL, tumbler in fl oz)
 //     water  — read the glass (an amount in mL, or a fraction of the glass)
 //     coffee — parts: "1 part concentrate to 4 parts hot water, 25 cL in total", into a cL mug
-//     cordial — density: syrup by mass with ρ in g/mL (V = m ÷ ρ), topped up to a total
+//     fizz    — density: soda syrup by mass with ρ in g/mL (V = m ÷ ρ), topped up to a total
 //     cooler  — the same with ρ in kg/m³ (convert first), mint from Botany
-//     fizz   — a metric recipe poured into a tumbler marked in fl oz
+//     cordial — a metric recipe poured into a tumbler marked in fl oz (berries from Botany)
 //   extrude — the snack extruder, along a ruler in cm
 //     breadstick — a length in mm, cm or m (metric prefixes)
 //     licorice   — a length in inches or feet, on a ruler in cm
@@ -67,9 +67,9 @@ const MAKERS = {
     return order('snack', 'pizza', d.vessel, 'A square sheet pizza. The ruler measures its side.', { side, unit },
       [line('pizza', area, `${fmt(area / BASE[unit])} ${unit}`)], ['cm']);
   },
-  // Cordial and Mint Cooler (density, Chapter 1): syrup measured by mass, so V = m ÷ ρ; then top up
+  // Ration Fizz and Mint Cooler (density, Chapter 1): syrup measured by mass, so V = m ÷ ρ; then top up
   // to a total. The cooler gives ρ in kg/m³ (1 g/mL = 1000 kg/m³).
-  cordial: densityOrder('cordial'),
+  fizz: densityOrder('fizz'),
   cooler: densityOrder('cooler'),
   licorice(rng, d) {
     const unit = pickUnit(rng, d.units);
@@ -102,10 +102,10 @@ const MAKERS = {
         { a, b, total, unit: 'cL' }, [line(conc, a * m * 10), line(water, b * m * 10)], ['cL']);
     }
   },
-  fizz(rng, d) {
-    const syrup = rng.int(...d.syrupCL), soda = stepPick(rng, d.sodaML);
-    const [s1, s2] = INGREDIENTS.fizz;
-    return order('drink', 'fizz', d.vessel, 'The tumbler is marked in fluid ounces.', { syrupCL: syrup, sodaML: soda },
+  cordial(rng, d) {
+    const syrup = rng.int(...d.syrupCL), soda = stepPick(rng, d.waterML);
+    const [s1, s2] = INGREDIENTS.cordial;
+    return order('drink', 'cordial', d.vessel, 'The tumbler is marked in fluid ounces.', { syrupCL: syrup, waterML: soda },
       [line(s1, syrup * 10, `${syrup} cL`), line(s2, soda, `${fmt(soda)} mL`)]);
   },
 };

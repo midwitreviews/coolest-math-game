@@ -5,18 +5,18 @@ export const RECIPES = {
   breadstick: { name: 'Breadstick', icon: '🥖', blurb: 'From the snack extruder, along a ruler in cm. Orders come in mm, cm or m.' },
   coffee: { name: 'Instant Coffee', icon: '☕', blurb: 'Concentrate and hot water in parts: "1 to 4, 25 cL". The mug is marked in centilitres.' },
   pizza: { name: 'Sheet Pizza', icon: '🍕', blurb: 'A square pizza from the pizza press, ordered by area. Hold too long and it gets… large.' },
-  cordial: { name: 'Berry Cordial', icon: '🍷', blurb: 'The syrup is measured by mass: use its density to find the volume, then top up with water.' },
   licorice: { name: 'Licorice Rope', icon: '🍬', blurb: 'An old Earth recipe in inches and feet. The extruder\'s ruler is in cm.' },
-  fizz: { name: 'Ration Fizz', icon: '🥤', blurb: 'A metric recipe, poured into an old Earth tumbler marked in fluid ounces.' },
+  fizz: { name: 'Ration Fizz', icon: '🥤', blurb: 'The soda syrup is measured by mass: use its density to find the volume, then top up with soda water.' },
+  cordial: { name: 'Berry Cordial', icon: '🍷', blurb: 'Berry syrup and water by a metric recipe, poured into an old Earth tumbler marked in fluid ounces. Better berries, better price.' },
   herbpizza: { name: 'Herb Pizza', icon: '🌿', blurb: 'A square pizza with the same area as the tray the customer names. Better basil, better price.' },
   cooler: { name: 'Mint Cooler', icon: '🍹', blurb: 'Mint syrup by mass, its density in kg/m³ this time, topped up with soda. Better mint, better price.' },
 };
 // Ingredients of each recipe, in pouring order.
 export const INGREDIENTS = {
-  water: ['water'], breadstick: ['breadstick'], pizza: ['pizza'], coffee: ['coffee concentrate', 'hot water'], cordial: ['cordial syrup', 'water'],
+  water: ['water'], breadstick: ['breadstick'], pizza: ['pizza'], coffee: ['coffee concentrate', 'hot water'], cordial: ['berry syrup', 'water'],
   licorice: ['licorice rope'], fizz: ['soda syrup', 'soda water'], cooler: ['mint syrup', 'soda water'], herbpizza: ['herb pizza'],
 };
-export const RECIPE_ORDER = ['water', 'breadstick', 'coffee', 'pizza', 'cordial', 'licorice', 'fizz', 'herbpizza', 'cooler'];
+export const RECIPE_ORDER = ['water', 'breadstick', 'coffee', 'pizza', 'fizz', 'licorice', 'cordial', 'herbpizza', 'cooler'];
 // What each station is called on screen.
 export const STATIONS = { glass: 'glass', mug: 'mug', tumbler: 'tumbler', ruler: 'snack extruder', board: 'pizza press' };
 // The pizza press, overdone: [side in cm, what it's become].
@@ -24,7 +24,7 @@ export const PRESS_SIZES = [[60, 'It no longer fits on the board.'], [100, "That
   [350, "That's a rug for the cargo bay."], [550, 'The press has jammed. Someone call Cargo.']];
 
 export const COLOURS = {
-  water: '#9fd8ff', 'hot water': '#d8eef8', 'coffee concentrate': '#5a3418', 'cordial syrup': '#8a1f4a', 'licorice rope': '#3a1020',
+  water: '#9fd8ff', 'hot water': '#d8eef8', 'coffee concentrate': '#5a3418', 'berry syrup': '#8a1f4a', 'licorice rope': '#3a1020',
   'soda syrup': '#d03a7a', 'soda water': '#cfeeff', breadstick: '#e2b36b', pizza: '#e8a33c', 'mint syrup': '#3fd18a', 'herb pizza': '#e8a33c',
 };
 

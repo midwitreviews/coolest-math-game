@@ -61,7 +61,7 @@ await step('learn the first two tiers', async () => {
   await page.click('.tier button:has-text("Learn both")');
   await page.waitForSelector('.recipe:has-text("Breadstick") >> text=Good ones made by hand', { timeout: 3000 });
   await page.click('.tier button:has-text("Learn both")');
-  await page.waitForSelector('.recipe:has-text("Berry Cordial") >> text=Good ones made by hand', { timeout: 3000 });
+  await page.waitForSelector('.recipe:has-text("Ration Fizz") >> text=Good ones made by hand', { timeout: 3000 });
 });
 await step('click a number, then √', async () => {
   await page.waitForSelector('.pour-wrap .readout', { timeout: 15000 });
@@ -184,7 +184,8 @@ await step('harvest a tray', async () => {
   await page.waitForSelector('.counter', { timeout: 2000 });
 });
 await step('mint cooler at the counter', async () => {
-  await page.click('text=+$100');
+  await page.click('text=+$10k');
+  await page.click('.tier:has-text("Berry Cordial") button:has-text("Learn both")');
   await page.click('.tier:has-text("Mint Cooler") button:has-text("Learn both")');
   await pickCustomer('Mint Cooler');
   await page.waitForSelector('.gauge', { timeout: 2000 });

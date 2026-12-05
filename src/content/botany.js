@@ -2,8 +2,9 @@
 export const PLANTS = {
   mint: { name: 'Mint', icon: '🌿', colour: '#3fd18a', blurb: 'Fast and forgiving. For Mint Coolers.' },
   basil: { name: 'Basil', icon: '🍃', colour: '#7bc043', blurb: 'Slower, measured in cm per minute. For Herb Pizza.' },
+  berry: { name: 'Berries', icon: '🍓', colour: '#e0405a', blurb: 'Measured in mm per second. For Berry Cordial.' },
 };
-export const PLANT_ORDER = ['mint', 'basil'];
+export const PLANT_ORDER = ['mint', 'basil', 'berry'];
 
 // Quality grades α to ω (DESIGN.md §8.2).
 export const GRADES = ['α', 'β', 'γ', 'δ', 'ε', 'ζ', 'η', 'θ', 'ι', 'κ', 'λ', 'μ', 'ν', 'ξ', 'ο', 'π', 'ρ', 'σ', 'τ', 'υ', 'φ', 'χ', 'ψ', 'ω'];

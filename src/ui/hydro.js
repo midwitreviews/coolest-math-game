@@ -9,7 +9,7 @@ import { RECIPES, RECIPE_ORDER } from '../content/bar.js';
 import { startJob, canStartJob, jobProblem, answerStep, jobReady, JOBS } from '../game/restore.js';
 import {
   harvestTask, harvest, heightAt, harvesterRuns, calibratedPlant, setTrayPlant, trayCost, buyTray, canBuyHarvester, buyHarvester,
-  gradeMult, gradeCost, canUpgradeGrade, upgradeGrade, MAX_GRADE, producePerSec,
+  gradeMult, gradeCost, gradeName, canUpgradeGrade, upgradeGrade, MAX_GRADE, producePerSec,
 } from '../game/botany.js';
 import { h, btn } from './dom.js';
 import { answerBox, stepsList } from './answer.js';
@@ -26,11 +26,13 @@ const growing = {};        // tray index → { task, t, start, els }
 
 // Grade colours run through the rainbow, red at α to violet at ψ; ω is gold. The glow grows with
 // the grade. --hue and --glow are read by .grade and .graded in the CSS.
-const gradeStyle = n => (n >= MAX_GRADE ? {} : { '--hue': String(Math.round(n / (MAX_GRADE - 1) * 275)), '--glow': `${(2 + n * 0.7).toFixed(1)}px` });
+// n: 0 = no grade (grey), 1 = α (red) … 23 = ψ (violet), 24 = ω (gold).
+const gradeStyle = n => (n >= MAX_GRADE ? {} : n === 0 ? { '--hue': '0', '--sat': '0%', '--glow': '0px' }
+  : { '--hue': String(Math.round((n - 1) / (MAX_GRADE - 2) * 275)), '--sat': '90%', '--glow': `${(2 + n * 0.7).toFixed(1)}px` });
 const boost = n => `+${Math.round((gradeMult(n) - 1) * 100)}%`;
 export function gradeBadge(n) {
   const omega = n >= MAX_GRADE;
-  return h('span.grade' + (omega ? '.omega' : ''), { title: `Grade ${GRADES[n]} (${n + 1} of ${GRADES.length}): ${boost(n)} value`, style: gradeStyle(n) }, GRADES[n]);
+  return h('span.grade' + (omega ? '.omega' : ''), { title: n ? `Grade ${gradeName(n)} (${n} of ${MAX_GRADE}): ${boost(n)} value` : 'No grade yet', style: gradeStyle(n) }, gradeName(n));
 }
 // A plant's name in its grade's colour, glowing.
 export function gradedName(pid, n, text = PLANTS[pid].name) {
@@ -39,8 +41,8 @@ export function gradedName(pid, n, text = PLANTS[pid].name) {
 // For a Bar recipe that uses a plant: its grade and the boost it gives.
 export function gradeLine(s, pid) {
   const n = s.botany.plants[pid].grade;
-  return h('div.small.grade-line', `${PLANTS[pid].icon} `, gradedName(pid, n, `${GRADES[n]}-grade ${PLANTS[pid].name.toLowerCase()}`), ' ', gradeBadge(n),
-    h('span', ` ${boost(n)} value`));
+  return h('div.small.grade-line', `${PLANTS[pid].icon} `, gradedName(pid, n, n ? `${gradeName(n)}-grade ${PLANTS[pid].name.toLowerCase()}` : `ungraded ${PLANTS[pid].name.toLowerCase()}`), ' ', gradeBadge(n),
+    h('span', n ? ` ${boost(n)} value` : ' (upgrade it in Hydroponics)'));
 }
 
 export function hydroSig() {
@@ -79,8 +81,8 @@ function repairView() {
         sfx('perfect');
         toast(h('div', h('b', `✓ ${sys.system} online`), h('div.small', sys.done)), 'good', 4000);
         if (r.done) {
-          toast(h('div.result-card', h('div.big', '🌱 Hydroponics bay restored!'), h('div', 'Repair grade ', gradeBadge(GRADES.indexOf(s.restore.hydroponics.grade))),
-            h('div.small', 'Mint is growing in tray 1. New recipes at the bar: Mint Cooler and Herb Pizza.')), 'good', 7000);
+          toast(h('div.result-card', h('div.big', '🌱 Hydroponics bay restored!'), h('div', 'Repair grade ', gradeBadge(GRADES.indexOf(s.restore.hydroponics.grade) + 1)),
+            h('div.small', 'Mint is growing in tray 1. New recipes can be learned at the bar: Licorice Rope and Berry Cordial, then Herb Pizza and Mint Cooler.')), 'good', 7000);
         }
         job = null;
       } else { sfx('bad'); job.missed = true; }
@@ -95,7 +97,7 @@ function repairView() {
 // ---- Botany: the trays -----------------------------------------------------------------------
 function botanyView() {
   const s = G.s, j = s.restore.hydroponics;
-  const head = h('div.dept-hero', h('h2', '🌱 Hydroponics bay ', h('span.small.dim', 'restored · grade '), gradeBadge(GRADES.indexOf(j.grade))),
+  const head = h('div.dept-hero', h('h2', '🌱 Hydroponics bay ', h('span.small.dim', 'restored · grade '), gradeBadge(GRADES.indexOf(j.grade) + 1)),
     h('p.small', 'Each tag says how fast its plant grows. Set the timer so it is harvested right at the line: time = height to grow ÷ growth rate. A harvest never fails; a good timer adds a bonus bunch.'));
   return [head, h('div.trays', s.botany.trays.map((tr, i) => trayCard(tr, i)))];
 }
@@ -191,7 +193,7 @@ export function plantsPanel() {
       const P = PLANTS[pid], p = s.botany.plants[pid], d = B.plants[pid];
       const uses = RECIPE_ORDER.filter(r => B.recipes[r].plant === pid);
       const next = p.grade < MAX_GRADE ? gradeCost(p.grade) : null;
-      const up = btn(next === null ? 'ω: the best there is' : `Upgrade to ${GRADES[p.grade + 1]} (${boost(p.grade + 1)}) · ${next} ${P.name.toLowerCase()}`, () => act(st => upgradeGrade(st, pid)), 'small');
+      const up = btn(next === null ? 'ω: the best there is' : `Upgrade to ${gradeName(p.grade + 1)} (${boost(p.grade + 1)}) · ${next} ${P.name.toLowerCase()}`, () => act(st => upgradeGrade(st, pid)), 'small');
       up.disabled = !canUpgradeGrade(s, pid);
       const trays = s.botany.trays.filter(t => t.plant === pid).length;
       const harvester = !p.harvester
@@ -200,7 +202,7 @@ export function plantsPanel() {
           ? h('span.small.warn', `Auto-harvester calibrating: ${p.made}/${B.bar.calibrateRuns} good harvests by hand`)
           : h('span.small.ok', `✓ Auto-harvester: +${fmtNum(producePerSec(s, pid) * 60, 3)}/min from ${trays} tray${trays === 1 ? '' : 's'}`);
       return h('div.plant-row',
-        h('div.plant-name', h('span.plant-icon', P.icon), h('div', h('b', gradedName(pid, p.grade)), ' ', gradeBadge(p.grade), h('b.boost', ` ${boost(p.grade)} value`),
+        h('div.plant-name', h('span.plant-icon', P.icon), h('div', h('b', gradedName(pid, p.grade)), ' ', gradeBadge(p.grade), p.grade ? h('b.boost', ` ${boost(p.grade)} value`) : h('span.small.dim', ' ungraded'),
           h('div.small.dim', `${Math.floor(s.produce[pid])} in stock · ${uses.map(r => `${RECIPES[r].name}: ${cash(B.recipes[r].value)} → ${cash(B.recipes[r].value * gradeMult(p.grade))}`).join(', ')}`))),
         h('div.row', up, harvester));
     })];

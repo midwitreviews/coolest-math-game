@@ -77,7 +77,9 @@ test('trays cost money, from the list, and run out', () => {
 test('grades cost the plant itself, grow in cost, and raise item value with diminishing returns', () => {
   const s = opened();
   assert.equal(gradeMult(0), 1);
+  assert.equal(gradeMult(0), 1, 'no grade, no boost');
   close(gradeMult(MAX_GRADE), 1 + B.botany.gradeBenefit, 'ω');
+  assert.ok(gradeMult(1) - 1 < 0.2, `α adds ${gradeMult(1) - 1}: a gentle start`);
   for (let n = 1; n <= MAX_GRADE; n++) {
     assert.ok(gradeCost(n) >= gradeCost(n - 1));
     assert.ok(gradeMult(n) > gradeMult(n - 1));
@@ -96,9 +98,10 @@ test('grades cost the plant itself, grow in cost, and raise item value with dimi
 test('produce recipes need the bay and use one plant per serving', () => {
   const s = newState();
   s.money = 1e6;
-  assert.ok(!buyTier(s, 3), 'locked until the bay is restored');
+  buyTier(s, 0); buyTier(s, 1); buyTier(s, 2);
+  assert.ok(!buyTier(s, 2) && !s.recipes.cooler.unlocked, 'locked until the bay is restored');
   s.owned.hydroponics = true; s.botany.open = true;
-  assert.ok(buyTier(s, 3));
+  assert.ok(buyTier(s, 2) && buyTier(s, 3));
   s.produce.mint = 0;
   assert.ok(!hasStock(s, 'cooler'));
   s.produce.mint = 3;
@@ -122,7 +125,7 @@ test('customer types: pay, pass mark and patience come from the balance table', 
 test('repair job: pays to start, keeps progress, opens Botany when done', () => {
   const s = newState(), rng = new RNG(14);
   s.money = 1e6;
-  assert.ok(!startJob(s, 'hydroponics'), 'needs the Cordial (density) learned first');
+  assert.ok(!startJob(s, 'hydroponics'), 'needs the Fizz (density) learned first');
   buyTier(s, 0); buyTier(s, 1);
   s.money = B.restore.hydroponics.cost - 1;
   assert.ok(!startJob(s, 'hydroponics'), 'needs the money');

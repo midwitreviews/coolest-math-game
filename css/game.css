@@ -179,10 +179,10 @@ button.btn.big { font-size: 1.15rem; padding: 12px 24px; margin: 6px 0 10px; }
 .job-steps li.done { color: var(--good); border-color: #23573f; background: #0d2119; }
 .job .prompt { font-size: 1.2rem; margin: 6px 0 12px; }
 .grade { display: inline-grid; place-items: center; min-width: 1.7em; height: 1.7em; padding: 0 4px; border-radius: 50%; font-weight: 800; font-family: Georgia, serif;
-  color: hsl(var(--hue, 0) 95% 82%); background: hsl(var(--hue, 0) 60% 18%); border: 2px solid hsl(var(--hue, 0) 85% 58%); vertical-align: middle;
+  color: hsl(var(--hue, 0) var(--sat, 90%) 82%); background: hsl(var(--hue, 0) calc(var(--sat, 90%) * .6) 18%); border: 2px solid hsl(var(--hue, 0) var(--sat, 90%) 58%); vertical-align: middle;
   box-shadow: 0 0 var(--glow, 2px) hsl(var(--hue, 0) 90% 60%); }
 .grade.omega { color: #2a1d00; background: radial-gradient(circle, #fff3b0, #ffcf4a); border-color: #fff3b0; box-shadow: 0 0 14px #ffcf4a; animation: pulse 2s infinite; }
-.graded { color: hsl(var(--hue, 0) 95% 72%); text-shadow: 0 0 var(--glow, 2px) hsl(var(--hue, 0) 95% 55%); font-weight: 800; }
+.graded { color: hsl(var(--hue, 0) var(--sat, 90%) 72%); text-shadow: 0 0 var(--glow, 2px) hsl(var(--hue, 0) 95% 55%); font-weight: 800; }
 .graded.omega { color: #ffe27a; text-shadow: 0 0 10px #ffcf4a, 0 0 20px #ffcf4a88; }
 .boost { color: var(--good); font-size: .9em; }
 .grade-line { margin: 2px 0; }
@@ -217,3 +217,14 @@ button.btn.big { font-size: 1.15rem; padding: 12px 24px; margin: 6px 0 10px; }
 .cust-top .type-ico { font-size: 1.3rem; line-height: 1; }
 .cust-order { font-size: .98rem; }
 .tab.on .dim { color: #1a1a1a99; }
+
+/* a machine hands over an order */
+.float-pay { position: fixed; z-index: 60; transform: translateX(-50%); pointer-events: none; font: 800 1.3rem ui-monospace, monospace; color: var(--cool);
+  text-shadow: 0 0 10px #6fd3ffaa, 0 2px 0 #000; animation: floatup 1.3s ease-out forwards; }
+@keyframes floatup { from { opacity: 0; transform: translate(-50%, 6px) scale(.9); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.1); }
+  to { opacity: 0; transform: translate(-50%, -46px) scale(1); } }
+.cust.claimed { background: linear-gradient(180deg, #16283a, #121c28); }
+.cust.claimed.done { border-color: var(--cool); box-shadow: 0 0 22px #6fd3ff66; }
+.cust.claimed .status { color: var(--cool); }
+@keyframes whirl { to { transform: rotate(360deg); } }
+.cust.claimed .gear { display: inline-block; animation: whirl 1.2s linear infinite; }

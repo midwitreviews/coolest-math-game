@@ -10,6 +10,8 @@ const SOUNDS = {
   walkout: [[330, 0, 0.12, 'sawtooth', 0.05], [220, 0.1, 0.2, 'sawtooth', 0.05]],
   arrive: [[1180, 0, 0.05, 'sine', 0.07]],
   machine: [[520, 0, 0.05, 'sine', 0.05]],
+  whirr: [[180, 0, 0.18, 'sawtooth', 0.03], [240, 0.06, 0.16, 'sawtooth', 0.03]],          // a machine starts an order
+  served: [[988, 0, 0.07, 'sine', 0.09], [1319, 0.06, 0.16, 'sine', 0.08]],               // ...and hands it over: ka-ching
   end: [[523, 0, 0.12, 'triangle', 0.16], [659, 0.1, 0.12, 'triangle', 0.16], [784, 0.2, 0.3, 'triangle', 0.16]],
 };
 

@@ -1,7 +1,7 @@
 // Every tunable number lives here. No magic numbers in game code.
 // Game numbers are first guesses for the milestone 2 prototype: tune them by playing.
 export const B = {
-  save: { key: 'station-save-v6', everySec: 5 },
+  save: { key: 'station-save-v7', everySec: 5 },
   tickMs: 250,                 // live simulation step
 
   // ---- The Bar (DESIGN.md §7) ----------------------------------------
@@ -74,26 +74,26 @@ export const B = {
       concParts: [1, 2], waterParts: [3, 6], partCL: [2, 7], minTotalCL: 16 },
     pizza: { value: 3, machine: 60, vessel: 'board',
       side: [12, 40], units: { 'cm²': 7, 'm²': 3 } },
-    cordial: { value: 3.5, machine: 70, vessel: 'glass', // density: syrup by mass, ρ in g/mL
+    fizz: { value: 3.5, machine: 70, vessel: 'glass', // density: soda syrup by mass, ρ in g/mL
       syrupML: [20, 60, 5], rho: [1.2, 1.25, 1.3, 1.35, 1.4], rhoUnit: 'g/mL', totalML: [180, 250, 10] },
     licorice: { value: 5, machine: 150, vessel: 'ruler', // imperial lengths on a metric ruler
       inch: [4, 20, 0.5], ft: [0.5, 1.5, 0.25], units: { in: 3, ft: 2 } },
-    fizz: { value: 6, machine: 180, vessel: 'tumbler',
-      syrupCL: [2, 6], sodaML: [150, 220, 10] },
     // Produce recipes (DESIGN.md §8): use one of the plant per serving, and the plant's grade
     // multiplies their value.
+    cordial: { value: 6, plant: 'berry', machine: 180, vessel: 'tumbler', // a metric recipe into a tumbler marked in fl oz
+      syrupCL: [2, 6], waterML: [150, 220, 10] },
     herbpizza: { value: 6, plant: 'basil', machine: 150, vessel: 'board',
       side: [16, 40], minSide: 8, maxSide: 48, mmChance: 0.3 },
     cooler: { value: 6, plant: 'mint', machine: 150, vessel: 'glass', // density again, ρ in kg/m³
       syrupML: [20, 60, 5], rho: [1200, 1250, 1300, 1350, 1400], rhoUnit: 'kg/m³', totalML: [180, 250, 10] },
   },
-  // Recipe tiers: learned two at a time, a snack and a drink. Each needs the tier before it, or
-  // `needs` (a restored department) instead. cost: $.
+  // Recipe tiers: learned two at a time, a snack and a drink. Each needs the tier before it, and
+  // `needs` (a restored department) if given. cost: $.
   tiers: [
     { recipes: ['breadstick', 'coffee'], cost: 10 },
-    { recipes: ['pizza', 'cordial'], cost: 40 },
-    { recipes: ['licorice', 'fizz'], cost: 150 },
-    { recipes: ['herbpizza', 'cooler'], cost: 120, needs: 'hydroponics' },
+    { recipes: ['pizza', 'fizz'], cost: 40 },
+    { recipes: ['licorice', 'cordial'], cost: 120, needs: 'hydroponics' },
+    { recipes: ['herbpizza', 'cooler'], cost: 250, needs: 'hydroponics' },
   ],
   // Ingredient stock: what an order uses up (water is free; produce comes from Botany). pack:
   // servings per purchase, cost: $, starter: free servings that come with learning the recipe.
@@ -103,8 +103,7 @@ export const B = {
     pizza: { starter: 10, item: 'snack dough', pack: 20, cost: 5 },
     licorice: { starter: 10, item: 'snack dough', pack: 20, cost: 5 },
     coffee: { starter: 10, item: 'coffee concentrate', pack: 20, cost: 8 },
-    cordial: { starter: 10, item: 'cordial syrup', pack: 20, cost: 12 },
-    fizz: { starter: 10, item: 'soda syrup', pack: 20, cost: 25 },
+    fizz: { starter: 10, item: 'soda syrup', pack: 20, cost: 12 },
   },
   // Other shop items. cost: $.
   shop: {
@@ -118,9 +117,10 @@ export const B = {
     harvestTol: 0.1,           // relative timer error at which a harvest's accuracy reaches 0
     perfectErr: 0.02,          // within this, a perfect harvest
     growAnimSec: 3,            // a manual grow plays out in this many real seconds, whatever the timer
-    gradeBase: 5,              // upgrading a plant from grade n costs gradeBase × gradeGrowth^n of that plant
+    gradeBase: 5,              // upgrading a plant from grade n to n + 1 costs gradeBase × gradeGrowth^n of that plant
     gradeGrowth: 1.3,
-    gradeBenefit: 2,           // value × (1 + gradeBenefit × ln(1+n)/ln(24)), n = 0 (α) to 23 (ω): ω makes produce dishes 3× as valuable
+    gradeBenefit: 2,           // value × (1 + gradeBenefit × (n/24)^gradeCurve): n = 0 (no grade), 1 (α) … 24 (ω);
+    gradeCurve: 0.8,           // ω makes produce dishes 3× as valuable; α adds about 16%, each grade a little less than the last
   },
   // Plants. yield: per harvest (a manual harvest adds up to as much again for accuracy); growSec: an
   // automated tray's cycle; harvester: $ for its auto-harvester. Harvest tasks (see botany.js):
@@ -128,12 +128,13 @@ export const B = {
   plants: {
     mint: { yield: 4, growSec: 30, harvester: 40, rate: [0.5, 3, 0.5], rateUnit: 'cm/s', h0: [2, 6, 1], height: [15, 40, 1], heightUnit: 'cm' },
     basil: { yield: 4, growSec: 40, harvester: 60, rate: [2, 9, 1], rateUnit: 'cm/min', h0: [3, 8, 1], height: [20, 45, 1], heightUnit: 'cm' },
+    berry: { yield: 4, growSec: 50, harvester: 80, rate: [4, 20, 2], rateUnit: 'mm/s', h0: [2, 6, 1], height: [18, 42, 1], heightUnit: 'cm' },
   },
 
   // ---- Restoration (DESIGN.md §11) ------------------------------------
   restore: {
-    hydroponics: { cost: 30, passErr: 0.02, needs: 'cordial' }, // $ to start the repair job; a step passes within
-                               // this relative error; the doser is dosed by mass, so it needs the Cordial (density) first
+    hydroponics: { cost: 30, passErr: 0.02, needs: 'fizz' }, // $ to start the repair job; a step passes within
+                               // this relative error; the doser is dosed by mass, so it needs the Fizz (density) first
   },
 
   // ---- Crises (DESIGN.md §6.3, CRISES.md) -----------------------------

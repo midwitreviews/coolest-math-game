@@ -92,7 +92,9 @@ The component sandbox (problem generators, calculator) moved to `sandbox.html`.
   serve counter customers; Cordial teaches density before the hydroponics repair; Windows 10
   emoji; rainbow grades with glowing names and boosts shown; counter sounds only on the Bar tab;
   steadier patience bars
-- [ ] **Owner playtest 7**
+- [x] Owner playtest 7 → machine serving sound and payout; Fizz teaches density, Berry Cordial
+  uses berries from Botany; grades start blank with a gentler curve
+- [ ] **Owner playtest 8**
 
 ## Milestone 4: Cargo
 

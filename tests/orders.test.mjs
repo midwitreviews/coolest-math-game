@@ -25,9 +25,9 @@ function expected(o) {
       const a = +m[1], b = +m[2], total = +m[3] * 10;
       return [total * a / (a + b), total * b / (a + b)];
     }
-    case 'fizz': case 'breadstick': case 'pizza': case 'licorice': return o.lines.map(l => amount(l.shown));
-    case 'cordial': case 'cooler': {
-      const m = /^([\d.]+) g of (cordial|mint) syrup \(ρ = ([\d.]+) (g\/mL|kg\/m³)\), topped up with (water|soda water) to ([\d.]+) mL\.$/.exec(t);
+    case 'cordial': case 'breadstick': case 'pizza': case 'licorice': return o.lines.map(l => amount(l.shown));
+    case 'fizz': case 'cooler': {
+      const m = /^([\d.]+) g of (soda|mint) syrup \(ρ = ([\d.]+) (g\/mL|kg\/m³)\), topped up with (water|soda water) to ([\d.]+) mL\.$/.exec(t);
       assert.ok(m, `${o.rid} text: ${t}`);
       const gPerML = m[4] === 'g/mL' ? +m[3] : +m[3] / 1000; // 1 g/mL = 1000 kg/m³
       const V = +m[1] / gPerML;
@@ -65,11 +65,11 @@ test('drink orders: each recipe uses its own move', () => {
   for (let i = 0; i < 400; i++) seen[makeOrder('water', rng).lines[0].shown ? 'plain' : 'fraction']++;
   assert.ok(seen.fraction > 50 && seen.plain > 50, 'water: both amounts and fractions');
   assert.ok(makeOrder('coffee', rng).lines.every(l => l.shown === null), 'coffee: worked out from parts');
-  assert.ok(makeOrder('cordial', rng).text.includes('g/mL'), 'cordial: density in g/mL');
+  assert.ok(makeOrder('fizz', rng).text.includes('g/mL'), 'fizz: density in g/mL');
   assert.ok(makeOrder('cooler', rng).text.includes('kg/m³'), 'cooler: density in kg/m³');
   const lic = new Set(); for (let i = 0; i < 200; i++) lic.add(makeOrder('licorice', rng).lines[0].shown.split(' ')[1]);
   assert.deepEqual([...lic].sort(), ['ft', 'in'], 'licorice: inches and feet');
-  assert.equal(B.vessels[makeOrder('fizz', rng).vessel].unit, 'fl oz', 'fizz: poured in fl oz');
+  assert.equal(B.vessels[makeOrder('cordial', rng).vessel].unit, 'fl oz', 'cordial: poured in fl oz');
   assert.equal(B.vessels[makeOrder('coffee', rng).vessel].unit, 'cL', 'coffee: the mug is in cL');
   const units = new Set(), areas = new Set();
   for (let i = 0; i < 400; i++) { units.add(makeOrder('breadstick', rng).lines[0].shown.split(' ')[1]); areas.add(makeOrder('pizza', rng).lines[0].shown.split(' ')[1]); }

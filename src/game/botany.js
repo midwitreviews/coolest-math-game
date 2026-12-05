@@ -6,7 +6,7 @@
 // minute needs converting). The closer the timer, the bigger the bonus bunch; a harvest never loses.
 // tests/botany.test.mjs rechecks every task by reading the numbers back out of its text.
 import { B } from '../balance.js';
-import { PLANT_ORDER } from '../content/botany.js';
+import { PLANT_ORDER, GRADES } from '../content/botany.js';
 import { clamp } from '../lib/grading.js';
 
 // Growth rate units, in cm per second.
@@ -21,9 +21,11 @@ export function newBotany() {
 }
 
 // ---- grades --------------------------------------------------------------------------
-// Grades count from α = 0 to ω = 23, so ω gets exactly the full benefit (DESIGN.md §8.2).
-export const MAX_GRADE = 23;
-export const gradeMult = n => 1 + B.botany.gradeBenefit * Math.log(1 + n) / Math.log(1 + MAX_GRADE);
+// Grades (DESIGN.md §8.2): 0 is no grade yet, 1 is α … 24 is ω. Each grade adds a little less than
+// the last, and ω gives exactly the full benefit.
+export const MAX_GRADE = 24;
+export const gradeMult = n => 1 + B.botany.gradeBenefit * Math.pow(n / MAX_GRADE, B.botany.gradeCurve);
+export const gradeName = n => (n > 0 ? GRADES[n - 1] : '—');
 export const gradeCost = n => Math.ceil(B.botany.gradeBase * Math.pow(B.botany.gradeGrowth, n));
 export function canUpgradeGrade(s, pid) {
   const g = s.botany.plants[pid].grade;
