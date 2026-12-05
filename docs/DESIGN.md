@@ -719,13 +719,29 @@ extruder's food (dough, synthmeat, buns). It also supplies new plants.
 
 ### 9.1 Details
 
-**Orders**
+**Contracts** (**Decided**, owner, 2026-12-05; replaces random orders)
 
-- An order asks for a bundle of produce and/or money (e.g. 40 lime + 25 mint + $200).
-- Two or three orders are offered at a time, and they **don't expire** (pillar 5). Filling one
-  brings a new one.
-- Order size scales with the stage, so filling one always takes saving up.
-- Order quality (the average grade of the produce in it) shifts the crate's rarity odds.
+- Cargo offers a fixed catalog of **contracts**, one per launch type, unlocked like recipes. The
+  player chooses which to fill. Nothing expires (pillar 5) and nothing grows by being filled: a
+  contract's terms are fixed.
+- A harder contract has a **harder launch problem**, costs more (packed Bar dishes, plants, money),
+  and brings **new things** the easier ones don't: Bar ingredients, seeds, parts.
+- The **grade of what goes in** tilts the odds of a rarer crate, but rarity is a **random roll**.
+  Rarity multiplies how much the crate holds. Launch accuracy scales the haul (a wide launch still
+  brings 60%).
+- Once a contract is **mastered** (N good launches by hand) and its **autopilot** is bought,
+  filling it launches automatically.
+
+| Contract | Unlock | Launch | Costs | Brings |
+|---|---|---|---|---|
+| 📦 Courier run | open with the hold | point-to-point | $20 + 10 dishes (any) | dough, coffee concentrate; scrap, wire |
+| 📡 Relay freight | $300, Bar shop | add two legs | $60 + 12 coffee + 10 any | + soda syrup; + gears |
+| 🌀 Drift haul | $900, Bar shop | subtract the drift | $150 + 15 fizz + 15 any | tonic syrup (for the Tap Tonic); circuit boards |
+| 🛸 Rendezvous | 60 berries, Hydroponics shop (Ch 4) | lead a moving ship | $400 + berries + basil + 20 any | Puffball seeds (the only source) and spores; circuits |
+| 🌊 Cross-current convoy | 40 Puffball, Hydroponics shop (Ch 4) | sin θ = w ÷ v | $800 + Puffball + tea + 30 any | the most ingredients; power cells 🔋 (for the Cryo hold upgrade) |
+
+The Courier run takes any dishes, so a water dispenser alone can always earn the next crate: no
+soft-lock once the Bar stops buying ingredients.
 
 **The launch minigame, by twist**
 
@@ -760,10 +776,8 @@ doesn't sell *more* of anything (seats, slots, trays, bays): those are permits (
   **launch twists** (relay buoy, drift correction), which bring bigger orders and better crates.
   Each comes with flavor text on why Cargo wants fruit for it.
 
-**Built (Proposed numbers):** three orders on offer, each 1–2 kinds of plant plus money, growing
-×1.2 with every order filled. Crate rarity (common, uncommon, rare, epic) comes from launch
-accuracy (70%) and the plants' average grade (30%): a perfect launch of ungraded plants gives a
-rare crate; epic needs graded plants too. Materials: scrap metal, wiring, gears, circuit boards
+**Built (Proposed numbers):** contracts as above. Crate rarity (common, uncommon, rare, epic) is
+a weighted roll (60/28/10/2), tilted by the average grade of what went in. Materials: scrap metal, wiring, gears, circuit boards
 (circuit boards only from rare crates and up). Cargo shop (materials): overclocked servos (Bar
 machines faster), cold-plated taps (higher machine quality floor), reflector foil (automated
 trays faster), bigger hoppers (+1 per automatic harvest). Autopilots launch their twist's filled
@@ -1105,7 +1119,7 @@ doesn't fit.
 | Ch 1 (start) | water, coffee, fizz, breadstick; pizza and licorice (sold by Cargo, for materials) | (the hold's exam) | — |
 | Ch 2 (Cargo open) | (orders take packed Bar dishes) | point-to-point, relay buoy, drift correction (Bar shop, money) | (the bay's exam) |
 | Ch 3 (bay open) | berry cordial, mint cooler, herb pizza, fire stick, tea, Tap Tonic: volume = rate × time (Hydroponics shop, plants) | — | mint, basil, berry, chili, tea (Bar shop, money) |
-| Ch 4 (tower restored) | — (no Bar recipe fits yet) | moving ship (aim at x + uT), cross-current (sin θ = w ÷ v) (Hydroponics shop, plants) | Puffball: seeds fired sideways land after √(2h ÷ g), or d ÷ v (Bar shop, money) |
+| Ch 4 (tower restored) | — (no Bar recipe fits yet) | Rendezvous: moving ship (aim at x + uT); Cross-current convoy (sin θ = w ÷ v) (Hydroponics shop, plants) | Puffball: seeds fired sideways land after √(2h ÷ g), or d ÷ v (seeds from Rendezvous crates) |
 
 **Decided (owner):** early Cargo orders take Bar dishes. Machines on the menu pack a spare dish
 into Cargo's **pantry** whenever no customer is waiting for them (capped per dish); orders take
@@ -1177,7 +1191,8 @@ Found and fixed along the way:
    now only ask for dishes the pantry can keep making, and stuck orders are replaced.
 2. **The Bar starved after Cargo opened.** Crates brought minutes of ingredients while an order
    cost 20–30 minutes of income. Crates now bring 5× more; the first orders cost less.
-3. **Order growth compounded too fast** (×1.2 per order is ×1500 by order 40). Now ×1.06.
+3. **Order growth compounded too fast** (×1.2 per order is ×1500 by order 40). The owner then
+   replaced random, growing orders with fixed contracts (§9.1), so nothing grows by being filled.
 
 What the numbers say (**Open**, for the owner):
 
@@ -1294,6 +1309,7 @@ Grouped by what they block, most important first.
 | 2026-12-05 | Fertilized (constant acceleration) and growth-graph plants built: chili and tea, with tier 5 (Fire Stick, Station Tea) to use them. *(Proposed: the owner asked for the plants; the recipes are my addition so they have a use.)* |
 | 2026-12-05 | Playtest 7 (owner): machines serving customers make a sound and show a floating payout. Ration Fizz teaches density (soda syrup) at tier 2; Berry Cordial moves to the Hydroponics tier and uses berries, a third plant (mm/s). Plants start ungraded ("—"); grade benefit A × (n/24)^0.8. |
 | 2026-12-05 | Milestone 4 start (owner): Cargo crates bring the Bar's ingredients; launch angles are typed; the Bar shop sells autopilot launchers and the Hydroponics shop sells launch twists (with flavor text on why Cargo takes fruit). Repair exams test what earlier departments taught: the cargo hold is six word problems on Botany's moves (§11.3). |
+| 2026-12-05 | Contracts (owner): Cargo's random orders become a fixed catalog of contracts, one per launch type, unlocked like recipes. Harder contracts have harder launches, cost more and bring new ingredients, seeds and parts. Ingredient grade tilts a random rarity roll. A mastered contract with its autopilot launches itself (§9.1). |
 | 2026-12-05 | Playtest 8 (owner): each department has a play area and a separate upgrades window (its shop). Shops are paid in their own department's currency and sell upgrades for the others: money buys plants, trays and auto-harvesters; plants buy new Bar recipes (§5.2). The bar starts with the drink machine; the snack machine is bought and comes making Breadsticks; each machine learns recipes along its own path, only the first few for money (§7.2.1). Plants start locked and are bought in order with money (§8.4). Locked things show as shadowed "???". Mint, Basil and Berries play differently: rate, two readings (average velocity), trellis (vector components) (§8.5). Off the Bar tab, only customers a menu machine can serve sit down (§7.3). Produce chips show their grade. The tea graph is bigger. |
 | 2026-12-05 | After playtest 5 (owner): only water at the start, then recipe tiers of a snack and a drink (§7.2.1). Machines on the menu serve the customers at the counter instead of a separate idle loop (§7.3). Density is taught at the bar (Cordial) before the hydroponics repair asks about it. Cargo will supply snack and soda ingredients. Restorations are full chapter exams with OpenStax-style word problems (hydroponics excepted). Icons stick to emoji Windows 10 shows. Plant grades run red to violet (ω gold), the plant's name glows in its grade's colour, and the boost shows wherever the grade does. Counter sounds only play on the Bar tab. |
 | 2026-12-05 | Playtest 5: customer types (§7.6.2) with prices on their cards *(Proposed, built)*. Milestone 3 built as designed: hydroponics repair job, trays, harvest timer, grades, auto-harvesters, Mint Cooler and Herb Pizza. Grades count α = 0 to ω = 23, so ω gets exactly the full benefit A. Upgrades that only make a task easier are out; upgrades should add things or choices. |

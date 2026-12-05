@@ -1,7 +1,7 @@
 // Every tunable number lives here. No magic numbers in game code.
 // Game numbers are first guesses for the milestone 2 prototype: tune them by playing.
 export const B = {
-  save: { key: 'station-save-v11', everySec: 5 },
+  save: { key: 'station-save-v12', everySec: 5 },
   tickMs: 250,                 // live simulation step
 
   // ---- The Bar (DESIGN.md §7) ----------------------------------------
@@ -123,6 +123,7 @@ export const B = {
     licorice: { starter: 10, item: 'snack dough', pack: 20, cost: 5 },
     coffee: { starter: 10, item: 'coffee concentrate', pack: 20, cost: 8 },
     fizz: { starter: 10, item: 'soda syrup', pack: 20, cost: 12 },
+    tonic: { starter: 20, item: 'tonic syrup', pack: 20, cost: 15 }, // Cargo's Drift haul brings more
   },
   // Other shop items. cost: $.
   shop: {
@@ -134,8 +135,9 @@ export const B = {
   botany: {
     trays: [0, 150, 400, 900], // $ for each tray (the first is free with the bay), bought in the Bar's shop
     // New plants, bought with money in the Bar's shop, each after the one before (mint comes with the bay).
-    plantCost: { basil: 150, berry: 300, chili: 700, tea: 1500, puffball: 4000 },
+    plantCost: { basil: 150, berry: 300, chili: 700, tea: 1500 },
     ch4Plants: ['puffball'],   // these need the launch tower restored (Chapter 4)
+    fromCargo: { puffball: 'moving' }, // plants whose seeds only come in a Cargo contract's crates
     harvestTol: 0.1,           // relative timer error at which a harvest's accuracy reaches 0
     perfectErr: 0.02,          // within this, a perfect harvest
     growAnimSec: 3,            // a manual grow plays out in this many real seconds, whatever the timer
@@ -180,47 +182,50 @@ export const B = {
 
   // ---- Cargo (DESIGN.md §9) --------------------------------------------
   cargo: {
-    orders: 3,                 // orders on offer at once; they never expire
-    // An order asks for plants (1–2 kinds the bay grows) and money. Sizes grow with every order filled.
-    orderPlants: [12, 20],     // of each plant, for the first order
-    orderMoney: [15, 40],      // the first order's money: a few minutes of early Bar income (balance test)
-    orderGrowth: 1.06,         // each filled order makes later ones this many times bigger (1.2 compounded to ×1500 by order 40)
     // The launch (Chapter 2): set the angle, measured from east toward north. km offsets.
     ship: { x: [150, 900, 10], y: [80, 800, 10] },
     relayLeg: [80, 450, 10],   // each leg of a relay route, per axis
     drift: [20, 140, 5],       // how far the station drifts during the flight, per axis
     launchTolDeg: 4,           // angle error at which a launch's accuracy reaches 0 (a miss still delivers)
     perfectDeg: 0.3,
-    // Twists: new ways to launch, each with bigger orders and better crates (DESIGN.md §9.1).
-    // Chapter 2 twists are bought with money in the Bar shop; Chapter 4 twists (after the launch
-    // tower repair) with plants in the Hydroponics shop.
+    // Contracts (DESIGN.md §9.1): a fixed catalog of shipments, one per launch twist, each unlocked
+    // like a recipe. The player picks which to fill. A harder contract has a harder launch, costs
+    // more and brings things the easier ones don't. Chapter 2 contracts are bought with money in the
+    // Bar shop; Chapter 4 ones (after the launch tower) with plants in the Hydroponics shop.
+    //   cost.dishes: packed Bar dishes from the pantry, by recipe; `any` takes any dishes on top
+    //   brings.stock: Bar ingredients; brings.mats: [lo, hi] parts, drawn from brings.kinds;
+    //   brings.seeds: a plant this contract supplies (the first crate makes it yours);
+    //   brings.produce: plants in every crate. All × the crate's rarity × the launch's accuracy.
     twists: {
-      fixed: { mult: 1, ch: 2 },
-      relay: { mult: 1.5, ch: 2, unlock: { money: 300 } },
-      drift: { mult: 2, ch: 2, unlock: { money: 900 } },
-      moving: { mult: 2.6, ch: 4, unlock: { plant: 'berry', n: 60 } },
-      current: { mult: 3.2, ch: 4, unlock: { plant: 'puffball', n: 40 } },
+      fixed: { ch: 2, cost: { money: 20, dishes: { any: 10 } },
+        brings: { stock: { 'snack dough': 60, 'coffee concentrate': 40 }, mats: [3, 5], kinds: ['scrap', 'wire'] } },
+      relay: { ch: 2, unlock: { money: 300 }, cost: { money: 60, dishes: { coffee: 12, any: 10 } },
+        brings: { stock: { 'snack dough': 100, 'coffee concentrate': 80, 'soda syrup': 80 }, mats: [5, 8], kinds: ['scrap', 'wire', 'gears'] } },
+      drift: { ch: 2, unlock: { money: 900 }, cost: { money: 150, dishes: { fizz: 15, any: 15 } },
+        brings: { stock: { 'soda syrup': 120, 'tonic syrup': 60, 'coffee concentrate': 60 }, mats: [6, 10], kinds: ['wire', 'gears', 'circuits'] } },
+      moving: { ch: 4, unlock: { plant: 'berry', n: 60 }, cost: { money: 400, plants: { berry: 30, basil: 20 }, dishes: { any: 20 } },
+        brings: { seeds: 'puffball', produce: { puffball: 12 }, stock: { 'snack dough': 150, 'tonic syrup': 80 }, mats: [8, 12], kinds: ['gears', 'circuits'] } },
+      current: { ch: 4, unlock: { plant: 'puffball', n: 40 }, cost: { money: 800, plants: { puffball: 20, tea: 20 }, dishes: { any: 30 } },
+        brings: { stock: { 'soda syrup': 150, 'tonic syrup': 120, 'coffee concentrate': 120, 'snack dough': 150 }, mats: [8, 14], kinds: ['circuits', 'cells'] } },
     },
     moving: { u: [5, 30, 1], T: [8, 30, 1] },      // the ship's speed (km/s) and the flight time (s)
     current: { D: [300, 900, 10], v: [10, 25, 1], w: [2, 9, 1] }, // ship due east (km); package and station speeds (km/s)
-    // Orders: Bar dishes packed by idle machines (the pantry), plants once the bay is open, and money.
-    orderDishes: [8, 16],      // of each dish, for the first order
+    // The pantry: Bar dishes packed by idle machines, for contracts.
     pantryCap: 300,            // a machine stops packing its dish once the pantry holds this many
     // Autopilot launchers: Cargo's machines, one per twist, bought in the Bar shop. Calibrated by
     // calibrateRuns good hand launches; then they launch that twist's filled orders on their own.
     autopilot: { fixed: 250, relay: 700, drift: 1500, moving: 4000, current: 8000 },
-    // Crates. rarity: from launch accuracy and the plants' grades; each rarity multiplies contents.
+    // Crates. Rarity is a random roll; the grade of what went in (plants, and dishes made with
+    // plants) tilts the odds toward rarer crates: weight × e^(gradeTilt × grade share × tier).
+    // Each rarity multiplies the contents.
     rarity: [
-      { at: 0, mult: 1 },      // common
-      { at: 0.45, mult: 1.5 }, // uncommon
-      { at: 0.68, mult: 2.2 }, // rare: a perfect launch of ungraded plants
-      { at: 0.9, mult: 3.5 },  // epic: needs good launches and well-graded plants
+      { w: 60, mult: 1 },      // common
+      { w: 28, mult: 1.5 },    // uncommon
+      { w: 10, mult: 2.2 },    // rare
+      { w: 2, mult: 3.5 },     // epic
     ],
-    gradeWeight: 0.3,          // rarity score = (1 − gradeWeight) × accuracy + gradeWeight × average grade share
-    // Bar ingredients in every crate (× rarity × twist). Once Cargo is open the Bar stops buying them.
-    crateStock: { 'snack dough': 150, 'coffee concentrate': 100, 'soda syrup': 100 }, // enough to keep the Bar running until the next crate
-    crateMaterials: [3, 6],    // materials per crate (× rarity × twist)
-    circuitsFrom: 2,           // circuit boards only turn up in crates of this rarity or better
+    gradeTilt: 2.5,            // at ω, epic is e^7.5 ≈ 1800× likelier relative to common than ungraded
+    accFloor: 0.6,             // a wide launch still brings this share of the crate; a perfect one, all of it
   },
   // Cargo's shop (materials): mechanical upgrades that make other departments better (DESIGN.md §9.1).
   cargoShop: {
@@ -228,6 +233,7 @@ export const B = {
     coldtap: { cost: { wire: 6, circuits: 2 }, qualityFloor: 0.15 }, // + to the machine quality floor
     foil: { cost: { scrap: 6, wire: 6 }, growSpeed: 0.8 },          // auto-harvested trays grow this × as long
     hopper: { cost: { gears: 6, circuits: 2 }, autoYield: 1 },      // + plants per automatic harvest
+    cryo: { cost: { cells: 6, circuits: 6 }, crateStock: 1.5 },     // crates bring this × the Bar ingredients
   },
 
   // ---- Crises (DESIGN.md §6.3, CRISES.md) -----------------------------

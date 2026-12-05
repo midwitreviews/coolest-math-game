@@ -4,6 +4,7 @@ export const MATERIAL_INFO = {
   wire: { name: 'wiring', icon: '🔌' },
   gears: { name: 'gears', icon: '⚙️' },
   circuits: { name: 'circuit boards', icon: '💾' },
+  cells: { name: 'power cells', icon: '🔋' },
 };
 export const RARITY = [
   { name: 'Common', colour: '#b9c3cf' },
@@ -13,14 +14,15 @@ export const RARITY = [
 ];
 
 export const TWIST_INFO = {
-  fixed: { name: 'Point-to-point', icon: '🎯', blurb: 'The ship is at a known offset: aim straight at it.' },
-  relay: { name: 'Relay buoy', icon: '📡', blurb: 'Packages go by a relay buoy: add the two legs to find where the ship really is.',
+  fixed: { contract: 'Courier run', name: 'Point-to-point', icon: '🎯', blurb: 'The ship is at a known offset: aim straight at it.',
+    pitch: 'Small parcels for whoever is passing. Cargo\'s bread and butter, and the Bar\'s dough and coffee.' },
+  relay: { contract: 'Relay freight', pitch: 'Bigger loads routed through the relay buoy. The soda syrup comes this way.', name: 'Relay buoy', icon: '📡', blurb: 'Packages go by a relay buoy: add the two legs to find where the ship really is.',
     flavor: 'Cargo\'s union rep says the relay buoy\'s keeper hasn\'t been paid since the station went dark. Cash fixes that. Nobody has ever seen the keeper. The money vanishes anyway, and bigger orders start arriving.' },
-  drift: { name: 'Drift correction', icon: '🌀', blurb: 'The station drifts while the package flies, and the package keeps that drift: aim at the ship minus the drift.',
+  drift: { contract: 'Drift haul', pitch: 'Long hauls while the station drifts. Brings tonic syrup for the Tap Tonic, and circuit boards.', name: 'Drift correction', icon: '🌀', blurb: 'The station drifts while the package flies, and the package keeps that drift: aim at the ship minus the drift.',
     flavor: 'Cargo\'s navigator wants a "consulting fee" before she\'ll teach the rail about drift. She spends it on a hat. The hat is, admittedly, very good. The orders get bigger.' },
-  moving: { name: 'Moving ship', icon: '🛸', blurb: 'The ship keeps flying while the package is on its way: aim at where it will be, not where it is.',
+  moving: { contract: 'Rendezvous', pitch: 'Meet ships that won\'t stop. Somebody keeps sending Puffball seeds.', name: 'Moving ship', icon: '🛸', blurb: 'The ship keeps flying while the package is on its way: aim at where it will be, not where it is.',
     flavor: 'The tower\'s tracking computer refuses to lead a moving target "on an empty stomach". It has no stomach. Cargo feeds berries into its disk drive anyway, one at a time, and the computer starts predicting where ships will be. It hums a little tune while it does it. Nobody taught it the tune.' },
-  current: { name: 'Cross-current', icon: '🌊', blurb: 'The station drifts sideways while the package flies, carrying it along: point upstream so it goes straight.',
+  current: { contract: 'Cross-current convoy', pitch: 'Convoys across the current: the biggest loads, and power cells.', name: 'Cross-current', icon: '🌊', blurb: 'The station drifts sideways while the package flies, carrying it along: point upstream so it goes straight.',
     flavor: 'Cargo\'s oldest pilot says you can\'t read a cross-current sober. Puffball spores are, she insists, "not technically a substance". She breathes in a pod, stares into the middle distance for a long minute, and points: "There." It is exactly the right angle. Bigger clients start calling.' },
 };
 
@@ -37,6 +39,8 @@ export const UPGRADE_INFO = {
     flavor: 'Gold-plated, technically. Cargo says the gold was "redistributed". Do not ask from whom.' },
   foil: { dept: 'hydro', name: 'Reflector foil', icon: '✨', blurb: 'Automated trays grow faster.',
     flavor: 'Peeled off a luxury yacht\'s sun deck. The yacht\'s owner is now very tanned and very angry.' },
+  cryo: { dept: 'bar', name: 'Cryo hold', icon: '❄️', blurb: 'Crates bring half again as many Bar ingredients.',
+    flavor: 'A refrigerated hold from a convoy that "won\'t be needing it". The crates come out frosted and smelling faintly of fish.' },
   hopper: { dept: 'hydro', name: 'Bigger hoppers', icon: '🧺', blurb: 'Each automatic harvest gives one more plant.',
     flavor: 'Formerly ore bins from a mining barge. They still rattle when the mint goes in.' },
 };

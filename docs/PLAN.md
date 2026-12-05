@@ -135,6 +135,8 @@ The component sandbox (problem generators, calculator) moved to `sandbox.html`.
 - [x] First results (DESIGN.md §15.2); fixed a soft-lock after Cargo opens, Bar starvation, and
   runaway order growth
 - [x] Lawyer's office as the balance lever (DESIGN.md §10.8.1); `B.sim.lawyerBudget` reserves time
+- [x] Contracts replace random orders (owner): fixed catalog, harder launches bring new goods,
+  random rarity tilted by grade, Puffball seeds from the Rendezvous, tonic syrup, power cells
 - [ ] Owner: confirm the target windows (B.sim.targets) and which levers to pull
 - [ ] Tune against the targets (prices, arrivals, order sizes, crate yields), leaving room for
   the office's permits

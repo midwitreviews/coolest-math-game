@@ -175,10 +175,10 @@ await step('restore the cargo hold (Chapter 1), fill an order, launch it, open t
   await shot('8a-cargo-miss.png');
   await page.click('button:has-text("new numbers")');
   await solveJob(4, 'Solve (cargo)', '8a-cargo');
-  await page.waitForSelector('.order', { timeout: 3000 });
+  await page.waitForSelector('.contract', { timeout: 3000 });
   await page.click('text=+10 produce'); await page.click('text=+$10k');
-  await page.waitForSelector('.order.ready button', { timeout: 3000 });
-  await page.click('.order.ready button');
+  await page.waitForSelector('.contract.ready button', { timeout: 3000 });
+  await page.click('.contract.ready button');
   await page.waitForSelector('.launch input.ans', { timeout: 3000 });
   await page.click('text=Solve (cargo)');
   await page.click('.launch button:has-text("Launch")');

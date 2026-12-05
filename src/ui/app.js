@@ -13,7 +13,7 @@ import { barShop, barShopSig, hydroShop, hydroShopSig } from './shops.js';
 import { cargoPanel, cargoSig, holdPanel, holdSig, cargoShop, cargoShopSig, cargoDebugSolve } from './cargo.js';
 import { MATERIALS, TWISTS, twistOpen, unlockTwist } from '../game/cargo.js';
 import { MATERIAL_INFO } from '../content/cargo.js';
-import { ownsPlant, ownedPlants, nextPlant, buyPlant, plantCost } from '../game/botany.js';
+import { ownsPlant, ownedPlants, nextPlant, buyPlant, plantCost, fromCargo } from '../game/botany.js';
 import { seated } from '../game/counter.js';
 import { PLANTS, PLANT_ORDER } from '../content/botany.js';
 import { debugSolve, hydroPanel, hydroSig, plantsPanel, plantsSig } from './hydro.js';
@@ -212,7 +212,7 @@ function initDebug() {
     btn('Unlock all', () => act(s => {
       for (let k = 0; k < 20; k++) {
         const np = s.botany.open && nextPlant(s);
-        if (np) { s.money += plantCost(np); buyPlant(s, np); }
+        if (np && fromCargo(np)) { if (s.cargo.ch4) s.botany.plants[np].owned = true; } else if (np) { s.money += plantCost(np); buyPlant(s, np); }
         for (const r of RECIPE_ORDER) if (unlockOpen(s, r)) { const pr = unlockPrice(r); if (pr.plant) s.produce[pr.plant] += pr.n; else if (pr.mats) for (const [m, n] of Object.entries(pr.mats)) s.cargo.materials[m] += n; else s.money += pr.money; unlockRecipe(s, r); }
         for (const t of TWISTS) if (twistOpen(s, t)) { const u = B.cargo.twists[t].unlock; if (u.plant) s.produce[u.plant] += u.n; else s.money += u.money; unlockTwist(s, t); }
       }

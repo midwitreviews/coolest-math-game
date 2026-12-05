@@ -52,7 +52,9 @@ export const nextPlant = s => PLANT_ORDER.find(p => !ownsPlant(s, p)) ?? null;
 // Chapter 4 plants need the launch tower restored.
 export const plantLocked = (s, pid) => B.botany.ch4Plants.includes(pid) && !s.cargo?.ch4;
 export const plantCost = pid => B.botany.plantCost[pid] ?? 0;
-export function canBuyPlant(s, pid) { return s.botany.open && nextPlant(s) === pid && !plantLocked(s, pid) && s.money >= plantCost(pid); }
+// Some plants' seeds only come from Cargo (B.botany.fromCargo): they're never sold for money.
+export const fromCargo = pid => B.botany.fromCargo[pid] ?? null;
+export function canBuyPlant(s, pid) { return s.botany.open && nextPlant(s) === pid && !fromCargo(pid) && !plantLocked(s, pid) && s.money >= plantCost(pid); }
 export function buyPlant(s, pid) {
   if (!canBuyPlant(s, pid)) return false;
   s.money -= plantCost(pid); s.botany.plants[pid].owned = true;

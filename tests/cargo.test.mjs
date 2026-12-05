@@ -1,4 +1,4 @@
-// Cargo: the hold's repair exam, orders, launches, crates, autopilots, twists and the Cargo shop.
+// Cargo: the repair exams, contracts, launches, crates, autopilots and the Cargo shop.
 // Exam answers and launch angles are rechecked from the numbers in their text, by independent
 // formulas.
 import test from 'node:test';
@@ -11,11 +11,11 @@ import kinematics, { KINEMATICS_KINDS } from '../src/problems/kinematics.js';
 import vectors, { VECTOR_KINDS } from '../src/problems/vectors.js';
 import { startJob, jobProblem, answerStep, jobReady } from '../src/game/restore.js';
 import {
-  launchTask, gradeLaunch, fillOrder, canFill, refillOrders, launch, autoLaunch, buyLauncher, autopilotRuns, rarityOf,
+  launchTask, gradeLaunch, fillContract, canFill, launch, autoLaunch, buyLauncher, autopilotRuns, rarityOdds, rollRarity, openCrate,
   unlockTwist, canBuyUpgrade, buyUpgrade, openCargo, MATERIALS,
 } from '../src/game/cargo.js';
 import { openBotany, buyPlant, growTrays } from '../src/game/botany.js';
-import { simulate, machinePeriod, buyable, canBuyStock, unlockRecipe, qualityMult } from '../src/game/bar.js';
+import { simulate, machinePeriod, buyable, canBuyStock, unlockRecipe, qualityMult, buyMachine } from '../src/game/bar.js';
 
 const close = (a, b, msg, rel = 1e-9) => assert.ok(Math.abs(a - b) <= rel * Math.max(1, Math.abs(b)), `${msg}: ${a} ≠ ${b}`);
 const nums = text => (plain(text).replace(/−/g, '-').match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
@@ -75,7 +75,7 @@ test('the cargo hold repair needs the Fizz (density), then four Chapter 1 steps 
     assert.ok(answerStep(s, 'cargo', p, String(p.answer), rng).pass, `step ${k}`);
   }
   assert.ok(s.cargo.open && s.restore.cargo.done);
-  assert.equal(s.cargo.orders.length, B.cargo.orders);
+  assert.ok(s.cargo.twists.fixed, 'the Courier run is open');
 });
 
 test('the launch tower needs Tea, then six Chapter 3 steps open the Chapter 4 launches', () => {
@@ -87,7 +87,7 @@ test('the launch tower needs Tea, then six Chapter 3 steps open the Chapter 4 la
   assert.ok(startJob(s, 'tower'));
   for (let k = 0; k < 6; k++) { const p = jobProblem(s, 'tower', rng); assert.ok(answerStep(s, 'tower', p, String(p.answer), rng).pass); }
   assert.ok(s.cargo.ch4);
-  assert.ok(buyPlant(s, 'puffball'));
+  assert.ok(!buyPlant(s, 'puffball'), 'Puffball seeds come from the Rendezvous contract, not the shop');
 });
 
 // ---- launches ---------------------------------------------------------------------------
@@ -133,38 +133,57 @@ const cargoState = () => {
   const s = newState(); s.money = 1e6;
   openBotany(s); for (const p of ['basil', 'berry', 'chili', 'tea']) buyPlant(s, p);
   for (const p of Object.keys(s.produce)) s.produce[p] = 1e4;
-  openCargo(s); refillOrders(s, new RNG(1));
+  openCargo(s);
+  for (const r of ['water', 'coffee', 'fizz', 'breadstick']) { s.recipes[r].unlocked = true; s.cargo.pantry[r] = 200; }
   return s;
 };
 
-test('orders: pay up front, never expire, refill, and grow', () => {
-  const s = cargoState(), rng = new RNG(34);
-  const o = s.cargo.orders[0], m = s.money, plants = { ...s.produce };
-  assert.ok(canFill(s, o));
-  assert.ok(fillOrder(s, o.id, rng));
-  assert.equal(m - s.money, o.money);
-  for (const [p, n] of Object.entries(o.plants)) assert.equal(plants[p] - s.produce[p], n);
-  assert.equal(s.cargo.orders.length, B.cargo.orders, 'a new order takes its place');
+test('contracts: fixed terms, paid up front; dishes come from the pantry, named ones first', () => {
+  const s = cargoState();
+  const m = s.money, c = B.cargo.twists.relay.cost;
+  assert.ok(!canFill(s, 'relay'), 'Relay freight is not unlocked yet');
+  s.cargo.twists.relay = true;
+  const coffee = s.cargo.pantry.coffee, total = Object.values(s.cargo.pantry).reduce((a, n) => a + n, 0);
+  assert.ok(fillContract(s, 'relay'));
+  assert.equal(m - s.money, c.money);
+  assert.ok(coffee - s.cargo.pantry.coffee >= c.dishes.coffee);
+  assert.equal(total - Object.values(s.cargo.pantry).reduce((a, n) => a + n, 0), c.dishes.coffee + c.dishes.any);
   assert.equal(s.cargo.pending.length, 1, 'waiting to launch');
-  simulate(s, 3600 * 24, rng);
-  assert.equal(s.cargo.orders.length, B.cargo.orders, 'orders don\'t expire');
+  assert.equal(s.cargo.shipped.relay, 1);
+  assert.deepEqual(B.cargo.twists.relay.cost, c, 'the terms never change');
   const poor = cargoState(); poor.money = 0;
-  assert.ok(!fillOrder(poor, poor.cargo.orders[0].id, rng), 'needs the money');
+  assert.ok(!fillContract(poor, 'fixed'), 'needs the money');
+  const empty = cargoState(); empty.cargo.pantry = { water: 5 };
+  assert.ok(!canFill(empty, 'fixed'), 'needs the dishes');
 });
 
-test('a launch always delivers a crate: Bar ingredients and materials; accuracy and grades make it better', () => {
+test('crates: each contract brings its own goods; rarity is random, tilted by grade; accuracy scales the haul', () => {
   const s = cargoState(), rng = new RNG(35);
-  fillOrder(s, s.cargo.orders.find(o => o.twist === 'fixed').id, rng);
+  fillContract(s, 'fixed');
   const dough = s.stock['snack dough'], task = launchTask('fixed', rng);
   const r = launch(s, task, task.answer + 30, rng); // way off: still a crate
   assert.equal(r.acc, 0);
-  assert.equal(r.crate.rarity, 0);
-  assert.equal(s.stock['snack dough'] - dough, B.cargo.crateStock['snack dough']);
-  assert.ok(MATERIALS.reduce((a, m) => a + s.cargo.materials[m], 0) > 0);
-  assert.equal(s.cargo.materials.circuits, 0, 'no circuit boards in a common crate');
-  assert.equal(rarityOf(1, 1), B.cargo.rarity.length - 1);
-  assert.ok(rarityOf(1, 0) > rarityOf(0.6, 0), 'a better launch, a better crate');
-  assert.ok(rarityOf(0.8, 1) > rarityOf(0.8, 0), 'better produce, a better crate');
+  const got = s.stock['snack dough'] - dough, base = B.cargo.twists.fixed.brings.stock['snack dough'];
+  assert.equal(got, Math.round(base * B.cargo.rarity[r.crate.rarity].mult * B.cargo.accFloor), 'a wide launch brings accFloor of it');
+  assert.equal(s.stock['soda syrup'] ?? 0, B.stock.fizz.starter * 0, 'no soda syrup on a Courier run');
+  for (const m of MATERIALS) if (r.crate.materials[m]) assert.ok(B.cargo.twists.fixed.brings.kinds.includes(m), m);
+  // odds: always a distribution; graded goods shift it toward rarer crates; the roll follows it
+  for (const g of [0, 0.5, 1]) close(rarityOdds(g).reduce((a, b) => a + b, 0), 1, 'odds sum to 1');
+  assert.ok(rarityOdds(1)[3] > rarityOdds(0)[3] && rarityOdds(1)[0] < rarityOdds(0)[0]);
+  const roll = new RNG(5), n = 20000, seen = [0, 0, 0, 0];
+  for (let i = 0; i < n; i++) seen[rollRarity(0, roll)]++;
+  rarityOdds(0).forEach((p, i) => assert.ok(Math.abs(seen[i] / n - p) < 0.015, `tier ${i}: ${seen[i] / n} vs ${p}`));
+});
+
+test('the Rendezvous brings Puffball seeds: the only way to get the plant', () => {
+  const s = cargoState(), rng = new RNG(41);
+  s.cargo.ch4 = true; s.cargo.twists.moving = true;
+  assert.ok(!buyPlant(s, 'puffball'), 'not sold for money');
+  for (const p of ['berry', 'basil']) s.produce[p] = 1000;
+  assert.ok(fillContract(s, 'moving'));
+  const t = launchTask('moving', rng), r = launch(s, t, t.answer, rng);
+  assert.equal(r.crate.seeds, 'puffball');
+  assert.ok(s.botany.plants.puffball.owned && s.produce.puffball > 0);
 });
 
 test('once Cargo is open, the Bar stops buying ingredients', () => {
@@ -190,27 +209,24 @@ test('autopilots calibrate on good hand launches, then launch their twist on the
   assert.equal(s.cargo.pending.length, 0);
 });
 
-test('twists: bought in order (money, then plants for Chapter 4); they bring bigger orders', () => {
-  const s = cargoState(), rng = new RNG(37);
+test('contracts are unlocked in order (money, then plants for Chapter 4)', () => {
+  const s = cargoState();
   assert.ok(!unlockTwist(s, 'drift'), 'relay first');
   const money = s.money;
   assert.ok(unlockTwist(s, 'relay'));
   assert.equal(money - s.money, B.cargo.twists.relay.unlock.money);
   assert.ok(unlockTwist(s, 'drift'));
-  assert.ok(!unlockTwist(s, 'moving'), 'Chapter 4 launches need the launch tower');
+  assert.ok(!unlockTwist(s, 'moving'), 'Chapter 4 contracts need the launch tower');
   s.cargo.ch4 = true;
   const berries = s.produce.berry;
   assert.ok(unlockTwist(s, 'moving'));
   assert.equal(berries - s.produce.berry, B.cargo.twists.moving.unlock.n);
-  const seen = new Set();
-  for (let i = 0; i < 60; i++) { const o = s.cargo.orders[0]; seen.add(o.twist); fillOrder(s, o.id, rng); s.money = 1e9; for (const p of Object.keys(s.produce)) s.produce[p] = 1e9; }
-  assert.deepEqual([...seen].sort(), ['drift', 'fixed', 'moving', 'relay']);
 });
 
 test('Cargo shop upgrades cost materials and make other departments better', () => {
   const s = cargoState();
   assert.ok(!canBuyUpgrade(s, 'servos'));
-  Object.assign(s.cargo.materials, { scrap: 100, wire: 100, gears: 100, circuits: 100 });
+  Object.assign(s.cargo.materials, { scrap: 100, wire: 100, gears: 100, circuits: 100, cells: 100 });
   s.recipes.water.made = 3; s.recipes.water.quality = 0.7;
   const period = machinePeriod(s, 'water'), q = qualityMult(0.7, s);
   for (const id of Object.keys(B.cargoShop)) assert.ok(buyUpgrade(s, id), id);
@@ -229,15 +245,14 @@ test('cargo state survives a save', () => {
   assert.deepEqual(load(storage).cargo, s.cargo);
 });
 
-test('no soft-lock: when an ingredient runs out, orders stop asking for its dish and stuck ones are replaced', () => {
+test('no soft-lock: the Courier run takes any dishes, so water alone keeps crates coming', () => {
   const s = newState(), rng = new RNG(40);
-  s.money = 1e6; unlockRecipe(s, 'coffee'); unlockRecipe(s, 'breadstick');
-  for (const r of ['water', 'coffee', 'breadstick']) { s.recipes[r].machine = true; s.recipes[r].made = B.bar.calibrateRuns; }
-  openCargo(s); refillOrders(s, rng);
-  s.stock['coffee concentrate'] = 0; s.stock['snack dough'] = 0; s.cargo.pantry = {};
-  simulate(s, 1, rng);
-  for (let i = 0; i < 200; i++) {
-    for (const o of s.cargo.orders) for (const r of Object.keys(o.dishes)) assert.equal(r, 'water', `only water can still be made: ${JSON.stringify(o)}`);
-    s.cargo.orders.shift(); refillOrders(s, rng);
-  }
+  s.money = 1e6; buyMachine(s, 'water'); s.recipes.water.made = B.bar.calibrateRuns;
+  openCargo(s);
+  for (const k of Object.keys(s.stock)) s.stock[k] = 0;
+  s.nextCrisisAt = 1e12;
+  simulate(s, 3600, rng); // the water dispenser packs in its spare time while away
+  assert.ok(canFill(s, 'fixed'), `pantry: ${JSON.stringify(s.cargo.pantry)}`);
+  fillContract(s, 'fixed'); const t = launchTask('fixed', rng); launch(s, t, t.answer, rng);
+  assert.ok(s.stock['coffee concentrate'] > 0, 'the crate restocks the Bar');
 });

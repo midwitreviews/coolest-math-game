@@ -1,6 +1,8 @@
-// Cargo's rules (DESIGN.md §9): orders that take saving up (packed Bar dishes, plants, money), the
-// launch minigame (Chapter 2: vectors; Chapter 4: motion in 2D, after the launch tower), crates of materials and Bar ingredients, autopilot launchers, launch twists, and the
-// Cargo shop's upgrades. Pure functions of (state, rng); no DOM.
+// Cargo's rules (DESIGN.md §9): contracts, a fixed catalog of shipments the player chooses from
+// (each costs packed Bar dishes, plants and money, and brings its own ingredients, parts and seeds);
+// the launch minigame (Chapter 2: vectors; Chapter 4: motion in 2D, after the launch tower); crates
+// with a random rarity; autopilot launchers; and the Cargo shop's upgrades. Each contract is one
+// launch twist (B.cargo.twists). Pure functions of (state, rng); no DOM.
 //
 // The launch: the receiving ship sits at an (east, north) offset in km; the player types the launch
 // angle, measured from east toward north: θ = atan(north ÷ east). Twists change how the offset is
@@ -11,11 +13,9 @@
 import { B } from '../balance.js';
 import { PLANT_ORDER } from '../content/botany.js';
 import { clamp } from '../lib/grading.js';
-import { ownedPlants, MAX_GRADE } from './botany.js';
-import { RECIPE_ORDER } from '../content/bar.js';
-import { hasStock } from './bar.js';
+import { MAX_GRADE } from './botany.js';
 
-export const MATERIALS = ['scrap', 'wire', 'gears', 'circuits'];
+export const MATERIALS = ['scrap', 'wire', 'gears', 'circuits', 'cells'];
 export const TWISTS = ['fixed', 'relay', 'drift', 'moving', 'current'];
 const f = x => String(Number(x.toFixed(6)));
 const P = (rng, [lo, hi, step]) => Number((lo + step * rng.int(0, Math.round((hi - lo) / step))).toFixed(6));
@@ -24,53 +24,45 @@ const deg = r => r * 180 / Math.PI;
 export function newCargo() {
   const launchers = {};
   for (const t of TWISTS) launchers[t] = { owned: false, made: 0, recent: [], quality: 0 };
-  return { open: false, ch4: false, orders: [], filled: 0, pending: [], materials: Object.fromEntries(MATERIALS.map(m => [m, 0])),
+  return { open: false, ch4: false, shipped: Object.fromEntries(TWISTS.map(t => [t, 0])), pending: [], materials: Object.fromEntries(MATERIALS.map(m => [m, 0])),
     twists: Object.fromEntries(TWISTS.map(t => [t, t === 'fixed'])), launchers, crates: 0,
     pantry: {}, packProg: {} }; // dishes packed by idle Bar machines, by recipe (see bar.js packDishes)
 }
 
-// ---- orders --------------------------------------------------------------------------
+// ---- contracts ---------------------------------------------------------------------------
+// A contract's terms are fixed (B.cargo.twists[t].cost). Dishes come from the pantry: named ones
+// first, then `any` from whatever the pantry holds most of.
 export const twistsOpen = s => TWISTS.filter(t => s.cargo.twists[t]);
-export function makeCargoOrder(s, rng) {
-  const c = s.cargo, twist = rng.pick(twistsOpen(s)), size = Math.pow(B.cargo.orderGrowth, c.filled) * B.cargo.twists[twist].mult;
-  const shuffle = a => a.map(x => [rng.float(0, 1), x]).sort((p, q) => p[0] - q[0]).map(([, x]) => x);
-  // Dishes from machines that pack (calibrated, bought) and can keep packing: their ingredient is in
-  // stock or free (water), or the pantry already holds some. Otherwise, once the Bar stops buying
-  // ingredients, an order could need a dish nobody can make, and with no crates coming in to restock
-  // it the game would be stuck. Plants once the bay grows them.
-  const packers = RECIPE_ORDER.filter(r => s.recipes[r].machine && s.recipes[r].made >= B.bar.calibrateRuns
-    && (hasStock(s, r) || (c.pantry[r] ?? 0) >= B.cargo.orderDishes[0])), own = ownedPlants(s);
-  const dishes = {}, plants = {};
-  const nDish = Math.min(packers.length, own.length ? 1 : rng.chance(0.5) ? 2 : 1), nPlant = Math.min(own.length, packers.length ? 1 : rng.chance(0.5) ? 2 : 1);
-  for (const r of shuffle(packers).slice(0, nDish)) dishes[r] = Math.ceil(rng.int(...B.cargo.orderDishes) * size);
-  for (const p of shuffle(own).slice(0, nPlant)) plants[p] = Math.ceil(rng.int(...B.cargo.orderPlants) * size);
-  const money = Math.ceil(rng.int(...B.cargo.orderMoney) * size / 5) * 5;
-  return { id: ++s.orderSeq, twist, dishes, plants, money };
+export const contractCost = t => B.cargo.twists[t].cost;
+const pantryTotal = s => Object.values(s.cargo.pantry).reduce((a, n) => a + Math.floor(n), 0);
+export function dishesOk(s, dishes = {}) {
+  let named = 0;
+  for (const [r, n] of Object.entries(dishes)) if (r !== 'any') { if ((s.cargo.pantry[r] ?? 0) < n) return false; named += n; }
+  return pantryTotal(s) - named >= (dishes.any ?? 0);
 }
-// An order is stuck if it needs more of a dish than the pantry holds and nothing can make more.
-export const orderStuck = (s, o) => Object.entries(o.dishes ?? {}).some(([r, n]) => (s.cargo.pantry[r] ?? 0) < n && !hasStock(s, r));
-export function refillOrders(s, rng) {
-  const c = s.cargo;
-  c.orders = c.orders.filter(o => !orderStuck(s, o)); // replaced, so there's always a way to the next crate
-  while (c.orders.length < B.cargo.orders) c.orders.push(makeCargoOrder(s, rng));
-}
-export const canFill = (s, o) => s.money >= o.money && Object.entries(o.plants).every(([p, n]) => s.produce[p] >= n)
-  && Object.entries(o.dishes ?? {}).every(([r, n]) => (s.cargo.pantry[r] ?? 0) >= n);
-// Filling an order pays for it now; the crate comes after the launch. The plants' average grade
-// (as a share of ω) goes with it and improves the crate.
-export function fillOrder(s, id, rng) {
-  const c = s.cargo, i = c.orders.findIndex(o => o.id === id);
-  if (i < 0 || !canFill(s, c.orders[i])) return null;
-  const o = c.orders[i];
-  s.money -= o.money;
+export const canFill = (s, t) => {
+  const c = contractCost(t);
+  return s.cargo.open && !!s.cargo.twists[t] && s.money >= (c.money ?? 0) && dishesOk(s, c.dishes)
+    && Object.entries(c.plants ?? {}).every(([p, n]) => s.produce[p] >= n);
+};
+// Filling a contract pays for it now; the crate comes after the launch. The average grade of what
+// went in (plants, and dishes made with a plant) goes with it and tilts the crate's rarity.
+export function fillContract(s, t) {
+  if (!canFill(s, t)) return null;
+  const c = contractCost(t), pantry = s.cargo.pantry;
+  s.money -= c.money ?? 0;
   let n = 0, g = 0;
-  for (const [p, k] of Object.entries(o.plants)) { s.produce[p] -= k; n += k; g += k * s.botany.plants[p].grade; }
-  for (const [r, k] of Object.entries(o.dishes ?? {})) s.cargo.pantry[r] -= k;
-  const launch = { id: o.id, twist: o.twist, gradeShare: n ? g / n / MAX_GRADE : 0 };
-  c.orders.splice(i, 1);
-  c.filled++;
-  refillOrders(s, rng);
-  c.pending.push(launch);
+  const graded = (k, grade) => { n += k; g += k * grade; };
+  for (const [p, k] of Object.entries(c.plants ?? {})) { s.produce[p] -= k; graded(k, s.botany.plants[p].grade); }
+  const take = (r, k) => { pantry[r] -= k; const pl = B.recipes[r].plant; graded(k, pl ? s.botany.plants[pl].grade : 0); };
+  for (const [r, k] of Object.entries(c.dishes ?? {})) if (r !== 'any') take(r, k);
+  for (let left = c.dishes?.any ?? 0; left > 0;) {
+    const r = Object.keys(pantry).sort((a, b) => pantry[b] - pantry[a])[0], k = Math.min(left, Math.floor(pantry[r]));
+    take(r, k); left -= k;
+  }
+  s.cargo.shipped[t]++;
+  const launch = { id: ++s.orderSeq, twist: t, gradeShare: n ? g / n / MAX_GRADE : 0 };
+  s.cargo.pending.push(launch);
   return launch;
 }
 
@@ -144,23 +136,32 @@ export function buyLauncher(s, t) {
 }
 
 // ---- crates -------------------------------------------------------------------------
-export function rarityOf(acc, gradeShare) {
-  const score = (1 - B.cargo.gradeWeight) * acc + B.cargo.gradeWeight * gradeShare;
-  let r = 0;
-  B.cargo.rarity.forEach((t, i) => { if (score >= t.at) r = i; });
-  return r;
+// A crate's rarity: a random roll; graded produce tilts it toward rarer crates.
+export function rarityOdds(gradeShare) {
+  const w = B.cargo.rarity.map((r, i) => r.w * Math.exp(B.cargo.gradeTilt * gradeShare * i)), sum = w.reduce((a, b) => a + b, 0);
+  return w.map(x => x / sum);
 }
+export function rollRarity(gradeShare, rng) {
+  let x = rng.float(0, 1);
+  const odds = rarityOdds(gradeShare);
+  for (const [i, p] of odds.entries()) { x -= p; if (x < 0) return i; }
+  return odds.length - 1;
+}
+// Open a crate: the contract's goods × rarity × launch accuracy (a wide launch still brings accFloor).
 export function openCrate(s, launch, acc, rng) {
-  const rarity = rarityOf(acc, launch.gradeShare), mult = B.cargo.rarity[rarity].mult * B.cargo.twists[launch.twist].mult;
-  const stock = {};
-  for (const [item, n] of Object.entries(B.cargo.crateStock)) { stock[item] = Math.round(n * mult); s.stock[item] = (s.stock[item] ?? 0) + stock[item]; }
+  const d = B.cargo.twists[launch.twist].brings, rarity = rollRarity(launch.gradeShare, rng);
+  const mult = B.cargo.rarity[rarity].mult * (B.cargo.accFloor + (1 - B.cargo.accFloor) * clamp(acc, 0, 1));
+  const stock = {}, produce = {}, cryo = s.owned.cryo ? B.cargoShop.cryo.crateStock : 1;
+  for (const [item, n] of Object.entries(d.stock ?? {})) { stock[item] = Math.round(n * mult * cryo); s.stock[item] = (s.stock[item] ?? 0) + stock[item]; }
+  for (const [p, n] of Object.entries(d.produce ?? {})) { produce[p] = Math.round(n * mult); s.produce[p] += produce[p]; }
+  let seeds = null;
+  if (d.seeds && !s.botany.plants[d.seeds].owned) { s.botany.plants[d.seeds].owned = true; seeds = d.seeds; }
   const materials = Object.fromEntries(MATERIALS.map(m => [m, 0]));
-  const kinds = rarity >= B.cargo.circuitsFrom ? MATERIALS : MATERIALS.filter(m => m !== 'circuits');
-  const count = Math.round(rng.int(...B.cargo.crateMaterials) * mult);
-  for (let k = 0; k < count; k++) materials[rng.pick(kinds)]++;
+  const count = Math.max(1, Math.round(rng.int(...d.mats) * mult));
+  for (let k = 0; k < count; k++) materials[rng.pick(d.kinds)]++;
   for (const m of MATERIALS) s.cargo.materials[m] += materials[m];
   s.cargo.crates++;
-  return { rarity, stock, materials };
+  return { rarity, stock, produce, seeds, materials };
 }
 
 // Launch a pending order by hand at this angle. Always delivers (a miss just makes a worse crate).
@@ -217,7 +218,7 @@ export function buyUpgrade(s, id) {
   return true;
 }
 
-// Opening the hold (the repair job's last step): orders arrive, and the Bar stops buying ingredients.
+// Opening the hold (the repair job's last step): the Courier run is open, and the Bar stops buying ingredients.
 export function openCargo(s) { s.cargo.open = true; s.owned.cargo = true; }
 export const cargoOpen = s => !!s.cargo?.open;
 export { PLANT_ORDER };

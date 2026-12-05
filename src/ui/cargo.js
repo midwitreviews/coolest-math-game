@@ -12,7 +12,7 @@ import { RECIPES, RECIPE_ORDER } from '../content/bar.js';
 import { unlockOpen, canUnlock, unlockRecipe, unlockPrice, soldIn } from '../game/bar.js';
 import { startJob, canStartJob, jobProblem, answerStep, jobReady, JOBS } from '../game/restore.js';
 import {
-  MATERIALS, TWISTS, canFill, fillOrder, launchTask, launch, autoLaunch, autopilotRuns, launcherCalibrated, canBuyUpgrade, buyUpgrade, gradeLaunch,
+  MATERIALS, TWISTS, canFill, fillContract, contractCost, twistOpen, launchTask, launch, autoLaunch, autopilotRuns, launcherCalibrated, canBuyUpgrade, buyUpgrade, gradeLaunch,
 } from '../game/cargo.js';
 import { gradeName } from '../game/botany.js';
 import { h, btn } from './dom.js';
@@ -47,7 +47,7 @@ export function cargoSig() {
   ensureJob(s, 'cargo'); ensureJob(s, 'tower'); ensureTask(s);
   if (s.restore.tower.done) towerMode = false;
   return JSON.stringify([s.restore.cargo, s.restore.tower, jobReady(s, 'cargo'), jobReady(s, 'tower'), jobs.cargo?.step, jobs.cargo?.missed, jobs.tower?.step, jobs.tower?.missed,
-    towerMode, s.cargo.open, task?.text, !!flying, s.cargo.orders.map(o => [o.id, canFill(s, o), Object.entries(o.dishes ?? {}).map(([r, n]) => (s.cargo.pantry[r] ?? 0) >= n)]), TWISTS.map(t => autopilotRuns(s, t))]);
+    towerMode, s.cargo.open, s.cargo.ch4, task?.text, !!flying, TWISTS.map(t => [s.cargo.twists[t], canFill(s, t), autopilotRuns(s, t)]), Math.floor(Object.values(s.cargo.pantry).reduce((a, n) => a + n, 0) / 10)]);
 }
 export function cargoPanel() {
   const s = G.s;
@@ -67,7 +67,7 @@ const JOB_NEEDS = {
 };
 const JOB_DONE = {
   cargo: () => h('div.result-card', h('div.big', '📦 Cargo hold restored!'), h('div.small', 'Orders are waiting: Bar dishes your idle machines pack, plus money. Fill one, launch it, and open the crate. Cargo now supplies the Bar\'s dough, coffee and syrup.')),
-  tower: () => h('div.result-card', h('div.big', '🗼 Launch tower restored!'), h('div.small', 'Chapter 4 launches are for sale in the Hydroponics shop: moving ships and cross-currents. Puffball seedlings are in the Bar shop.')),
+  tower: () => h('div.result-card', h('div.big', '🗼 Launch tower restored!'), h('div.small', 'Chapter 4 contracts are for sale in the Hydroponics shop: the Rendezvous (moving ships, and Puffball seeds) and the Cross-current convoy.')),
 };
 
 function repairView(id) {
@@ -110,8 +110,8 @@ function repairView(id) {
 function bayView() {
   const s = G.s;
   const head = h('div.dept-hero.cargo-hero', h('h2', '📦 Cargo hold ', h('span.small.dim', 'restored · grade '), gradeBadge(gradeIndex(s.restore.cargo.grade))),
-    h('p.small', 'Fill an order, then launch it. Type the launch angle, measured from east toward north. A miss still arrives (the ship chases it down), just with a worse crate.'));
-  return [head, launchCard(), ordersCard(), towerCard()];
+    h('p.small', 'Fill a contract, then launch it. Type the launch angle, measured from east toward north. A wide launch still arrives (the ship chases it down), just with less in the crate. Better-graded goods make a rarer crate likelier.'));
+  return [head, launchCard(), contractsCard(), towerCard()];
 }
 // The launch tower: offline until its repair (Chapter 3), which opens Chapter 4 launches.
 function towerCard() {
@@ -160,9 +160,10 @@ function scene(t, angle = null) {
 function launchCard() {
   const s = G.s;
   ensureTask(s);
-  if (!task) return h('div.panel.launch.idle', h('h3', '🚀 Launch rail'), h('p.small.dim', 'Nothing to launch. Fill an order below.'),
+  if (!task) return h('div.panel.launch.idle', h('h3', '🚀 Launch rail'), h('p.small.dim', 'Nothing to launch. Fill a contract below.'),
     s.cargo.pending.length ? null : null);
   const tw = TWIST_INFO[task.twist], left = s.cargo.pending.length;
+  const label = `${tw.contract} · ${tw.name.toLowerCase()}`;
   const input = h('input.ans', { type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: 'angle', 'aria-label': 'launch angle in degrees' });
   const t = task;
   const go = () => {
@@ -173,8 +174,8 @@ function launchCard() {
   };
   input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go(); } });
   const sceneEl = scene(t, flying ? flying.angle : null);
-  return h('div.panel.launch', h('div.tray-head', h('h3', `🚀 Launch rail ${left > 1 ? `(${left} waiting)` : ''}`), h('span.small', `${tw.icon} ${tw.name}`)),
-    h('div.tag', h('div.small.dim', `${tw.icon} ${tw.name} · flight plan`), h('div', nums(t.text))),
+  return h('div.panel.launch', h('div.tray-head', h('h3', `🚀 Launch rail ${left > 1 ? `(${left} waiting)` : ''}`), h('span.small', `${tw.icon} ${label}`)),
+    h('div.tag', h('div.small.dim', `${tw.icon} ${label} · flight plan`), h('div', nums(t.text))),
     sceneEl,
     flying ? h('div.small.dim', 'In flight…') : h('div.row', input, h('span.unit', '°'), btn('Launch', go, 'primary'), h('span.small.dim', 'from east, toward north')));
 }
@@ -202,7 +203,7 @@ function fly(t, angle) {
     sfx(r.perfect ? 'perfect' : r.good ? 'good' : 'bad');
     crateOverlay(r.crate, `${r.perfect ? '✨ ' : ''}${r.acc > 0 ? 'Caught!' : 'Wide! The ship chased it down.'}`,
       `You aimed ${fmtNum(angle, 4)}°, best ${fmtNum(t.answer, 4)}° · accuracy ${pct(r.acc)}`);
-    if (r.calibratedNow) toast(`${TWIST_INFO[t.twist].name} autopilot: ${G.s.cargo.launchers[t.twist].owned ? 'calibrated and launching on its own!' : 'calibrated: an autopilot bought now would run straight away.'}`, 'good');
+    if (r.calibratedNow) toast(`${TWIST_INFO[t.twist].contract} mastered! Autopilot: ${G.s.cargo.launchers[t.twist].owned ? 'calibrated and launching on its own!' : 'calibrated: an autopilot bought now would run straight away.'}`, 'good');
   }, 1500);
 }
 
@@ -212,7 +213,9 @@ function crateOverlay(c, headline, sub) {
   document.querySelector('.crate-overlay')?.remove();
   const R = RARITY[c.rarity];
   const loot = [...MATERIALS.filter(m => c.materials[m]).map(m => [MATERIAL_INFO[m].icon, `${c.materials[m]} ${MATERIAL_INFO[m].name}`]),
-    ...Object.entries(c.stock).map(([it, n]) => ['🥫', `${n} ${it}`])];
+    ...Object.entries(c.stock).map(([it, n]) => ['🥫', `${n} ${it}`]),
+    ...Object.entries(c.produce ?? {}).map(([p, n]) => [PLANTS[p].icon, `${n} ${PLANTS[p].name.toLowerCase()}`]),
+    ...(c.seeds ? [['🌱', `${PLANTS[c.seeds].name} seeds! It grows in the hydroponics bay now.`]] : [])];
   const list = h('div.loot-list'), box = h('button.crate-box', { type: 'button', 'aria-label': 'Open the crate' }, h('span.crate-lid', '📦'));
   const collect = btn('Collect', () => close(), 'primary');
   collect.hidden = true;
@@ -244,29 +247,43 @@ function crateLine(c) {
   const R = RARITY[c.rarity];
   const mats = MATERIALS.filter(m => c.materials[m]).map(m => `${c.materials[m]} ${MATERIAL_INFO[m].icon}`).join(' · ');
   return h('div.crate', h('b', { style: { color: R.colour } }, `📦 ${R.name} crate`), h('div.small', mats || 'no materials'),
-    h('div.small.dim', Object.entries(c.stock).map(([it, n]) => `+${n} ${it}`).join(' · ')));
+    h('div.small.dim', [...Object.entries(c.stock).map(([it, n]) => `+${n} ${it}`), ...Object.entries(c.produce ?? {}).map(([p, n]) => `+${n} ${PLANTS[p].icon}`), c.seeds ? `🌱 ${PLANTS[c.seeds].name} seeds!` : null].filter(Boolean).join(' · ')));
 }
 
-function ordersCard() {
-  const s = G.s;
-  return h('div.panel.orders', h('h3', '📋 Orders ', h('span.small.dim', '(they never expire; filling one brings another)')),
-    h('div.order-list', s.cargo.orders.map(o => {
-      const tw = TWIST_INFO[o.twist], ok = canFill(s, o);
-      const b = btn('Fill & launch', () => {
-        const L = act(st => fillOrder(st, o.id, G.rng));
-        if (!L) return;
-        sfx('good');
-        const auto = act(st => autoLaunch(st, G.rng));
-        for (const a of auto) toast(h('div.result-card', h('div.big', `🤖 Autopilot launched it`), crateLine(a.crate)), 'good', 5000);
-      }, 'primary');
-      b.disabled = !ok;
-      return h('div.order' + (ok ? '.ready' : ''),
-        h('div.small.dim', `${tw.icon} ${tw.name} · for ${CLIENTS[o.id % CLIENTS.length]}`),
-        h('div.order-needs', Object.entries(o.dishes ?? {}).map(([r, n]) => h('span.need' + ((s.cargo.pantry[r] ?? 0) >= n ? '.ok' : ''), { title: `${n} packed ${RECIPES[r].name} (you have ${Math.floor(s.cargo.pantry[r] ?? 0)})` }, `${n} ${RECIPES[r].icon}`)),
-          Object.entries(o.plants).map(([p, n]) => h('span.need' + (s.produce[p] >= n ? '.ok' : ''), `${n} ${PLANTS[p].icon}`)),
-          h('span.need' + (s.money >= o.money ? '.ok' : ''), cash(o.money))),
-        b);
-    })));
+// The contracts: a fixed catalog of shipments. Pick one to fill; harder ones bring more and newer
+// things. Locked ones show as ??? with where they're sold.
+const dishName = r => (r === 'any' ? 'dishes (any)' : RECIPES[r].name);
+const dishIcon = r => (r === 'any' ? '🥡' : RECIPES[r].icon);
+function contractsCard() {
+  const s = G.s, total = Object.values(s.cargo.pantry).reduce((a, n) => a + Math.floor(n), 0);
+  const card = t => {
+    const tw = TWIST_INFO[t], d = B.cargo.twists[t], c = contractCost(t), ok = canFill(s, t);
+    if (!s.cargo.twists[t]) {
+      const where = d.unlock?.plant ? '🌱 Hydroponics shop' : '🍸 Bar shop';
+      return h('div.contract.locked', mystery(d.ch >= 4 && !s.cargo.ch4 ? 'Needs the launch tower restored.' : twistOpen(s, t) ? `Sold in the ${where}.` : 'Unlock the contract before it first.', tw.icon));
+    }
+    const b = btn(autopilotRuns(s, t) ? 'Fill & auto-launch' : 'Fill & launch', () => {
+      const L = act(st => fillContract(st, t));
+      if (!L) return;
+      sfx('good');
+      const auto = act(st => autoLaunch(st, G.rng));
+      for (const a of auto) toast(h('div.result-card', h('div.big', `🤖 Autopilot launched it`), crateLine(a.crate)), 'good', 5000);
+    }, 'primary');
+    b.disabled = !ok;
+    const need = [
+      ...Object.entries(c.dishes ?? {}).map(([r, n]) => h('span.need' + ((r === 'any' ? total : s.cargo.pantry[r] ?? 0) >= n ? '.ok' : ''), { title: `${n} packed ${dishName(r)}` }, `${n} ${dishIcon(r)}`)),
+      ...Object.entries(c.plants ?? {}).map(([p, n]) => h('span.need' + (s.produce[p] >= n ? '.ok' : ''), { title: PLANTS[p].name }, `${n} ${PLANTS[p].icon}`)),
+      c.money ? h('span.need' + (s.money >= c.money ? '.ok' : ''), cash(c.money)) : null];
+    const br = d.brings, gets = [...Object.keys(br.stock ?? {}), ...(br.seeds ? [`${PLANTS[br.seeds].name} seeds`] : []), ...Object.keys(br.produce ?? {}).map(p => PLANTS[p].name.toLowerCase()),
+      ...[...new Set(br.kinds)].map(m => MATERIAL_INFO[m].name)];
+    return h('div.contract' + (ok ? '.ready' : ''),
+      h('div', h('b', `${tw.icon} ${tw.contract}`), h('span.small.dim', ` · ${tw.name.toLowerCase()} launch · shipped ${s.cargo.shipped[t]}`)),
+      h('div.small.dim', tw.pitch),
+      h('div.small', 'Brings: ', gets.join(', ')),
+      h('div.order-needs', need), b);
+  };
+  return h('div.panel.orders', h('h3', '📋 Contracts ', h('span.small.dim', '(pick one to fill; dishes come from the pantry)')),
+    h('div.order-list', TWISTS.map(card)));
 }
 
 // ---- side panel: the hold ------------------------------------------------------------------
@@ -279,16 +296,16 @@ export function holdPanel() {
   if (!s.cargo.open) return [h('h3', '🌑 The hold'), h('p.small.dim', 'Empty and dark. Restore it to start trading.')];
   return [h('h3', '📦 The hold ', h('span.small.dim', `(${s.cargo.crates} crate${s.cargo.crates === 1 ? '' : 's'} opened)`)),
     h('div.mats', MATERIALS.map(m => h('div.mat', h('span.mat-icon', MATERIAL_INFO[m].icon), h('b', String(s.cargo.materials[m])), h('span.small.dim', ` ${MATERIAL_INFO[m].name}`)))),
-    h('p.small.dim', 'Materials buy upgrades in the Cargo shop. Every crate also brings the Bar\'s dough, coffee concentrate and soda syrup.'),
+    h('p.small.dim', 'Parts buy upgrades in the Cargo shop. Crates also bring the Bar\'s ingredients: which ones depends on the contract.'),
     h('h4', '🥡 Pantry ', h('span.small.dim', `(packed Bar dishes, up to ${B.cargo.pantryCap} each)`)),
     h('p.small.dim', 'Machines on the menu pack a spare dish whenever no customer is waiting for them. Orders take them.'),
     h('div.mats', RECIPE_ORDER.filter(r => s.recipes[r].unlocked).map(r => h('div.mat', h('span.mat-icon', RECIPES[r].icon), h('b', String(Math.floor(s.cargo.pantry[r] ?? 0))), h('span.small.dim', ` ${RECIPES[r].name}`)))),
     h('h4', 'Autopilots'),
     TWISTS.filter(t => s.cargo.twists[t]).map(t => {
       const L = s.cargo.launchers[t], tw = TWIST_INFO[t];
-      return h('div.small', `${tw.icon} ${tw.name}: `, !L.owned ? h('span.dim', 'none (the Bar shop sells them)')
+      return h('div.small', `${tw.icon} ${tw.contract}: `, !L.owned ? h('span.dim', 'none (the Bar shop sells them)')
         : !launcherCalibrated(s, t) ? h('span.warn', `calibrating ${L.made}/${B.bar.calibrateRuns} good launches by hand`)
-          : h('span.ok', `✓ launches ${tw.name.toLowerCase()} orders on its own (accuracy ${pct(L.quality)})`));
+          : h('span.ok', `✓ launches ${tw.contract} shipments on its own (accuracy ${pct(L.quality)})`));
     })];
 }
 

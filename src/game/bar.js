@@ -6,7 +6,7 @@ import { RECIPES, RECIPE_ORDER, MACHINES, CRISES } from '../content/bar.js';
 import { clamp } from '../lib/grading.js';
 import { firmwareOrder, puristOrder } from './orders.js';
 import { itemValue, growTrays, ownsPlant } from './botany.js';
-import { refillOrders, autoLaunch } from './cargo.js';
+import { autoLaunch } from './cargo.js';
 
 // ---- small queries ---------------------------------------------------------------
 // What an item uses up per serving: a plant from Botany (s.produce) or a bought ingredient (s.stock).
@@ -291,7 +291,7 @@ export function simulate(s, dt, rng, away = true) {
     }
   }
   if (s.crisis && !s.seat.order) s.seat.order = crisisSeatOrder(s, rng);
-  if (s.cargo.open) { refillOrders(s, rng); autoLaunch(s, rng); }
+  if (s.cargo.open) autoLaunch(s, rng);
 }
 
 export { RECIPE_ORDER };

@@ -10,7 +10,7 @@ import { RECIPES, SHOP } from '../content/bar.js';
 import { PLANTS, PLANT_ORDER } from '../content/botany.js';
 import { unlockOpen, canUnlock, unlockRecipe, unlockPrice, soldIn, canBuyShop, buyShop } from '../game/bar.js';
 import {
-  plantLocked, ownsPlant, ownedPlants, nextPlant, plantCost, buyPlant, canBuyPlant, trayCost, buyTray, canBuyHarvester, buyHarvester,
+  plantLocked, fromCargo, ownsPlant, ownedPlants, nextPlant, plantCost, buyPlant, canBuyPlant, trayCost, buyTray, canBuyHarvester, buyHarvester,
   gradeCost, gradeName, canUpgradeGrade, upgradeGrade, MAX_GRADE,
 } from '../game/botany.js';
 import { h, btn } from './dom.js';
@@ -48,11 +48,11 @@ function twistsFor(shop) {
   const s = G.s;
   if (!s.cargo.open) return [mystery('The cargo hold is dark. Restore it on its tab.', '📦')];
   const next = TWISTS.find(t => !s.cargo.twists[t]);
-  if (!next) return [h('div.small.ok', '✓ Every launch twist bought')];
-  if (twistShop(next) !== shop) return [h('div.small.dim', `➜ The next launch twist is sold in the ${SHOP_NAME[twistShop(next)]}.`)];
+  if (!next) return [h('div.small.ok', '✓ Every contract unlocked')];
+  if (twistShop(next) !== shop) return [h('div.small.dim', `➜ The next contract is sold in the ${SHOP_NAME[twistShop(next)]}.`)];
   const u = B.cargo.twists[next].unlock, tw = TWIST_INFO[next], ch4 = B.cargo.twists[next].ch >= 4;
   if (!twistOpen(s, next)) return [mystery(ch4 && !s.cargo.ch4 ? 'Restore the launch tower (on the Cargo tab) first.' : 'Needs a plant you don\'t grow yet.', tw.icon)];
-  const info = h('div', h('b', `${tw.icon} ${tw.name}`), h('div.small', `${tw.blurb} Orders ×${B.cargo.twists[next].mult} bigger, crates too.`), tw.flavor ? h('div.small.dim.flavor', tw.flavor) : null);
+  const info = h('div', h('b', `${tw.icon} Contract: ${tw.contract}`), h('div.small', `${tw.pitch} The launch: ${tw.blurb.charAt(0).toLowerCase()}${tw.blurb.slice(1)}`), tw.flavor ? h('div.small.dim.flavor', tw.flavor) : null);
   const buy = u.plant ? plantBtn(`Buy · ${plantPrice(u)}`, canUnlockTwist(s, next), st => unlockTwist(st, next))
     : costBtn('Buy', u.money, st => unlockTwist(st, next), 'primary', !twistOpen(s, next));
   return [h('div.shopitem', info, buy), TWISTS.some(t => t !== next && !s.cargo.twists[t]) ? mystery(null, '🌀') : null];
@@ -70,10 +70,10 @@ function autopilots() {
   const s = G.s;
   if (!s.cargo.open) return [mystery('The cargo hold is dark. Restore it on its tab.', '📦')];
   const list = TWISTS.filter(t => s.cargo.twists[t] && !s.cargo.launchers[t].owned).map(t => h('div.shopitem',
-    h('div', h('b', `🤖 Autopilot: ${TWIST_INFO[t].name.toLowerCase()}`), h('div.small.dim', `Launches ${TWIST_INFO[t].name.toLowerCase()} orders on its own once calibrated (${B.bar.calibrateRuns} good launches by hand).`),
+    h('div', h('b', `🤖 Autopilot: ${TWIST_INFO[t].contract}`), h('div.small.dim', `Launches ${TWIST_INFO[t].contract} shipments on its own once the contract is mastered (${B.bar.calibrateRuns} good launches by hand).`),
       h('div.small.dim.flavor', AUTOPILOT_FLAVOR)),
     costBtn('Buy', B.cargo.autopilot[t], st => buyLauncher(st, t), '', !canBuyLauncher({ ...s, money: Infinity }, t))));
-  if (TWISTS.some(t => !s.cargo.twists[t])) list.push(mystery('More autopilots come with new launch twists.', '🤖'));
+  if (TWISTS.some(t => !s.cargo.twists[t])) list.push(mystery('More autopilots come with new contracts.', '🤖'));
   return list.length ? list : [h('div.small.ok', '✓ Every autopilot bought')];
 }
 export function barShop() {
@@ -99,7 +99,8 @@ export function barShop() {
   else {
     const np = nextPlant(s), tc = trayCost(s);
     hydro = [
-      np && plantLocked(s, np) ? mystery('A Chapter 4 plant. Restore Cargo\'s launch tower first.', PLANTS[np].icon)
+      np && fromCargo(np) ? mystery(`Not for sale: its seeds come in Cargo's ${TWIST_INFO[fromCargo(np)].contract} crates.`, PLANTS[np].icon)
+        : np && plantLocked(s, np) ? mystery('A Chapter 4 plant. Restore Cargo\'s launch tower first.', PLANTS[np].icon)
         : np ? h('div.shopitem', h('div', h('b', `${PLANTS[np].icon} ${PLANTS[np].name} seedlings`), h('div.small.dim', PLANTS[np].blurb)),
           costBtn('Buy', plantCost(np), st => buyPlant(st, np), 'primary', !canBuyPlant({ ...s, money: Infinity }, np))) : null,
       np && PLANT_ORDER.indexOf(np) < PLANT_ORDER.length - 1 ? mystery('More plants after this one.', '🌱') : null,
@@ -153,7 +154,7 @@ export function hydroShop() {
   });
   return [shopHead('🛒 Hydroponics shop', '🌿 Pays in plants', '· sells upgrades for every department'),
     h('div.shop-sec', h('h4.sec', '🍸 For the Bar: new recipes'), recipes),
-    h('div.shop-sec', h('h4.sec', '📦 For Cargo: launch twists'), twistsFor('hydro')),
+    h('div.shop-sec', h('h4.sec', '📦 For Cargo: contracts'), twistsFor('hydro')),
     h('div.shop-sec', h('h4.sec', '🌿 For Hydroponics: grades'), h('p.small.dim', 'A grade costs the plant itself and raises the value of every dish made with it.'), grades,
       ownedPlants(s).length < PLANT_ORDER.length ? mystery(null, '🌱') : null)];
 }

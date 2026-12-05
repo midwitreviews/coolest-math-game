@@ -10,7 +10,7 @@ import { PROBLEMS } from '../problems/registry.js';
 import { gradeMinigame } from '../lib/grading.js';
 import { GRADES } from '../content/botany.js';
 import { openBotany } from './botany.js';
-import { openCargo, refillOrders as refill } from './cargo.js';
+import { openCargo } from './cargo.js';
 import kinematics from '../problems/kinematics.js';
 import vectors from '../problems/vectors.js';
 
@@ -59,7 +59,7 @@ export function answerStep(s, id, problem, input, rng = null) {
     j.done = true;
     j.grade = GRADES[Math.round((GRADES.length - 1) * Math.max(0, 1 - 0.15 * j.misses))];
     if (id === 'hydroponics') { openBotany(s); s.owned.hydroponics = true; }
-    if (id === 'cargo') { openCargo(s); if (rng) refill(s, rng); }
+    if (id === 'cargo') openCargo(s);
     if (id === 'tower') s.cargo.ch4 = true;
   }
   return { pass, g, done: j.done };

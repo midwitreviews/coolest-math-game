@@ -292,9 +292,9 @@ svg.space .emo { font-size: 24px; }
 svg.space .leg { fill: none; stroke: #6fb6ff; stroke-width: 2; stroke-dasharray: 6 5; }
 svg.space .drift { stroke: #ff9f43; stroke-width: 2.5; }
 svg.space .shot { stroke: #ffd96b; stroke-width: 2; stroke-dasharray: 3 4; opacity: .8; }
-.orders .order-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
-.order { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; background: #0b1018; }
-.order.ready { border-color: #ffd96b88; box-shadow: 0 0 12px #ffd96b22; }
+.orders .order-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.order, .contract { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; background: #0b1018; }
+.order.ready, .contract.ready { border-color: #ffd96b88; box-shadow: 0 0 12px #ffd96b22; }
 .order-needs { display: flex; flex-wrap: wrap; gap: 6px; font-weight: 700; font-size: 1.05rem; }
 .need { color: #ff8a8a; } .need.ok { color: #6fe0a8; }
 .mats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 8px; }
@@ -326,3 +326,6 @@ svg.space .shot { stroke: #ffd96b; stroke-width: 2; stroke-dasharray: 3 4; opaci
 .space .ghost { font-size: 16px; fill: #ffd27a; }
 .space .axis { stroke-opacity: .6; }
 .panel.tower { border-style: dashed; }
+
+.contract.locked { padding: 0; border-style: dashed; }
+.contract.locked .shopitem { border: 0; margin: 0; }

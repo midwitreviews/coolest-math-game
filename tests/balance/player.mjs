@@ -6,7 +6,7 @@
 // Policy, each time the player is free:
 //   1. buy whatever is useful and affordable, cheapest first (per currency)
 //   2. a crisis at the counter      3. the current repair-job step
-//   4. a launch no autopilot takes   5. fill an order
+//   4. a launch no autopilot takes   5. fill a contract whose crate brings something needed
 //   6. hand-harvest a plant something needs (an unlock, an order, calibration)
 //   7. serve the counter by hand     8. otherwise wait a second
 import { B } from '../../src/balance.js';
@@ -25,7 +25,7 @@ import {
   harvesterRuns, calibratedPlant, harvestTask, harvest, setTrayPlant, canUpgradeGrade, upgradeGrade, gradeCost, producePerSec,
 } from '../../src/game/botany.js';
 import {
-  TWISTS, canFill, fillOrder, launchTask, launch, autopilotRuns, canBuyLauncher, buyLauncher, canUnlockTwist, unlockTwist,
+  TWISTS, canFill, fillContract, launchTask, launch, autopilotRuns, launcherCalibrated, canBuyLauncher, buyLauncher, canUnlockTwist, unlockTwist,
   canBuyUpgrade, buyUpgrade,
 } from '../../src/game/cargo.js';
 import { canStartJob, startJob, jobProblem, answerStep, JOBS } from '../../src/game/restore.js';
@@ -77,14 +77,28 @@ export function play({ profile = 'average', session = 'active', seed = 1, maxSec
   const err = sd => (me.chance(P.blunder) ? me.float(0.1, 0.3) * me.sign() : gauss(me) * sd);
 
   // ---- what the player wants -------------------------------------------------------------
-  // Plants something will be paid in soon: unlocks, Chapter 4 twists, orders on the board.
+  // Plants something will be paid in soon: unlocks, Chapter 4 contracts, contracts worth filling.
   function plantNeeds() {
     const need = {};
     const add = (p, n) => { need[p] = (need[p] ?? 0) + n; };
     for (const r of RECIPE_ORDER) { const pr = unlockPrice(r); if (pr?.plant && !s.recipes[r].unlocked && s.botany.plants[pr.plant].owned) add(pr.plant, pr.n); }
     for (const t of TWISTS) { const u = B.cargo.twists[t].unlock; if (u?.plant && !s.cargo.twists[t] && s.botany.plants[u.plant].owned) add(u.plant, u.n); }
-    for (const o of s.cargo.orders) for (const [p, n] of Object.entries(o.plants)) add(p, n);
+    for (const t of TWISTS) if (s.cargo.twists[t] && wantContract(t)) for (const [p, n] of Object.entries(B.cargo.twists[t].cost.plants ?? {})) add(p, n);
     return need;
+  }
+
+  // Is a contract's crate worth it? It brings an ingredient running low for a recipe we know, seeds
+  // we don't have, parts an unbought upgrade or recipe needs, or the contract isn't mastered yet.
+  function wantContract(t) {
+    const br = B.cargo.twists[t].brings;
+    const lowStock = Object.keys(br.stock ?? {}).some(it => (s.stock[it] ?? 0) < 60 && RECIPE_ORDER.some(r => s.recipes[r].unlocked && B.stock[r]?.item === it));
+    const seeds = br.seeds && !s.botany.plants[br.seeds].owned;
+    const short = {}; // the most of each part any one unbought thing costs, beyond what's in the hold
+    for (const cost of [...Object.keys(B.cargoShop).filter(id => !s.owned[id]).map(id => B.cargoShop[id].cost),
+      ...RECIPE_ORDER.filter(r => !s.recipes[r].unlocked && unlockPrice(r)?.mats).map(r => unlockPrice(r).mats)])
+      for (const [m, n] of Object.entries(cost)) if (s.cargo.materials[m] < n) short[m] = true;
+    const parts = br.kinds.some(m => short[m]);
+    return lowStock || seeds || parts || !launcherCalibrated(s, t) || !!br.produce;
   }
 
   // ---- shopping ----------------------------------------------------------------------------
@@ -161,8 +175,8 @@ export function play({ profile = 'average', session = 'active', seed = 1, maxSec
       const t = launchTask(L.twist, rng); doing = 'launching'; pass(think(A.launch) + 1.5);
       launch(s, t, t.answer + err(P.launchDeg / 10) * 10, rng); return;
     }
-    const o = s.cargo.orders.find(x => canFill(s, x));
-    if (o) { doing = 'orders'; pass(A.fill); fillOrder(s, o.id, rng); return; }
+    const ct = [...TWISTS].reverse().find(t => canFill(s, t) && wantContract(t)); // the hardest worth filling
+    if (ct) { doing = 'contracts'; pass(A.fill); fillContract(s, ct); return; }
     if (s.botany.open) {
       tab = 'hydro';
       const need = plantNeeds();
