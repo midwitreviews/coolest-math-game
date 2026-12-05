@@ -111,29 +111,43 @@ The component sandbox (problem generators, calculator) moved to `sandbox.html`.
 - [x] Crates bring the Bar's dough, coffee concentrate and soda syrup; the Bar stops buying them
 - [x] Bar shop sells autopilot launchers; Hydroponics shop sells launch twists (with flavor text)
 - [x] Cargo shop (materials): servos, cold-plated taps, reflector foil, bigger hoppers
-- [ ] Chapter 4 twists (moving target, thrust)
-- [ ] Cargo supplies new plants; Cargo crises (CRISES.md)
+- [x] Chapter 4 twists (moving ship, cross-current): in Milestone 5
+- [ ] Cargo crises (CRISES.md)
+
+## Milestone 5: Unlock order and per-chapter content
+
+- [x] New order: Bar → Cargo → (halfway) Hydroponics → launch tower → Chapter 4 (DESIGN.md §14.1)
+- [x] Repair exams: cargo hold (Ch 1, four steps, needs the Fizz), hydroponics bay (Ch 2 vectors,
+  six steps, needs drift launches), launch tower (Ch 3, six steps, needs Tea)
+- [x] Pantry: idle machines on the menu pack dishes; Cargo orders take dishes + money (+ plants)
+- [x] Shops: Bar sells relay and drift launches (money); Cargo sells pizza and licorice
+  (materials); Hydroponics sells the Ch 4 launches and the Tap Tonic (plants)
+- [x] Chapter 4 content: moving-ship and cross-current launches, Puffball (seed pod), Tap Tonic
+- [x] Crate opening animation for hand launches
+- [x] Tests: every new generator rechecked independently (vectors exam, Ch 4 launches, pod,
+  tonic); pantry offline equivalence; smoke covers the whole new order
 - [ ] Owner playtest 9
 
-## Milestone 5: Lawyer's office and repair jobs
+## Milestone 6: Balance test
+
+- [ ] Headless simulated player (DESIGN.md §15) that plays the whole order with a set accuracy,
+  reporting time to each landmark: Cargo open, bay open, tower, Chapter 4, every recipe/plant
+- [ ] Reserve a slot for the Lawyer's office: its permits and mandatory cases will change pacing,
+  so the targets leave room for it (time budget and where it unlocks)
+- [ ] Tune unlock prices, order sizes, pantry rate and cap, crate yields against the targets
+- [ ] Owner playtest
+
+## Milestone 7: Lawyer's office
 
 - [ ] Opens after the first crisis; cases as quizzes; permits ("more" things)
 - [ ] Precedents (the office's automation), mandatory restoration permits
-- [ ] Repair-job framework: steps, kept progress, worked solutions, spare-part detour, grade
-- [ ] Full chapter exams: word problems comparable to the OpenStax end-of-chapter problems for
-  each chapter (adapted, CC BY 4.0 with attribution)
-- [ ] Owner playtest
+- [ ] Re-run the Milestone 6 balance test with the office in
 
-## Milestone 6: Balance pass
-
-- [ ] Headless balance simulation reporting time to each landmark (DESIGN.md §15)
-- [ ] Tune against the pacing targets, then by playing
-
-## Milestone 7: Polish
+## Milestone 8: Polish
 
 - [ ] Art, sound, juice; more crises from the catalogue
 
-## Milestone 8 and on: more departments
+## Milestone 9 and on: more departments
 
 - [ ] One at a time, following the department template (DESIGN.md §4)
 

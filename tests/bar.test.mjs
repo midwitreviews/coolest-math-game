@@ -10,9 +10,11 @@ import {
 } from '../src/game/bar.js';
 import { tickCounter, serveCustomer, pickRecipe, streakMult, machinePay } from '../src/game/counter.js';
 import { openBotany, buyPlant } from '../src/game/botany.js';
+import { openCargo } from '../src/game/cargo.js';
 import { RECIPE_ORDER } from '../src/content/bar.js';
 
 const rich = (s, m = 1e6) => { s.money = m; return s; };
+const close = (a, b, msg) => assert.ok(Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)), `${msg}: ${a} ≠ ${b}`);
 const learn = (s, ...rids) => { for (const r of rids) assert.ok(unlockRecipe(s, r), `learn ${r}`); };
 const pourAll = o => { for (const l of o.lines) l.poured = l.target; };
 const calibrate = (s, rid, acc = 1) => { while (!calibrated(s, rid)) settleHand(s, rid, { accuracy: acc }); };
@@ -110,15 +112,18 @@ test('recipe paths: one per machine, each recipe after the one before, paid by t
   assert.deepEqual(RECIPE_ORDER.filter(r => soldIn(r) === 'bar' && B.unlocks[r]).sort(), ['breadstick', 'coffee', 'fizz'], 'only the first few cost money');
   assert.ok(!canUnlock(s, 'fizz'), 'fizz comes after coffee');
   learn(s, 'coffee', 'fizz', 'breadstick');
-  assert.ok(!unlockOpen(s, 'pizza'), 'pizza is paid in mint: needs the bay');
+  assert.ok(!unlockOpen(s, 'pizza'), 'pizza is paid in materials: needs the hold');
+  openCargo(s);
+  assert.ok(unlockOpen(s, 'pizza') && !canUnlock(s, 'pizza'), 'open, but no materials yet');
+  Object.assign(s.cargo.materials, B.unlocks.pizza.mats); learn(s, 'pizza');
+  assert.ok(Object.values(s.cargo.materials).every(n => n === 0), 'paid in materials');
+  Object.assign(s.cargo.materials, B.unlocks.licorice.mats); learn(s, 'licorice');
   openBotany(s);
-  assert.ok(unlockOpen(s, 'pizza') && !canUnlock(s, 'pizza'), 'open, but no mint yet');
-  s.produce.mint = B.unlocks.pizza.n; learn(s, 'pizza'); assert.equal(s.produce.mint, 0);
   assert.ok(!unlockOpen(s, 'cordial'), 'berry cordial needs berries growing');
-  assert.ok(!unlockOpen(s, 'licorice'), 'licorice is paid in basil');
+  assert.ok(!unlockOpen(s, 'herbpizza'), 'herb pizza is paid in basil');
   for (const p of ['basil', 'berry', 'chili', 'tea']) assert.ok(buyPlant(s, p), p);
   for (const p of ['mint', 'basil', 'berry', 'chili', 'tea']) s.produce[p] = 1000;
-  learn(s, 'licorice', 'herbpizza', 'firestick', 'cordial', 'cooler', 'tea', 'tonic');
+  learn(s, 'herbpizza', 'firestick', 'cordial', 'cooler', 'tea', 'tonic');
   assert.ok(RECIPE_ORDER.every(r => s.recipes[r].unlocked));
 });
 
@@ -286,4 +291,26 @@ test('counter: every customer has a type, and patience scales with it', () => {
     }
   }
   assert.deepEqual([...seen].sort(), Object.keys(B.customers).sort());
+});
+
+test('pantry: away, a machine\'s spare time packs dishes for Cargo, up to the cap; one long step equals many short ones', () => {
+  const mk = () => {
+    const s = rich(newState());
+    buyMachine(s, 'water'); calibrate(s, 'water', 0.9);
+    s.nextCrisisAt = 1e12;
+    openCargo(s);
+    return s;
+  };
+  const a = mk(), b = mk();
+  assert.equal(a.cargo.pantry.water ?? 0, 0);
+  const spare = 1 / machinePeriod(a, 'water') - awayRate(a, 'water');
+  assert.ok(spare > 0, 'the water dispenser has time to spare');
+  simulate(a, 120, new RNG(7));
+  for (let k = 0; k < 120; k++) simulate(b, 1, new RNG(7));
+  close(a.cargo.pantry.water, Math.floor(spare * 120), 'packs at its spare rate');
+  assert.ok(Math.abs(a.cargo.pantry.water - b.cargo.pantry.water) <= 1, `${a.cargo.pantry.water} vs ${b.cargo.pantry.water}`);
+  simulate(a, 1e6, new RNG(8));
+  assert.equal(a.cargo.pantry.water, B.cargo.pantryCap, 'stops at the cap');
+  const c = rich(newState()); buyMachine(c, 'water'); calibrate(c, 'water', 0.9); simulate(c, 600, new RNG(9));
+  assert.equal(c.cargo.pantry.water ?? 0, 0, 'no packing before the hold is open');
 });

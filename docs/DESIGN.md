@@ -713,8 +713,9 @@ extruder's food (dough, synthmeat, buns). It also supplies new plants.
 **Decided: the manual act is launching packages into space.**
 
 - **Chapter 2 (vectors):** the player sets the launch **angle** to reach the receiving ship.
-- **Chapter 4 (motion in 2D/3D), later:** the player works out the **kinematics**, not just the
-  angle (launch speed, flight time, leading a moving target).
+- **Chapter 4 (motion in 2D/3D), after the launch tower (§11.3):** lead a moving ship (aim at
+  where it will be, x + uT) and steer across a current (heading with sin θ = w ÷ v). Launch speed
+  and flight time as typed answers stay a later idea.
 
 ### 9.1 Details
 
@@ -945,31 +946,28 @@ and a first look at the next department.
   Cosmetic, a badge on the section, but something to be proud of. The job can be replayed later
   to improve the grade. Replays are **entirely optional**, for the badge only. *(Decided)*
 
-### 11.3 Example repair jobs (vertical slice)
+### 11.3 The repair jobs so far (Milestone 5)
 
-**Restoring the hydroponics bay → Botany (tests Chapter 1).**
-The bay's water reclamation system was installed by three different contractors, each in their own
-units. Fill the nutrient reservoir to an exact volume from tanks labelled in litres, gallons and
-cubic feet; set the nutrient dose by mass using the solution's density; size a replacement pipe
-from a spec in millimetres and inches. Grow lamps come on one tray at a time.
-
-*Note:* in the opening (§13), the hydroponics bay opens after about 5 minutes. This first repair
-job has to be a tutorial-sized one: two or three gentle steps that teach how repair jobs work.
-The walls get serious from the second one.
-
-**Restoring the cargo hold → Cargo (tests what Botany taught).**
 **Decided (owner):** a repair exam covers what the player already learned in the departments
-before it, not what the new department will teach. The cargo hold is a full exam on Botany's
-moves, one OpenStax-style word problem per system: constant rate (conveyor belt), average
-velocity from two readings (slide sensors), vector components (loading ramp), acceleration (belt
-motor), x = v₀t + ½at² (launch rail), extending a straight x–t graph (drone tracking). It needs
-Tea growing, so every plant's move has been met. Topics Botany didn't teach (free fall,
-instantaneous velocity from x(t)) are left out. The conveyor rumbles back to life, and the first
-(definitely stolen) crate slides in.
+before it, not what the new department will teach. Each is a full OpenStax-style exam, one word
+problem per system, passed within 2%.
 
-**After Cargo → the next department (tests Chapters 2 and 4).**
-Realign the station's docking beacon and comms dish with vector problems, then guide a stranded
-shuttle in (2D motion). Depends on which department comes next (§14).
+**Restoring the cargo hold → Cargo (tests Chapter 1, what the Bar taught).** Tutorial-sized: four
+steps (ballast tanks: volume units; fuel mix: mass to volume by density; docking clamps: length
+units; counterweights: volume to mass by density). Needs the Fizz learned, so density has been met.
+
+**Restoring the hydroponics bay → Botany (tests Chapter 2, what Cargo's launches taught).** Six
+vector problems: components (irrigation pipe), magnitude (pollinator drone), direction (grow
+lamps), adding two vectors given by length and angle (nutrient line), displacement between two
+points (leak sensor), heading of a sum (cleaning bot). Needs Cargo's drift-correction launches
+bought, so every vector move has been met. It sits halfway through Cargo.
+
+**Restoring the launch tower → Cargo's Chapter 4 launches (tests Chapter 3, what Botany taught).**
+Six problems: constant rate, average velocity from two readings, components, acceleration,
+x = v₀t + ½at², extending a straight x–t graph. Needs Tea growing (every plant's move met).
+Restoring it opens moving-ship and cross-current launches and the Chapter 4 plant and recipe.
+
+**Next (Lawyer's office, Milestone 7):** to be decided with the office itself (§10.8).
 
 ### 11.4 Other restoration rules
 
@@ -1076,11 +1074,34 @@ order roughly sets the unlock order. Department names are generic station roles.
 | 4 | Bridge | Vol. 1 Ch 13: Gravitation; Vol. 3 Ch 5: Relativity | Orbits early; time dilation as an idle mechanic late |
 | End | Final project | Vol. 3 Ch 11: Particle Physics and Cosmology | The flourishing station's last goal |
 
+### 14.1 Unlock order and per-chapter content (Milestone 5)
+
+**Decided (owner):** Bar → Cargo → (halfway through Cargo) Hydroponics → (once Botany's current
+content is done) Cargo's Chapter 4 launches. Each stage is gated by a repair exam on the stage
+before it (§11.3). When a chapter opens, every minigame gets new content **where it fits**: new
+recipes at the bar, new plants in the bay, new ways to launch cargo. Nothing is forced where it
+doesn't fit.
+
+| Chapter opens with | Bar (recipes) | Cargo (launches) | Hydroponics (plants) |
+|---|---|---|---|
+| Ch 1 (start) | water, coffee, fizz, breadstick; pizza and licorice (sold by Cargo, for materials) | (the hold's exam) | — |
+| Ch 2 (Cargo open) | (orders take packed Bar dishes) | point-to-point, relay buoy, drift correction (Bar shop, money) | (the bay's exam) |
+| Ch 3 (bay open) | berry cordial, mint cooler, herb pizza, fire stick, tea (Hydroponics shop, plants) | — | mint, basil, berry, chili, tea (Bar shop, money) |
+| Ch 4 (tower restored) | Tap Tonic: volume = rate × time (Hydroponics shop, tea) | moving ship (aim at x + uT), cross-current (sin θ = w ÷ v) (Hydroponics shop, plants) | Puffball: seeds fired sideways land after √(2h ÷ g), or d ÷ v (Bar shop, money) |
+
+**Decided (owner):** early Cargo orders take Bar dishes. Machines on the menu pack a spare dish
+into Cargo's **pantry** whenever no customer is waiting for them (capped per dish); orders take
+money plus packed dishes, and plants once the bay is open.
+
+**Decided:** a hand launch ends with the crate opening on screen: it arrives shaking, a click pops
+the lid, and the loot comes out one piece at a time in the crate's rarity colour. Autopilot
+crates arrive as a toast.
+
 Notes:
 
 - Not every department needs a physics mechanic. If a chapter's concept doesn't create a
   decision, it's set dressing, and that's fine.
-- Botany (Ch 3) unlocks before Cargo (Ch 2) for story reasons. The order is a guide, not a rule.
+- Cargo (Ch 2) opens before Botany (Ch 3), and Cargo's Ch 4 launches come after Botany (§14.1).
 
 **Open:** which departments are in the game at all, and in what order.
 

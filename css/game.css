@@ -301,3 +301,28 @@ svg.space .shot { stroke: #ffd96b; stroke-width: 2; stroke-dasharray: 3 4; opaci
 .mat { display: flex; align-items: center; gap: 6px; } .mat-icon { font-size: 1.4rem; }
 .crate { margin-top: 6px; }
 .mat-chip { background: #1a1d24; border-color: #4a5260; color: #dfe5ee; }
+
+/* ---- the crate opening (Milestone 5) ---- */
+.crate-overlay { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(4, 8, 16, .72); animation: fadein .2s ease-out; }
+.crate-card { background: var(--panel, #141c28); border: 2px solid var(--rar); border-radius: 14px; padding: 18px 24px; min-width: 300px; max-width: 420px; text-align: center;
+  box-shadow: 0 0 40px color-mix(in srgb, var(--rar) 45%, transparent); }
+.crate-card .rarity { color: var(--rar); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-top: 8px; }
+.crate-box { font-size: 84px; line-height: 1; background: none; border: 0; cursor: pointer; margin: 10px auto 4px; display: block; position: relative;
+  filter: drop-shadow(0 0 14px var(--rar)); }
+.crate-box:focus-visible { outline: 2px dashed var(--rar); outline-offset: 6px; }
+.crate-lid { display: inline-block; animation: crate-shake .9s ease-in-out infinite; } /* the button itself stays still: easy to click */
+.opened .crate-box { cursor: default; }
+.opened .crate-lid { animation: crate-pop .5s ease-out forwards; }
+.loot-list { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+.loot { display: flex; align-items: center; gap: 10px; justify-content: center; padding: 6px 10px; border-radius: 8px;
+  border: 1px solid var(--rar); background: color-mix(in srgb, var(--rar) 12%, transparent); animation: loot-in .35s cubic-bezier(.2, 1.6, .4, 1) both; }
+.loot-icon { font-size: 22px; filter: drop-shadow(0 0 6px var(--rar)); }
+@keyframes crate-shake { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-7deg) translateY(-2px); } 40% { transform: rotate(6deg); } 60% { transform: rotate(-4deg); } 80% { transform: rotate(2deg); } }
+@keyframes crate-pop { 0% { transform: scale(1); } 40% { transform: scale(1.25) translateY(-8px); } 100% { transform: scale(.55) translateY(10px); opacity: .45; } }
+@keyframes loot-in { from { opacity: 0; transform: translateY(18px) scale(.6); } to { opacity: 1; transform: none; } }
+@keyframes fadein { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .crate-box, .opened .crate-lid, .loot { animation: none; } }
+.space .track { stroke-dasharray: 4 4; }
+.space .ghost { font-size: 16px; fill: #ffd27a; }
+.space .axis { stroke-opacity: .6; }
+.panel.tower { border-style: dashed; }

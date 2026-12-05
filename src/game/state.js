@@ -7,7 +7,7 @@ import { newRestore } from './restore.js';
 import { PLANT_ORDER } from '../content/botany.js';
 import { newCargo } from './cargo.js';
 
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 export function newState(now = Date.now()) {
   const recipes = {};

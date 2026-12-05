@@ -1,7 +1,7 @@
 // Every tunable number lives here. No magic numbers in game code.
 // Game numbers are first guesses for the milestone 2 prototype: tune them by playing.
 export const B = {
-  save: { key: 'station-save-v10', everySec: 5 },
+  save: { key: 'station-save-v11', everySec: 5 },
   tickMs: 250,                 // live simulation step
 
   // ---- The Bar (DESIGN.md §7) ----------------------------------------
@@ -105,8 +105,8 @@ export const B = {
     breadstick: { money: 15 },          // the snack machine itself, which comes making breadsticks
     coffee: { money: 10 },
     fizz: { money: 40 },                // density, before the hydroponics repair needs it
-    pizza: { plant: 'mint', n: 10 },
-    licorice: { plant: 'basil', n: 12 },
+    pizza: { mats: { scrap: 6, wire: 4 } },     // Cargo sells these, for materials: the snack
+    licorice: { mats: { scrap: 8, gears: 6 } }, // machine grows while Hydroponics is still dark
     herbpizza: { plant: 'basil', n: 25 },
     firestick: { plant: 'chili', n: 20 },
     cordial: { plant: 'berry', n: 12 },

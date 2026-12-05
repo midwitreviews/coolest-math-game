@@ -15,6 +15,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1400, height: 950 } });
+page.setDefaultTimeout(20000);
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
 page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
@@ -27,7 +28,7 @@ await page.route('http://game.local/**', route => {
 // Element top in page coordinates (Playwright may scroll the page to click things).
 const topOf = async sel => (await page.locator(sel).boundingBox()).y + await page.evaluate(() => scrollY);
 const shot = async name => { if (OUT) await page.screenshot({ path: path.join(OUT, name) }); };
-const step = async (label, fn) => { try { await fn(); } catch (e) { errors.push(`${label}: ${e.message}`); } };
+const step = async (label, fn) => { try { await fn(); } catch (e) { errors.push(`${label}: ${e.message}`); console.log(`✗ ${label}: ${e.message.split("\n")[0]}`); } };
 
 await page.goto('http://game.local/index.html');
 await page.waitForSelector('.pour-wrap .readout', { timeout: 5000 });
@@ -151,21 +152,57 @@ await step('a crisis gets its own slot at the counter', async () => {
   await page.waitForSelector('.crisis', { timeout: 4000 });
 });
 await shot('4-crisis.png');
-await step('restore the hydroponics bay', async () => {
-  await page.click('text=+$100');
+const solveJob = async (n, solver, name) => {
+  for (let k = 0; k < n; k++) {
+    await page.waitForSelector('.job input.ans', { timeout: 3000 });
+    if (k === 1) await shot(`${name}-exam.png`);
+    await page.click(`text=${solver}`);
+    const typed = await page.inputValue('.job input.ans');
+    await page.click('.job button:has-text("Fix it")');
+    await page.waitForTimeout(200);
+    if (await page.$('.job .steps')) throw new Error(`${name} step ${k + 1}: the solver's answer "${typed}" was marked wrong (${await page.textContent('.job')})`);
+  }
+};
+await step('restore the cargo hold (Chapter 1), fill an order, launch it, open the crate', async () => {
+  await page.click('text=+$10k');
+  if (!(await page.$('.tab.mystery-tab:has-text("???")'))) errors.push('Hydroponics is not ??? before Cargo opens');
+  await page.click('.tab:has-text("Cargo")');
+  await shot('8-cargo-dark.png');
+  await page.click('button:has-text("Start the repair")');
+  await page.waitForSelector('.job input.ans', { timeout: 3000 });
+  await page.fill('.job input.ans', '1'); await page.click('.job button:has-text("Fix it")');
+  await page.waitForSelector('.job .steps', { timeout: 2000 });
+  await shot('8a-cargo-miss.png');
+  await page.click('button:has-text("new numbers")');
+  await solveJob(4, 'Solve (cargo)', '8a-cargo');
+  await page.waitForSelector('.order', { timeout: 3000 });
+  await page.click('text=+10 produce'); await page.click('text=+$10k');
+  await page.waitForSelector('.order.ready button', { timeout: 3000 });
+  await page.click('.order.ready button');
+  await page.waitForSelector('.launch input.ans', { timeout: 3000 });
+  await page.click('text=Solve (cargo)');
+  await page.click('.launch button:has-text("Launch")');
+  await page.waitForTimeout(600);
+  await shot('8b-launch.png');
+  await page.waitForSelector('.crate-overlay .crate-box', { timeout: 4000 });
+  if (!/Caught/.test(await page.textContent('.crate-overlay'))) errors.push('a solved launch was not caught');
+  await shot('8c-crate-closed.png');
+  await page.click('.crate-box');
+  await page.waitForSelector('.crate-overlay button:has-text("Collect"):visible', { timeout: 5000 });
+  if (!(await page.$$('.loot')).length) errors.push('the crate had no loot');
+  await shot('8d-crate-open.png');
+  await page.click('.crate-overlay button:has-text("Collect")');
+  if (await page.$('.crate-overlay')) errors.push('the crate overlay did not close');
+  if (!/Sheet Pizza/.test(await page.textContent('.shop-cargo'))) errors.push('the Cargo shop does not sell Sheet Pizza');
+  await page.click('.tab:has-text("Bar")');
+  if (/\+20 coffee concentrate/.test(await page.textContent('#playside'))) errors.push('the Bar still buys ingredients after Cargo opened');
+});
+await step('restore the hydroponics bay (Chapter 2, vectors)', async () => {
+  await page.click('text=+$10k'); await page.click('text=Unlock all'); // relay and drift launches, pizza, licorice
   await page.click('.tab:has-text("Hydroponics")');
   await shot('6a-hydro-dark.png');
   await page.click('button:has-text("Start the repair")');
-  for (let k = 0; k < 3; k++) {
-    await page.waitForSelector('.job input.ans', { timeout: 3000 });
-    if (k === 0) { await page.fill('.job input.ans', '1'); await page.click('button:has-text("Fix it")'); await page.waitForSelector('.steps', { timeout: 2000 });
-      await shot('6b-hydro-miss.png'); await page.click('button:has-text("new numbers")'); await page.waitForSelector('.job input.ans'); }
-    await page.click('text=Solve (hydro)');
-    const typed = await page.inputValue('.job input.ans');
-    await page.click('button:has-text("Fix it")');
-    await page.waitForTimeout(200);
-    if (await page.$('.job .steps')) throw new Error(`step ${k + 1}: the solver's answer "${typed}" was marked wrong (${await page.textContent('.job')})`);
-  }
+  await solveJob(6, 'Solve (hydro)', '6b-hydro');
   try { await page.waitForSelector('.tray', { timeout: 3000 }); }
   catch { throw new Error(`no tray after the repair: ${(await page.textContent('#seat')).slice(0, 400)}`); }
 });
@@ -180,8 +217,6 @@ await step('harvest a tray', async () => {
   if (after === before) errors.push(`harvest gave nothing (${before} → ${after})`);
   if (!/Perfect|✨/.test(await page.textContent('#toasts'))) errors.push('a solved harvest was not perfect');
   await shot('6d-harvested.png');
-  await page.click('.tab:has-text("Hydroponics")');
-  if (!/Sheet Pizza/.test(await page.textContent('.shop-hydro'))) errors.push('the Hydroponics shop does not sell Sheet Pizza');
   await page.click('text=+$10k'); await page.click('text=+10 produce'); await page.click('text=Unlock all'); // every plant and recipe
   await page.selectOption('select[aria-label="tray 1 plant"]', 'basil');
   if (!/ago and is/.test(await page.textContent('.tray .tag'))) errors.push('basil tag has no two readings');
@@ -213,31 +248,22 @@ await step('mint cooler at the counter', async () => {
   await shot('7-cooler.png');
   await serveOne();
 });
-await step('restore the cargo hold, fill an order, launch it', async () => {
+await step('restore the launch tower (Chapter 3); Chapter 4 opens', async () => {
   await page.click('text=+$10k');
   await page.click('.tab:has-text("Cargo")');
+  await page.click('.tower button');
   await page.click('button:has-text("Start the repair")');
-  for (let k = 0; k < 6; k++) {
-    await page.waitForSelector('.job input.ans', { timeout: 3000 });
-    if (k === 3) await shot('8a-cargo-exam.png');
-    await page.click('text=Solve (cargo)');
-    await page.click('.job button:has-text("Fix it")');
-    await page.waitForTimeout(200);
-    if (await page.$('.job .steps')) throw new Error(`cargo step ${k + 1}: the solver's answer was marked wrong (${await page.textContent('.job')})`);
-  }
-  await page.waitForSelector('.order', { timeout: 3000 });
-  await page.click('text=+10 produce'); await page.click('text=+10 produce'); await page.click('text=+$10k');
-  await page.click('.order.ready button');
-  await page.waitForSelector('.launch input.ans', { timeout: 3000 });
-  await page.click('text=Solve (cargo)');
-  await page.click('.launch button:has-text("Launch")');
-  await page.waitForTimeout(600);
-  await shot('8b-launch.png');
-  await page.waitForSelector('#toasts .crate', { timeout: 4000 });
-  if (!/Caught/.test(await page.textContent('#toasts'))) errors.push('a solved launch was not caught');
-  await shot('8c-crate.png');
-  await page.click('.tab:has-text("Bar")');
-  if (/\+20 coffee concentrate/.test(await page.textContent('#playside'))) errors.push('the Bar still buys ingredients after Cargo opened');
+  await solveJob(6, 'Solve (cargo)', '9a-tower');
+  await page.waitForSelector('.launch, .orders', { timeout: 3000 });
+  if (await page.$('.panel.tower')) errors.push('the tower is still offline after its repair');
+  await page.click('text=+$10k'); await page.click('text=+10 produce'); await page.click('text=+10 produce'); await page.click('text=Unlock all');
+  await page.click('.tab:has-text("Hydroponics")');
+  await page.selectOption('select[aria-label="tray 1 plant"]', 'puffball');
+  if (!/fires seeds sideways/.test(await page.textContent('.tray .tag'))) errors.push('puffball tag has no seed pod');
+  await shot('9b-puffball.png');
+  await page.selectOption('select[aria-label="tray 1 plant"]', 'mint');
+  await page.click('.tab:has-text("Cargo")');
+  await shot('9c-cargo-ch4.png');
 });
 await step('skip', () => page.click('text=Skip 10 min'));
 await page.waitForTimeout(300);

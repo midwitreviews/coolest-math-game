@@ -22,10 +22,13 @@ export const HARVEST_SAYS = {
 // The hydroponics repair job (DESIGN.md §11.3): a tutorial-sized exam in three steps.
 export const HYDRO_JOB = {
   title: 'Restoring the hydroponics bay',
-  story: 'The bay went dark when the reclamation pumps failed. Three contractors installed its systems, each in their own units. A note taped to the console: "Whoever fixes this: the mint is still alive in tray 1. Probably."',
+  story: 'The bay went dark when the reclamation pumps failed. Every pipe, lamp and drone in here was laid out by someone who thought in arrows. A note taped to the console: "Whoever fixes this: the mint is still alive in tray 1. Probably. Cargo says you know vectors now."',
   steps: [
-    { system: 'Water reclamation', done: 'The pumps cough, then hum. Water runs through the pipes again.' },
-    { system: 'Nutrient dosing', done: 'The doser clicks into rhythm. The air smells faintly of fertilizer.' },
-    { system: 'Grow lamps', done: 'One by one the lamps come on. Something green is still alive in tray 1.' },
+    { system: 'Irrigation pipe', done: 'Water gurgles through the new pipe and drips exactly where it should.' },
+    { system: 'Pollinator drone', done: 'The drone buzzes off its charger, does a lap, and lands where it started.' },
+    { system: 'Grow lamps', done: 'The lamps swivel to point at the seedlings. One by one they come on.' },
+    { system: 'Nutrient line', done: 'The doser clicks into rhythm. The air smells faintly of fertilizer.' },
+    { system: 'Leak sensor', done: 'The leak is found and patched. The floor is merely damp now.' },
+    { system: 'Cleaning bot', done: 'The cleaning bot rolls straight across the bay. Something green is still alive in tray 1.' },
   ],
 };

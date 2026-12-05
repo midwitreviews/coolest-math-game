@@ -11,7 +11,7 @@ import {
 import { gradeBadge, gradeLine, gradedName } from './hydro.js';
 import { barShop, barShopSig, hydroShop, hydroShopSig } from './shops.js';
 import { cargoPanel, cargoSig, holdPanel, holdSig, cargoShop, cargoShopSig, cargoDebugSolve } from './cargo.js';
-import { MATERIALS } from '../game/cargo.js';
+import { MATERIALS, TWISTS, twistOpen, unlockTwist } from '../game/cargo.js';
 import { MATERIAL_INFO } from '../content/cargo.js';
 import { ownsPlant, ownedPlants, nextPlant, buyPlant, plantCost } from '../game/botany.js';
 import { seated } from '../game/counter.js';
@@ -67,15 +67,15 @@ export function initApp() {
   const lockedTab = h('button.tab.mystery-tab', { type: 'button', disabled: true, title: 'Another department, still dark' }, h('span.shadow', '⚖️'), ' ???');
   const produce = h('div.produce'), mats = h('div.produce.mats-top');
   mount(top, h('div.brand', h('span.logo', '🛰️'), h('div', h('div.title', 'Derelict Station'), h('div.sub', 'one department at a time'))),
-    h('nav.tabs', barTab, hydroTab, cargoTab, lockedTab), h('div.cash', produce, mats, h('div.money-box', money, rate), mute));
+    h('nav.tabs', barTab, cargoTab, hydroTab, lockedTab), h('div.cash', produce, mats, h('div.money-box', money, rate), mute));
   top.live = () => {
     const s = G.s, waiting = seated(s).length;
     money.textContent = cash(s.money); rate.textContent = `+${cash(incomePerSec(s))}/s while away`;
     mount(barTab, '🍸 Bar', waiting && ui.tab !== 'bar' ? h('span.badge', String(waiting)) : null);
-    mount(hydroTab, s.botany.open ? '🌱 Hydroponics' : '🌑 Hydroponics', s.botany.open ? null : h('span.small.dim', ' dark'));
-    // Cargo shows as ??? until the bay is open, then as a dark department until its repair.
-    if (!s.botany.open) { mount(cargoTab, h('span.shadow', '📦'), ' ???'); cargoTab.disabled = true; cargoTab.classList.add('mystery-tab'); }
-    else { mount(cargoTab, s.cargo.open ? '📦 Cargo' : '🌑 Cargo', s.cargo.open ? (s.cargo.pending.length ? h('span.badge', String(s.cargo.pending.length)) : null) : h('span.small.dim', ' dark')); cargoTab.disabled = false; cargoTab.classList.remove('mystery-tab'); }
+    // Cargo is dark until its repair; Hydroponics shows as ??? until Cargo is open, then dark until its own.
+    mount(cargoTab, s.cargo.open ? '📦 Cargo' : '🌑 Cargo', s.cargo.open ? (s.cargo.pending.length ? h('span.badge', String(s.cargo.pending.length)) : null) : h('span.small.dim', ' dark'));
+    if (!s.cargo.open) { mount(hydroTab, h('span.shadow', '🌱'), ' ???'); hydroTab.disabled = true; hydroTab.classList.add('mystery-tab'); }
+    else { mount(hydroTab, s.botany.open ? '🌱 Hydroponics' : '🌑 Hydroponics', s.botany.open ? null : h('span.small.dim', ' dark')); hydroTab.disabled = false; hydroTab.classList.remove('mystery-tab'); }
     barTab.classList.toggle('on', ui.tab === 'bar'); hydroTab.classList.toggle('on', ui.tab === 'hydro'); cargoTab.classList.toggle('on', ui.tab === 'cargo');
     mount(mats, s.cargo.open ? MATERIALS.map(m => h('span.chip.mat-chip', { title: MATERIAL_INFO[m].name }, `${MATERIAL_INFO[m].icon} ${s.cargo.materials[m]}`)) : null);
     mount(produce, s.botany.open ? ownedPlants(s).map(p => {
@@ -208,12 +208,13 @@ function initDebug() {
     btn('Perfect pour', () => perfectPour(), 'small'),
     btn('Solve (hydro)', () => debugSolve(), 'small'),
     btn('Solve (cargo)', () => cargoDebugSolve(), 'small'),
-    btn('+10 produce', () => act(s => { for (const k of Object.keys(s.produce)) s.produce[k] += 10; }), 'small'),
+    btn('+10 produce', () => act(s => { for (const k of Object.keys(s.produce)) s.produce[k] += 10; if (s.cargo.open) for (const r of RECIPE_ORDER) if (s.recipes[r].unlocked) s.cargo.pantry[r] = (s.cargo.pantry[r] ?? 0) + 20; }), 'small', { title: 'Also packs 20 of every Bar dish for Cargo' }),
     btn('Unlock all', () => act(s => {
       for (let k = 0; k < 20; k++) {
         const np = s.botany.open && nextPlant(s);
         if (np) { s.money += plantCost(np); buyPlant(s, np); }
-        for (const r of RECIPE_ORDER) if (unlockOpen(s, r)) { const pr = unlockPrice(r); if (pr.plant) s.produce[pr.plant] += pr.n; else s.money += pr.money; unlockRecipe(s, r); }
+        for (const r of RECIPE_ORDER) if (unlockOpen(s, r)) { const pr = unlockPrice(r); if (pr.plant) s.produce[pr.plant] += pr.n; else if (pr.mats) for (const [m, n] of Object.entries(pr.mats)) s.cargo.materials[m] += n; else s.money += pr.money; unlockRecipe(s, r); }
+        for (const t of TWISTS) if (twistOpen(s, t)) { const u = B.cargo.twists[t].unlock; if (u.plant) s.produce[u.plant] += u.n; else s.money += u.money; unlockTwist(s, t); }
       }
     }), 'small'),
     btn('Calibrate all (90%)', () => act(s => { for (const r of RECIPE_ORDER) if (s.recipes[r].unlocked) { s.recipes[r].made = Math.max(s.recipes[r].made, B.bar.calibrateRuns); s.recipes[r].quality = Math.max(s.recipes[r].quality, 0.9); } }), 'small'),

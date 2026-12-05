@@ -141,23 +141,27 @@ function crisisSeatOrder(s, rng) {
 export const pathOf = rid => Object.keys(B.paths).find(p => B.paths[p].includes(rid));
 export const prevInPath = rid => { const p = B.paths[pathOf(rid)]; return p[p.indexOf(rid) - 1] ?? null; };
 export const unlockPrice = rid => B.unlocks[rid] ?? null;
-// Which department's shop sells this recipe: 'bar' (money) or 'hydro' (plants).
-export const soldIn = rid => (unlockPrice(rid)?.plant ? 'hydro' : 'bar');
+// Which department's shop sells this recipe: 'bar' (money), 'hydro' (plants) or 'cargo' (materials).
+export const soldIn = rid => { const pr = unlockPrice(rid); return pr?.plant ? 'hydro' : pr?.mats ? 'cargo' : 'bar'; };
 export const hasSnackMachine = s => s.recipes.breadstick.unlocked;
 export function unlockOpen(s, rid) {
   const r = s.recipes[rid], pr = unlockPrice(rid), prev = prevInPath(rid);
   if (r.unlocked || !pr) return false;
   if (prev && !s.recipes[prev].unlocked) return false;
   if (pr.plant && !ownsPlant(s, pr.plant)) return false;
+  if (pr.mats && !s.cargo.open) return false;
   if (B.recipes[rid].plant && !ownsPlant(s, B.recipes[rid].plant)) return false;
   return true;
 }
-const affords = (s, pr) => (pr.plant ? s.produce[pr.plant] >= pr.n : s.money >= pr.money);
+const affords = (s, pr) => (pr.plant ? s.produce[pr.plant] >= pr.n
+  : pr.mats ? Object.entries(pr.mats).every(([m, n]) => s.cargo.materials[m] >= n) : s.money >= pr.money);
 export const canUnlock = (s, rid) => unlockOpen(s, rid) && affords(s, unlockPrice(rid));
 export function unlockRecipe(s, rid) {
   if (!canUnlock(s, rid)) return false;
   const pr = unlockPrice(rid);
-  if (pr.plant) s.produce[pr.plant] -= pr.n; else s.money -= pr.money;
+  if (pr.plant) s.produce[pr.plant] -= pr.n;
+  else if (pr.mats) for (const [m, n] of Object.entries(pr.mats)) s.cargo.materials[m] -= n;
+  else s.money -= pr.money;
   s.recipes[rid].unlocked = true;
   s.recipes[rid].learned = ++s.learnSeq;
   if (B.stock[rid]) s.stock[B.stock[rid].item] += B.stock[rid].starter;

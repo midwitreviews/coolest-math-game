@@ -6,6 +6,7 @@ import { B } from '../balance.js';
 import { G } from '../game/context.js';
 import { PLANTS, PLANT_ORDER, GRADES, HARVEST_SAYS, HYDRO_JOB } from '../content/botany.js';
 import { RECIPES, RECIPE_ORDER } from '../content/bar.js';
+import { TWIST_INFO } from '../content/cargo.js';
 import { startJob, canStartJob, jobProblem, answerStep, jobReady, JOBS } from '../game/restore.js';
 import {
   harvestTask, harvest, heightAt, harvesterRuns, calibratedPlant, setTrayPlant, trayCost, buyTray, canBuyHarvester, buyHarvester,
@@ -75,10 +76,10 @@ function repairView() {
     h('span.mark', i < j.step ? '✓' : i === j.step && j.paid ? '▶' : '·'), h('b', st.system), i < j.step ? h('span.small.dim', ` · ${st.done}`) : null)));
   const hero = h('div.dept-hero.dark', h('h2', '🌑 Hydroponics bay ', h('span.small.dim', '(offline)')), h('p', HYDRO_JOB.story), steps);
   if (!j.paid) {
-    return [hero, h('div.panel.job', h('p', `Three systems to bring back, one problem each. Get each within ${pct(B.restore.hydroponics.passErr)}. A miss shows the worked solution and gives you fresh numbers; progress is kept.`),
+    return [hero, h('div.panel.job', h('p', `A full exam on what Cargo's launches taught you: six systems, one vector problem each (components, magnitude, direction, adding and subtracting vectors). Get each within ${pct(B.restore.hydroponics.passErr)}. A miss shows the worked solution and gives fresh numbers; progress is kept.`),
       jobReady(s, 'hydroponics')
         ? costBtn('Start the repair', cost, st => startJob(st, 'hydroponics'), 'primary big', !canStartJob({ ...s, money: Infinity }, 'hydroponics'))
-        : h('p.warn', `The nutrient doser measures by mass and density. Learn the ${RECIPES[B.restore.hydroponics.needs].name} at the bar first: it teaches density.`))];
+        : h('p.warn', `The bay was laid out in vectors: the exam needs everything Cargo's launches teach. Buy the ${TWIST_INFO[B.restore.hydroponics.needsTwist].name} launches first (in the Bar shop).`))];
   }
   ensureJob(s);
   const p = job.problem, sys = HYDRO_JOB.steps[j.step];
