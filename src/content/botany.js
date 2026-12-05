@@ -3,8 +3,10 @@ export const PLANTS = {
   mint: { name: 'Mint', icon: '🌿', colour: '#3fd18a', blurb: 'Fast and forgiving. For Mint Coolers.' },
   basil: { name: 'Basil', icon: '🍃', colour: '#7bc043', blurb: 'Slower, measured in cm per minute. For Herb Pizza.' },
   berry: { name: 'Berries', icon: '🍓', colour: '#e0405a', blurb: 'Measured in mm per second. For Berry Cordial.' },
+  chili: { name: 'Chili', icon: '🌶️', colour: '#ff5a2a', blurb: 'Fertilized: it speeds up as it grows (constant acceleration). For Fire Sticks.' },
+  tea: { name: 'Tea', icon: '🍵', colour: '#9bc86a', blurb: 'The lamps change partway, and so does its rate: read its growth graph. For Station Tea.' },
 };
-export const PLANT_ORDER = ['mint', 'basil', 'berry'];
+export const PLANT_ORDER = ['mint', 'basil', 'berry', 'chili', 'tea'];
 
 // Quality grades α to ω (DESIGN.md §8.2).
 export const GRADES = ['α', 'β', 'γ', 'δ', 'ε', 'ζ', 'η', 'θ', 'ι', 'κ', 'λ', 'μ', 'ν', 'ξ', 'ο', 'π', 'ρ', 'σ', 'τ', 'υ', 'φ', 'χ', 'ψ', 'ω'];

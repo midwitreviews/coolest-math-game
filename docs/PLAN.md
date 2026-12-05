@@ -94,6 +94,8 @@ The component sandbox (problem generators, calculator) moved to `sandbox.html`.
   steadier patience bars
 - [x] Owner playtest 7 → machine serving sound and payout; Fizz teaches density, Berry Cordial
   uses berries from Botany; grades start blank with a gentler curve
+- [x] Fertilized plant (chili: constant acceleration) and growth-graph plant (tea: two-piece x–t
+  graph); tier 5 recipes use them (Fire Stick: scientific notation; Station Tea: cubic units)
 - [ ] **Owner playtest 8**
 
 ## Milestone 4: Cargo

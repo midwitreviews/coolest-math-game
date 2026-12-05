@@ -8,6 +8,8 @@
 //   extrude — the snack extruder, along a ruler in cm
 //     breadstick — a length in mm, cm or m (metric prefixes)
 //     licorice   — a length in inches or feet, on a ruler in cm
+//     firestick  — a length in scientific notation (m, mm or cm)
+//     tea        — volumes in cubic units (cm³, dm³, m³), into a mL glass
 //   press   — the pizza press: a square sheet pizza grows while you hold; its ruler reads the side in cm
 //     pizza  — an area in cm² or m²: work out the side (and remember area units square the factor)
 // Crisis orders (Firmware Update, The Purist) state every amount in a set unit.
@@ -19,9 +21,15 @@ import { INGREDIENTS } from '../content/bar.js';
 import { clamp } from '../lib/grading.js';
 
 // Size of one unit in its station's base unit (mL, cm or cm²).
-export const BASE = { mL: 1, cL: 10, L: 1000, 'fl oz': 29.5735, mm: 0.1, cm: 1, m: 100, in: 2.54, ft: 30.48, 'cm²': 1, 'm²': 10000 };
+export const BASE = { mL: 1, cL: 10, L: 1000, 'fl oz': 29.5735, mm: 0.1, cm: 1, m: 100, in: 2.54, ft: 30.48, 'cm³': 1, 'dm³': 1000, 'm³': 1e6, 'cm²': 1, 'm²': 10000 };
 export const VOL_ML = BASE; // (pour units are a subset)
 export const fmt = x => String(Number(x.toFixed(6)));
+// Scientific notation as the player reads it: 0.235 → "2.35 × 10⁻¹".
+const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+export function sci(x) {
+  const n = Math.floor(Math.log10(Math.abs(x)) + 1e-9), m = Number((x / 10 ** n).toFixed(6));
+  return `${fmt(m)} × 10${String(n).split('').map(c => SUP[c]).join('')}`;
+}
 export const FRACTION_WORDS = { '1/3': 'A third', '1/2': 'Half', '2/3': 'Two-thirds', '3/4': 'Three-quarters' };
 const stepPick = (rng, [lo, hi, step]) => Number((lo + step * rng.int(0, Math.floor((hi - lo) / step + 1e-9))).toFixed(6));
 const gcd = (a, b) => (b ? gcd(b, a % b) : a);
@@ -71,6 +79,18 @@ const MAKERS = {
   // to a total. The cooler gives ρ in kg/m³ (1 g/mL = 1000 kg/m³).
   fizz: densityOrder('fizz'),
   cooler: densityOrder('cooler'),
+  firestick(rng, d) {
+    const cm = stepPick(rng, d.cm), unit = pickUnit(rng, d.units);
+    return order('snack', 'firestick', d.vessel, 'Written in scientific notation.', { cm, unit },
+      [line('fire stick', cm, `${sci(cm / BASE[unit])} ${unit}`)], ['cm']);
+  },
+  tea(rng, d) {
+    const V = stepPick(rng, d.extractML), total = stepPick(rng, d.totalML);
+    const vu = rng.pick(['m³', 'cm³']), tu = vu === 'cm³' ? 'dm³' : rng.pick(['dm³', 'cm³']);
+    const show = (ml, u) => (u === 'm³' ? sci(ml / BASE[u]) : fmt(ml / BASE[u]));
+    return order('drink', 'tea', d.vessel, `Tea extract first, then hot water up to ${show(total, tu)} ${tu} in total.`, { V, total, vu, tu },
+      [line('tea extract', V, `${show(V, vu)} ${vu}`), line('hot water', total - V)], [tu]);
+  },
   licorice(rng, d) {
     const unit = pickUnit(rng, d.units);
     const amount = stepPick(rng, unit === 'in' ? d.inch : d.ft);

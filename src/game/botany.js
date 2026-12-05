@@ -45,20 +45,64 @@ export function itemValue(s, rid) {
 }
 
 // ---- the harvest ---------------------------------------------------------------------
-export function harvestTask(pid, rng) {
-  const d = B.plants[pid];
-  for (;;) {
-    const rate = stepPick(rng, d.rate), h0 = stepPick(rng, d.h0), H = stepPick(rng, d.height);
-    if (H - h0 < 8) continue;
-    const answer = (H - h0) / (rate * RATE_CM_S[d.rateUnit]);
-    return {
-      pid, rate, rateUnit: d.rateUnit, h0, H, answer,
-      text: `Grows ${fmt(rate)} ${d.rateUnit}. It's ${fmt(h0)} cm tall now. Harvest it at ${fmt(H)} cm.`,
-    };
-  }
-}
+// Three kinds of plant (B.plants[*].kind), each a Chapter 3 move:
+//   steady (default) — constant rate in its own unit:   t = Δh ÷ v
+//   accel  — fertilized, constant acceleration:          h0 + v0·t + ½·a·t² = H
+//   graph  — two straight pieces on an x–t graph:        t = t1 + (H − h1) ÷ slope₂
+// Every task has .text (what the tag says) and .answer (seconds). Heights are in cm.
+const MAKE_TASK = {
+  steady(pid, d, rng) {
+    for (;;) {
+      const rate = stepPick(rng, d.rate), h0 = stepPick(rng, d.h0), H = stepPick(rng, d.height);
+      if (H - h0 < 8) continue;
+      const answer = (H - h0) / (rate * RATE_CM_S[d.rateUnit]);
+      return { kind: 'steady', pid, rate, rateUnit: d.rateUnit, h0, H, answer,
+        text: `Grows ${fmt(rate)} ${d.rateUnit}. It's ${fmt(h0)} cm tall now. Harvest it at ${fmt(H)} cm.` };
+    }
+  },
+  accel(pid, d, rng) {
+    for (;;) {
+      const rest = rng.chance(d.fromRest);
+      const v0 = rest ? 0 : stepPick(rng, d.v0), a = stepPick(rng, d.a), T = rng.int(...d.t), h0 = stepPick(rng, d.h0);
+      const H = Number((h0 + v0 * T + 0.5 * a * T * T).toFixed(6));
+      if (H < d.height[0] || H > d.height[1] || H - h0 < 8) continue;
+      // Solve ½·a·t² + v0·t − (H − h0) = 0 for the positive root (rather than returning T), so the
+      // answer comes from the numbers on the tag.
+      const answer = (-v0 + Math.sqrt(v0 * v0 + 2 * a * (H - h0))) / a;
+      const start = rest ? 'Fertilized: it starts from rest' : `Fertilized: it grows ${fmt(v0)} cm/s now`;
+      return { kind: 'accel', pid, v0, a, h0, H, answer,
+        text: `${start} and speeds up by ${fmt(a)} cm/s². It's ${fmt(h0)} cm tall. Harvest it at ${fmt(H)} cm.` };
+    }
+  },
+  graph(pid, d, rng) {
+    for (;;) {
+      const h0 = stepPick(rng, d.h0), v1 = stepPick(rng, d.v1), v2 = stepPick(rng, d.v2);
+      const t1 = rng.int(...d.t1), t2 = t1 + rng.int(...d.span);
+      if (Math.abs(v1 - v2) < 0.5) continue; // the kink should be visible
+      const h1 = h0 + v1 * t1, h2 = h1 + v2 * (t2 - t1);
+      if (h2 > d.height[1] || h2 - h1 < 6) continue;
+      // Harvest somewhere on the second piece, off the labelled points.
+      const H = Math.round(h1 + (h2 - h1) * rng.float(0.25, 0.85));
+      if (H <= h1 || H >= h2 || H < d.height[0]) continue;
+      const slope = (h2 - h1) / (t2 - t1);
+      const answer = t1 + (H - h1) / slope;
+      const pts = [[0, h0], [t1, h1], [t2, h2]];
+      return { kind: 'graph', pid, pts, h0, H, answer,
+        text: `Growth graph: ${pts.map(([t, x]) => `(${fmt(t)} s, ${fmt(x)} cm)`).join(' → ')}. Harvest it at ${fmt(H)} cm.` };
+    }
+  },
+};
+export const harvestTask = (pid, rng) => MAKE_TASK[B.plants[pid].kind ?? 'steady'](pid, B.plants[pid], rng);
+
 // Height (cm) the plant reaches after t seconds.
-export const heightAt = (task, t) => task.h0 + task.rate * RATE_CM_S[task.rateUnit] * t;
+export function heightAt(task, t) {
+  if (task.kind === 'accel') return task.h0 + task.v0 * t + 0.5 * task.a * t * t;
+  if (task.kind === 'graph') {
+    const [[, h0], [t1, h1], [t2, h2]] = task.pts;
+    return t <= t1 ? h0 + (h1 - h0) / t1 * t : h1 + (h2 - h1) / (t2 - t1) * (t - t1);
+  }
+  return task.h0 + task.rate * RATE_CM_S[task.rateUnit] * t;
+}
 
 export function gradeHarvest(task, t) {
   const err = Math.abs(t - task.answer) / task.answer;

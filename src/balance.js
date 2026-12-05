@@ -1,7 +1,7 @@
 // Every tunable number lives here. No magic numbers in game code.
 // Game numbers are first guesses for the milestone 2 prototype: tune them by playing.
 export const B = {
-  save: { key: 'station-save-v7', everySec: 5 },
+  save: { key: 'station-save-v8', everySec: 5 },
   tickMs: 250,                 // live simulation step
 
   // ---- The Bar (DESIGN.md §7) ----------------------------------------
@@ -84,6 +84,10 @@ export const B = {
       syrupCL: [2, 6], waterML: [150, 220, 10] },
     herbpizza: { value: 6, plant: 'basil', machine: 150, vessel: 'board',
       side: [16, 40], minSide: 8, maxSide: 48, mmChance: 0.3 },
+    firestick: { value: 8, plant: 'chili', machine: 300, vessel: 'ruler', // a length in scientific notation
+      cm: [12, 48, 0.5], units: { m: 3, mm: 3, cm: 1 } },
+    tea: { value: 8, plant: 'tea', machine: 300, vessel: 'glass', // cubic units: cm³, dm³, m³
+      extractML: [20, 60, 5], totalML: [180, 250, 10] },
     cooler: { value: 6, plant: 'mint', machine: 150, vessel: 'glass', // density again, ρ in kg/m³
       syrupML: [20, 60, 5], rho: [1200, 1250, 1300, 1350, 1400], rhoUnit: 'kg/m³', totalML: [180, 250, 10] },
   },
@@ -94,6 +98,7 @@ export const B = {
     { recipes: ['pizza', 'fizz'], cost: 40 },
     { recipes: ['licorice', 'cordial'], cost: 120, needs: 'hydroponics' },
     { recipes: ['herbpizza', 'cooler'], cost: 250, needs: 'hydroponics' },
+    { recipes: ['firestick', 'tea'], cost: 600, needs: 'hydroponics' },
   ],
   // Ingredient stock: what an order uses up (water is free; produce comes from Botany). pack:
   // servings per purchase, cost: $, starter: free servings that come with learning the recipe.
@@ -129,6 +134,15 @@ export const B = {
     mint: { yield: 4, growSec: 30, harvester: 40, rate: [0.5, 3, 0.5], rateUnit: 'cm/s', h0: [2, 6, 1], height: [15, 40, 1], heightUnit: 'cm' },
     basil: { yield: 4, growSec: 40, harvester: 60, rate: [2, 9, 1], rateUnit: 'cm/min', h0: [3, 8, 1], height: [20, 45, 1], heightUnit: 'cm' },
     berry: { yield: 4, growSec: 50, harvester: 80, rate: [4, 20, 2], rateUnit: 'mm/s', h0: [2, 6, 1], height: [18, 42, 1], heightUnit: 'cm' },
+    // Fertilized (Chapter 3, constant acceleration): h = h0 + v0·t + ½·a·t². fromRest: share of tags
+    // that start from rest (then t = √(2Δh/a)). t: the harvest time in whole seconds, from which the
+    // harvest height is worked out, so answers come out clean.
+    chili: { kind: 'accel', yield: 4, growSec: 60, harvester: 120, v0: [0.5, 2, 0.5], a: [0.4, 2, 0.2], t: [3, 9], fromRest: 0.5,
+      h0: [2, 5, 1], height: [15, 45] },
+    // Growth graph (Chapter 3, reading x–t graphs): two straight pieces; the lamps change at the kink.
+    // v1, v2 in cm/s; t1 (the kink) and the graph's end, in s.
+    tea: { kind: 'graph', yield: 4, growSec: 70, harvester: 150, v1: [1, 4, 0.5], v2: [0.5, 4, 0.5], t1: [3, 8], span: [4, 10],
+      h0: [2, 6, 1], height: [15, 45] },
   },
 
   // ---- Restoration (DESIGN.md §11) ------------------------------------

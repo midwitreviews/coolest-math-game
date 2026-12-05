@@ -17,17 +17,48 @@ const PER_SEC = { 'cm/s': 1, 'mm/s': 0.1, 'cm/min': 1 / 60 }; // independent of 
 const close = (a, b, msg) => assert.ok(Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)), `${msg}: ${a} ≠ ${b}`);
 const opened = () => { const s = newState(); s.botany.open = true; s.botany.trays.push({ plant: 'mint', prog: 0 }); s.owned.hydroponics = true; return s; };
 
-test('harvest tags: the timer answer matches what the tag says', () => {
-  const rng = new RNG(11);
-  for (const pid of PLANT_ORDER) for (let i = 0; i < 2000; i++) {
-    const t = harvestTask(pid, rng);
-    const m = /^Grows ([\d.]+) (cm\/s|mm\/s|cm\/min)\. It's ([\d.]+) cm tall now\. Harvest it at ([\d.]+) cm\.$/.exec(t.text);
-    assert.ok(m, `tag text: ${t.text}`);
-    const want = (+m[4] - +m[3]) / (+m[1] * PER_SEC[m[2]]);
-    close(t.answer, want, t.text);
-    assert.ok(t.answer > 0);
-    close(heightAt(t, t.answer), +m[4], 'the plant reaches the line at the answer');
+// Read the tag back, independently of botany.js, and work out the timer.
+function tagAnswer(text) {
+  let m = /^Grows ([\d.]+) (cm\/s|mm\/s|cm\/min)\. It's ([\d.]+) cm tall now\. Harvest it at ([\d.]+) cm\.$/.exec(text);
+  if (m) return { H: +m[4], t: (+m[4] - +m[3]) / (+m[1] * PER_SEC[m[2]]) };
+  m = /^Fertilized: it (?:starts from rest|grows ([\d.]+) cm\/s now) and speeds up by ([\d.]+) cm\/s²\. It's ([\d.]+) cm tall\. Harvest it at ([\d.]+) cm\.$/.exec(text);
+  if (m) {
+    const v0 = m[1] ? +m[1] : 0, a = +m[2], dh = +m[4] - +m[3];
+    // ½·a·t² + v0·t − dh = 0, by the quadratic formula; from rest it is t = √(2·dh/a)
+    const t = v0 === 0 ? Math.sqrt(2 * dh / a) : (-v0 + Math.sqrt(v0 ** 2 + 2 * a * dh)) / a;
+    return { H: +m[4], t };
   }
+  m = /^Growth graph: \(0 s, ([\d.]+) cm\) → \(([\d.]+) s, ([\d.]+) cm\) → \(([\d.]+) s, ([\d.]+) cm\)\. Harvest it at ([\d.]+) cm\.$/.exec(text);
+  if (m) {
+    const [t1, h1, t2, h2, H] = [+m[2], +m[3], +m[4], +m[5], +m[6]];
+    assert.ok(H > h1 && H < h2, `harvest on the second piece: ${text}`);
+    return { H, t: t1 + (H - h1) * (t2 - t1) / (h2 - h1) };
+  }
+  assert.fail(`tag text: ${text}`);
+}
+
+test('harvest tags: the timer answer matches what the tag says', () => {
+  const rng = new RNG(11), kinds = new Set();
+  for (const pid of PLANT_ORDER) for (let i = 0; i < 2000; i++) {
+    const t = harvestTask(pid, rng), want = tagAnswer(t.text);
+    kinds.add(t.kind);
+    close(t.answer, want.t, t.text);
+    assert.ok(t.answer > 0 && Number.isFinite(t.answer));
+    close(heightAt(t, t.answer), want.H, `the plant reaches the line at the answer (${t.text})`);
+    assert.ok(want.H <= 50, 'fits the tray ruler');
+  }
+  assert.deepEqual([...kinds].sort(), ['accel', 'graph', 'steady']);
+});
+
+test('fertilized plants speed up; graph plants change rate at the kink', () => {
+  const rng = new RNG(16);
+  const a = harvestTask('chili', rng);
+  assert.ok(heightAt(a, 2) - heightAt(a, 1) < heightAt(a, 3) - heightAt(a, 2), 'accelerating');
+  const g = harvestTask('tea', rng), [[, h0], [t1, h1], [t2, h2]] = g.pts;
+  close(heightAt(g, 0), h0, 'start'); close(heightAt(g, t1), h1, 'kink'); close(heightAt(g, t2), h2, 'end');
+  let fromRest = 0;
+  for (let i = 0; i < 400; i++) if (harvestTask('chili', rng).v0 === 0) fromRest++;
+  assert.ok(fromRest > 100 && fromRest < 300, `some fertilized tags start from rest (${fromRest}/400)`);
 });
 
 test('a harvest never yields less than the plant\'s normal yield; perfect adds the most', () => {

@@ -228,3 +228,15 @@ button.btn.big { font-size: 1.15rem; padding: 12px 24px; margin: 6px 0 10px; }
 .cust.claimed .status { color: var(--cool); }
 @keyframes whirl { to { transform: rotate(360deg); } }
 .cust.claimed .gear { display: inline-block; animation: whirl 1.2s linear infinite; }
+
+/* a tea plant's growth graph */
+.graph-box { background: #0b1410; border: 1px solid #23574a; border-radius: 8px; padding: 4px; }
+svg.growth { display: block; width: 100%; height: auto; }
+svg.growth .gl { stroke: #1f3a30; stroke-width: 1; }
+svg.growth .ax { fill: #8fb5a5; font-size: 10px; }
+svg.growth .gr { fill: none; stroke: #9bc86a; stroke-width: 2.5; }
+svg.growth .gr.dash { stroke-dasharray: 4 4; stroke-width: 1.5; opacity: .7; }
+svg.growth .pt { fill: #e9ffd8; }
+svg.growth .lbl { fill: #e9ffd8; font-size: 10px; font-weight: 700; paint-order: stroke; stroke: #0b1410; stroke-width: 3px; }
+svg.growth .hl { stroke: var(--accent); stroke-dasharray: 5 4; stroke-width: 1.5; }
+svg.growth .hlt { fill: var(--accent); font-size: 10px; font-weight: 700; }

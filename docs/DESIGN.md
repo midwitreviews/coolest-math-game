@@ -364,6 +364,7 @@ goods (a renovation costing money *and* materials)? Recommendation: taper.
 | 2 | Sheet Pizza | Ration Fizz | area; density (soda syrup, g/mL) |
 | 3 (needs Hydroponics) | Licorice Rope | Berry Cordial (berries) | imperial length; imperial volume |
 | 4 (needs Hydroponics) | Herb Pizza (basil) | Mint Cooler (mint) | equal areas, √(l × w); density in kg/m³ |
+| 5 (needs Hydroponics) | Fire Stick (chili) | Station Tea (tea) | scientific notation; cubic units |
 
 **Decided.** A concept is met at the bar before a repair job asks about it: the hydroponics
 repair has a density step, so it can't start until the Fizz (tier 2) is learned. Synth Juice
@@ -632,6 +633,17 @@ loop like the Bar's pours.
   idle in its tray at its normal yield.
 - New plants bring new twists: unit mixes, then fertilizer (acceleration), then plants whose rate
   changes partway (a growth graph).
+
+**Built (playtest 8, Proposed):** three kinds of plant so far, each its own Chapter 3 move:
+
+| Plant | Kind | Tag | The move |
+|---|---|---|---|
+| Mint, Basil, Berries | steady | "Grows 1.5 cm/s" (cm/min, mm/s) | t = Δh ÷ v, converting the rate |
+| Chili | fertilized | "grows 1 cm/s now and speeds up by 0.4 cm/s²", or "starts from rest" | h₀ + v₀t + ½at² = H (from rest, t = √(2Δh/a)) |
+| Tea | graph | a height–time graph of two straight pieces, corner points labelled | slope of the second piece, then t = t₁ + (H − h₁) ÷ slope |
+
+Chili and tea feed tier 5 at the bar: Fire Stick (a length in scientific notation) and Station
+Tea (volumes in cm³, dm³ and m³), both Chapter 1 topics the bar didn't teach yet.
 
 **Open:** does a manual harvest grow faster than an automated one (so the minigame is quick), or
 is the minigame a separate quick "sample" harvest? The sketch above assumes the manual grow is
@@ -1133,6 +1145,7 @@ Grouped by what they block, most important first.
 | 2026-12-04 | Newer hand work can upgrade older machines across departments. |
 | 2026-12-04 | Lawyer permits buy more of things (seats, slots, trays, bays); Cargo materials buy better things. |
 | 2026-12-04 | Every proposal so far accepted as the working baseline. |
+| 2026-12-05 | Fertilized (constant acceleration) and growth-graph plants built: chili and tea, with tier 5 (Fire Stick, Station Tea) to use them. *(Proposed: the owner asked for the plants; the recipes are my addition so they have a use.)* |
 | 2026-12-05 | Playtest 7 (owner): machines serving customers make a sound and show a floating payout. Ration Fizz teaches density (soda syrup) at tier 2; Berry Cordial moves to the Hydroponics tier and uses berries, a third plant (mm/s). Plants start ungraded ("—"); grade benefit A × (n/24)^0.8. |
 | 2026-12-05 | After playtest 5 (owner): only water at the start, then recipe tiers of a snack and a drink (§7.2.1). Machines on the menu serve the customers at the counter instead of a separate idle loop (§7.3). Density is taught at the bar (Cordial) before the hydroponics repair asks about it. Cargo will supply snack and soda ingredients. Restorations are full chapter exams with OpenStax-style word problems (hydroponics excepted). Icons stick to emoji Windows 10 shows. Plant grades run red to violet (ω gold), the plant's name glows in its grade's colour, and the boost shows wherever the grade does. Counter sounds only play on the Bar tab. |
 | 2026-12-05 | Playtest 5: customer types (§7.6.2) with prices on their cards *(Proposed, built)*. Milestone 3 built as designed: hydroponics repair job, trays, harvest timer, grades, auto-harvesters, Mint Cooler and Herb Pizza. Grades count α = 0 to ω = 23, so ω gets exactly the full benefit A. Upgrades that only make a task easier are out; upgrades should add things or choices. |

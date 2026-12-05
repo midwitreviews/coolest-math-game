@@ -108,6 +108,25 @@ function rulerTicks() {
   return out;
 }
 
+// A tea plant's x–t growth graph: two straight pieces with their corner points labelled, the
+// harvest line dashed. (SVG, so it scales; built as markup because h() makes HTML elements.)
+function growthGraph(task) {
+  const W = 300, H = 180, L = 34, R = 12, T = 18, Bm = 34;
+  const [, , [t2, h2]] = task.pts, tmax = Math.ceil((t2 + 2) / 2) * 2, hmax = 50;
+  const X = t => L + t / tmax * (W - L - R), Y = x => H - Bm - x / hmax * (H - T - Bm);
+  let g = '';
+  for (let t = 0; t <= tmax; t += 2) g += `<line x1="${X(t)}" y1="${Y(0)}" x2="${X(t)}" y2="${Y(hmax)}" class="gl"/>` + (t % 4 === 0 ? `<text x="${X(t)}" y="${H - 20}" class="ax" text-anchor="middle">${t}</text>` : '');
+  for (let x = 0; x <= hmax; x += 10) g += `<line x1="${X(0)}" y1="${Y(x)}" x2="${X(tmax)}" y2="${Y(x)}" class="gl"/><text x="${L - 5}" y="${Y(x) + 4}" class="ax" text-anchor="end">${x}</text>`;
+  const slope = (h2 - task.pts[1][1]) / (t2 - task.pts[1][0]), tEnd = Math.min(tmax, t2 + (hmax - h2) / slope);
+  const line = task.pts.map(([t, x]) => `${X(t)},${Y(x)}`).join(' ');
+  const dots = task.pts.map(([t, x], k) => `<circle cx="${X(t)}" cy="${Y(x)}" r="3.5" class="pt"/><text x="${X(t) + (k === 2 ? -6 : 6)}" y="${Y(x) - 7}" class="lbl" text-anchor="${k === 2 ? 'end' : 'start'}">(${t} s, ${x} cm)</text>`).join('');
+  const svg = `<svg viewBox="0 0 ${W} ${H}" class="growth" role="img" aria-label="${task.text}">${g}
+    <line x1="${X(0)}" y1="${Y(task.H)}" x2="${X(tmax)}" y2="${Y(task.H)}" class="hl"/><text x="${X(tmax) - 2}" y="${Y(task.H) + 12}" class="hlt" text-anchor="end">harvest ${task.H} cm</text>
+    <polyline points="${line}" class="gr"/><line x1="${X(t2)}" y1="${Y(h2)}" x2="${X(tEnd)}" y2="${Y(h2 + slope * (tEnd - t2))}" class="gr dash"/>${dots}
+    <text x="${(L + W - R) / 2}" y="${H - 4}" class="ax" text-anchor="middle">time (s)</text><text x="2" y="${T - 7}" class="ax">height (cm)</text></svg>`;
+  return h('div.graph-box', { html: svg });
+}
+
 function trayCard(tr, i) {
   const s = G.s, P = PLANTS[tr.plant];
   if (!tasks[i] || tasks[i].pid !== tr.plant) tasks[i] = harvestTask(tr.plant, G.rng);
@@ -142,7 +161,8 @@ function trayCard(tr, i) {
   }
   return h('div.tray', h('div.tray-head', h('b', `Tray ${i + 1}`), select),
     h('div.tray-body', tank, h('div.tray-side',
-      h('div.tag', h('div.small.dim', `${P.icon} ${P.name} · tag`), h('div', nums(task.text))),
+      h('div.tag', h('div.small.dim', `${P.icon} ${P.name} · tag${task.kind === 'accel' ? ' · fertilized' : ''}`), h('div', nums(task.kind === 'graph' ? `Read its growth graph. Harvest it at ${task.H} cm.` : task.text))),
+      task.kind === 'graph' ? growthGraph(task) : null,
       clock, controls, autoRow)));
 }
 

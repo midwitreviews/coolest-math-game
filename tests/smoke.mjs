@@ -180,6 +180,11 @@ await step('harvest a tray', async () => {
   if (after === before) errors.push(`harvest gave nothing (${before} → ${after})`);
   if (!/Perfect|✨/.test(await page.textContent('#toasts'))) errors.push('a solved harvest was not perfect');
   await shot('6d-harvested.png');
+  await page.selectOption('select[aria-label="tray 1 plant"]', 'tea');
+  await page.waitForSelector('.tray svg.growth polyline', { timeout: 2000 });
+  await page.selectOption('select[aria-label="tray 1 plant"]', 'chili');
+  if (!/speeds up by/.test(await page.textContent('.tray .tag'))) errors.push('chili tag has no acceleration');
+  await page.selectOption('select[aria-label="tray 1 plant"]', 'mint');
   await page.click('.tab:has-text("Bar")');
   await page.waitForSelector('.counter', { timeout: 2000 });
 });

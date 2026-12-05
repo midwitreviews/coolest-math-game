@@ -7,10 +7,19 @@ import { RNG } from '../src/lib/rng.js';
 import { makeOrder, firmwareOrder, puristOrder, gradeLine, gradeOrder, capOf } from '../src/game/orders.js';
 
 // Independent of src/problems/unit-volume.js.
-const ML = { mL: 1, cL: 10, L: 1000, 'fl oz': 29.5735, mm: 0.1, cm: 1, m: 100, in: 2.54, ft: 12 * 2.54, 'cm²': 1, 'm²': 100 * 100 };
+const ML = { mL: 1, cL: 10, L: 1000, 'fl oz': 29.5735, mm: 0.1, cm: 1, m: 100, in: 2.54, ft: 12 * 2.54, 'cm³': 1, 'dm³': 1000, 'm³': 100 ** 3, 'cm²': 1, 'm²': 100 * 100 };
 const WORDS = { 'A third': 1 / 3, Half: 1 / 2, 'Two-thirds': 2 / 3, 'Three-quarters': 3 / 4 };
 const close = (a, b, msg) => assert.ok(Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)), `${msg}: ${a} ≠ ${b}`);
 const amount = shown => { const m = /^([\d.]+) (mL|cL|L|fl oz|mm|cm|m|in|ft|cm²|m²)$/.exec(shown); assert.ok(m, `bad amount "${shown}"`); return Number(m[1]) * ML[m[2]]; };
+
+// "2.35 × 10⁻¹ m" or a plain "30 cm³", in base units.
+const SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+function sciAmount(shown) {
+  const m = /^([\d.]+)(?: × 10(⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))? (mm|cm|m|cm³|dm³|m³)$/.exec(shown);
+  assert.ok(m, `bad amount "${shown}"`);
+  const exp = m[2] ? (m[2][0] === '⁻' ? -1 : 1) * Number([...m[2].replace('⁻', '')].map(c => SUPS.indexOf(c)).join('')) : 0;
+  return Number(m[1]) * 10 ** exp * ML[m[3]];
+}
 
 function expected(o) {
   const t = o.text;
@@ -26,6 +35,13 @@ function expected(o) {
       return [total * a / (a + b), total * b / (a + b)];
     }
     case 'cordial': case 'breadstick': case 'pizza': case 'licorice': return o.lines.map(l => amount(l.shown));
+    case 'firestick': return [sciAmount(o.lines[0].shown)];
+    case 'tea': {
+      const m = /^Tea extract first, then hot water up to ([\d.]+) (cm³|dm³) in total\.$/.exec(t);
+      assert.ok(m, `tea text: ${t}`);
+      const V = sciAmount(o.lines[0].shown), total = +m[1] * ML[m[2]];
+      return [V, total - V];
+    }
     case 'fizz': case 'cooler': {
       const m = /^([\d.]+) g of (soda|mint) syrup \(ρ = ([\d.]+) (g\/mL|kg\/m³)\), topped up with (water|soda water) to ([\d.]+) mL\.$/.exec(t);
       assert.ok(m, `${o.rid} text: ${t}`);
@@ -69,6 +85,12 @@ test('drink orders: each recipe uses its own move', () => {
   assert.ok(makeOrder('cooler', rng).text.includes('kg/m³'), 'cooler: density in kg/m³');
   const lic = new Set(); for (let i = 0; i < 200; i++) lic.add(makeOrder('licorice', rng).lines[0].shown.split(' ')[1]);
   assert.deepEqual([...lic].sort(), ['ft', 'in'], 'licorice: inches and feet');
+  for (let i = 0; i < 200; i++) {
+    const f = makeOrder('firestick', rng).lines[0].shown;
+    assert.match(f, /^[1-9](\.\d+)? × 10⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+ (mm|cm|m)$/, `fire stick in scientific notation: ${f}`);
+    const t = makeOrder('tea', rng);
+    assert.ok(!(t.lines[0].shown.endsWith('cm³') && t.text.includes(' cm³')), 'tea: at least one unit that needs converting');
+  }
   assert.equal(B.vessels[makeOrder('cordial', rng).vessel].unit, 'fl oz', 'cordial: poured in fl oz');
   assert.equal(B.vessels[makeOrder('coffee', rng).vessel].unit, 'cL', 'coffee: the mug is in cL');
   const units = new Set(), areas = new Set();

@@ -11,6 +11,7 @@ export const UNITS = {
   tbsp: { name: 'tablespoon', kind: 'volume', what: 'A kitchen spoon: 1 tbsp = 14.7868 mL (3 tsp).' },
   tsp: { name: 'teaspoon', kind: 'volume', what: 'A small spoon: 1 tsp = 4.92892 mL.' },
   'cm³': { name: 'cubic centimetre', kind: 'volume', what: 'A cube 1 cm on each side, a sugar cube. Exactly the same as 1 mL.' },
+  'dm³': { name: 'cubic decimetre', kind: 'volume', what: 'A cube 10 cm on each side: 1 dm³ = 1 L = 1000 cm³.' },
   'm³': { name: 'cubic metre', kind: 'volume', what: 'A cube 1 m on each side: 1 m³ = 1000 L = 1 000 000 mL.' },
   // mass
   g: { name: 'gram', kind: 'mass', what: 'The mass of about one paperclip. 1000 g = 1 kg.' },

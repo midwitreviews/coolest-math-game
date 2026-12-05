@@ -106,7 +106,7 @@ test('recipes come in tiers: a snack and a drink, each tier after the last', () 
   assert.ok(!canBuyTier(s, 2), 'berry cordial needs the hydroponics bay');
   s.owned.hydroponics = true;
   assert.ok(!canBuyTier(s, 3), 'still one tier at a time');
-  assert.ok(buyTier(s, 2) && buyTier(s, 3));
+  assert.ok(buyTier(s, 2) && buyTier(s, 3) && buyTier(s, 4));
   assert.ok(Object.values(s.recipes).every(r => r.unlocked));
 });
 
