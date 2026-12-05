@@ -202,6 +202,7 @@ function initDebug() {
     btn('+$100', () => act(s => { s.money += 100; }), 'small'), btn('+$10k', () => act(s => { s.money += 1e4; }), 'small'),
     btn('Perfect pour', () => perfectPour(), 'small'),
     btn('Solve (hydro)', () => debugSolve(), 'small'),
+    btn('+10 produce', () => act(s => { for (const k of Object.keys(s.produce)) s.produce[k] += 10; }), 'small'),
     btn('Learn all tiers', () => act(s => { for (const [i] of B.tiers.entries()) { if (!tierOpen(s, i)) continue; s.money += B.tiers[i].cost; buyTier(s, i); } }), 'small'),
     btn('Calibrate all (90%)', () => act(s => { for (const r of RECIPE_ORDER) if (s.recipes[r].unlocked) { s.recipes[r].made = Math.max(s.recipes[r].made, B.bar.calibrateRuns); s.recipes[r].quality = Math.max(s.recipes[r].quality, 0.9); } }), 'small'),
     btn('Trigger crisis', () => act(s => { if (!startCrisis(s, G.rng)) toast('Needs an automated drink on the menu.'); }), 'small'),

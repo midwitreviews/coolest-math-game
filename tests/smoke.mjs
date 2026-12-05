@@ -196,6 +196,7 @@ await step('mint cooler at the counter', async () => {
   await page.click('text=+$10k');
   await page.click('.tier:has-text("Berry Cordial") button:has-text("Learn both")');
   await page.click('.tier:has-text("Mint Cooler") button:has-text("Learn both")');
+  await page.click('text=+10 produce'); // harvests alone may not have left enough mint and basil
   await pickCustomer('Mint Cooler');
   await page.waitForSelector('.gauge', { timeout: 2000 });
   if (!/g of mint syrup/.test(await page.textContent('.order-text'))) errors.push('cooler order has no mass text');
