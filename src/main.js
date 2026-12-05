@@ -2,7 +2,7 @@
 import { B } from './balance.js';
 import { newState, load, save } from './game/state.js';
 import { simulate } from './game/bar.js';
-import { tickShift } from './game/shift.js';
+import { tickCounter } from './game/counter.js';
 import { onShiftEvents } from './ui/seat.js';
 import { G } from './game/context.js';
 import { initApp, refresh, awayNote } from './ui/app.js';
@@ -22,7 +22,8 @@ function boot() {
     const t = performance.now();
     const dt = (t - last) / 1000;
     simulate(G.s, dt, G.rng);
-    const ev = tickShift(G.s, dt, G.rng);
+    // The counter only runs while you're watching, and never catches up on a long gap.
+    const ev = document.hidden ? [] : tickCounter(G.s, Math.min(dt, 1), G.rng);
     last = t;
     if (ev.length) onShiftEvents(ev);
     if (Date.now() - lastSave > B.save.everySec * 1000) { save(G.s); lastSave = Date.now(); }

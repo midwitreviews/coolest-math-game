@@ -44,7 +44,9 @@ menu → crisis is fun, and tune N (calibration runs) and tip size by playing.
 - [x] Owner playtest 3 → holding sounds; snacks from the start (snack extruder: length and
   prefixes; pizza press: area, with carpets); counter all by hand, machines only idle, counter
   runs keep training machines
-- [ ] **Owner playtest 4** → are shifts fun now? Tune shift length, patience, arrivals, streak, press speed, prices
+- [x] Owner playtest 4 → no shifts: customers keep coming and wander off; clickable numbers; √ and
+  x² act on the entry. Next: brainstorm more bar mechanics and minigame twists to cover Chapter 1
+- [ ] **Owner playtest 5**
 
 ### How to test milestone 2
 
@@ -54,13 +56,13 @@ python3 -m http.server
 
 Open http://localhost:8000. The debug panel is at the bottom right (press `` ` `` to toggle).
 
-- **Open the bar** for a shift. Pour water for the customers; three good drinks calibrate it.
+- Customers start arriving at once. Serve them; three good orders calibrate a recipe.
 - The counter orders water, breadsticks and sheet pizzas from the start. Hold the pizza press too
   long to see what happens.
 - After the shift, buy machines (they earn while the bar is closed), glasses and Instant Coffee.
   **Calibrate all** in the debug panel skips calibration.
-- Use **Skip 10 min** to see idle income and stock running out. **End shift** ends one at once.
-- **Trigger crisis** starts one immediately; resolve it at the counter when no shift is running.
+- Use **Skip 10 min** to see idle income and stock running out. 
+- **Trigger crisis** starts one immediately; it takes the counter's fourth slot.
 - **Perfect pour** fills the current line exactly, for testing everything else quickly.
 
 The component sandbox (problem generators, calculator) moved to `sandbox.html`.

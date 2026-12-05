@@ -1,4 +1,4 @@
-// The Bar's rules, shifts and the simulation step.
+// The Bar's rules, the counter and the simulation step.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { B } from '../src/balance.js';
@@ -8,18 +8,17 @@ import {
   simulate, buyMachine, buyRecipe, buyShop, buyStock, setMenu, running, calibrated, automated, startCrisis,
   tipFor, incomePerSec, hasStock, settleHand, serveCrisis, recordRun, qualityMult, machineValue,
 } from '../src/game/bar.js';
-import { startShift, tickShift, serveCustomer, pickRecipe, streakMult } from '../src/game/shift.js';
+import { tickCounter, serveCustomer, pickRecipe, streakMult } from '../src/game/counter.js';
 
 const rich = (s, m = 1e6) => { s.money = m; return s; };
 const pourAll = o => { for (const l of o.lines) l.poured = l.target; };
 const calibrate = (s, rid, acc = 1) => { while (!calibrated(s, rid)) settleHand(s, rid, { accuracy: acc }); };
-// Run a shift in small steps; serve hand orders perfectly unless told otherwise. Returns all events.
-function runShift(s, rng, { serve = true, steps = 4000, dt = 0.25 } = {}) {
+// Run the counter for a while; serve every order perfectly unless told otherwise. Returns all events.
+function runCounter(s, rng, { serve = true, sec = 120, dt = 0.25 } = {}) {
   const ev = [];
-  startShift(s);
-  for (let i = 0; i < steps && s.shift; i++) {
-    ev.push(...tickShift(s, dt, rng));
-    if (serve && s.shift) for (const o of s.shift.seats) if (o && hasStock(s, o.rid)) { pourAll(o); serveCustomer(s, o.id); }
+  for (let t = 0; t < sec; t += dt) {
+    ev.push(...tickCounter(s, dt, rng));
+    if (serve) for (const o of s.counter.seats) if (o && hasStock(s, o.rid)) { pourAll(o); serveCustomer(s, o.id); }
   }
   return ev;
 }
@@ -101,62 +100,67 @@ test('simulation: one long step equals many short ones (offline progress)', () =
   assert.ok(Math.abs(incomePerSec(a) - machineValue(a, 'water') / B.bar.machineSec) < 1e-12);
 });
 
-test('save and load round-trip; a shift in progress is dropped on load', () => {
+test('save and load round-trip; the counter is emptied on load but the best streak kept', () => {
   const store = new Map(); const storage = { setItem: (k, v) => store.set(k, v), getItem: k => store.get(k) ?? null };
-  const s = newState(); s.money = 42; startShift(s); save(s, storage);
+  const s = newState();
+  runCounter(s, new RNG(1), { sec: 30 });
+  s.money = 42;
+  assert.ok(s.counter.best > 0);
+  tickCounter(s, 1, new RNG(2));
+  save(s, storage);
   const l = load(storage);
-  assert.equal(l.money, 42); assert.equal(l.shift, null);
+  assert.equal(l.money, 42); assert.ok(l.counter.seats.every(x => x === null));
+  assert.equal(l.counter.streak, 0); assert.equal(l.counter.best, s.counter.best);
 });
 
-test('shift: customers fill the counter, doors close, the shift ends when the counter is empty', () => {
+test('counter: customers keep coming, fill the seats, and wander off when ignored', () => {
   const s = newState(), rng = new RNG(6);
-  startShift(s);
-  let maxSeated = 0, arrivals = 0, lastArrive = 0;
-  for (let i = 0; i < 4000 && s.shift; i++) {
-    for (const e of tickShift(s, 0.25, rng)) if (e.type === 'arrive') { arrivals++; lastArrive = s.shift.t; }
-    if (s.shift) maxSeated = Math.max(maxSeated, s.shift.seats.filter(Boolean).length);
+  let maxSeated = 0, arrivals = 0, walkouts = 0;
+  for (let t = 0; t < 600; t += 0.25) {
+    for (const e of tickCounter(s, 0.25, rng)) { if (e.type === 'arrive') arrivals++; if (e.type === 'walkout') walkouts++; }
+    maxSeated = Math.max(maxSeated, s.counter.seats.filter(Boolean).length);
   }
-  assert.equal(s.shift, null, 'ended');
-  assert.equal(maxSeated, B.shift.seats);
-  assert.ok(lastArrive < B.shift.sec, 'no one sits down after the doors close');
-  assert.equal(s.lastShift.walkouts, arrivals, 'nobody served: everyone walks out');
-  assert.equal(s.lastShift.served, 0);
+  assert.equal(maxSeated, B.counter.seats);
+  assert.ok(arrivals > 20, `${arrivals} arrivals in 10 minutes`);
+  assert.ok(walkouts >= arrivals - B.counter.seats, 'ignored customers leave');
+  assert.equal(s.stats.walkouts, walkouts);
+  assert.equal(s.money, 0);
 });
 
-test('shift: hand serving pays, builds the streak, and calibrates', () => {
+test('counter: serving pays, builds the streak, and calibrates; a walkout resets it', () => {
   const s = newState(), rng = new RNG(7);
-  runShift(s, rng);
-  const L = s.lastShift;
-  assert.ok(L.served > 5, `served ${L.served}`);
-  assert.equal(L.walkouts, 0); assert.equal(L.best, L.served, 'an unbroken streak');
-  assert.ok(calibrated(s, 'water'));
-  assert.ok(L.earned > L.served * B.recipes.water.value, 'streak and tips pay extra');
-  assert.ok(Math.abs(s.money - L.earned) < 1e-9);
-  assert.equal(streakMult(1e6), B.shift.streakMax);
+  runCounter(s, rng);
+  const c = s.counter;
+  assert.ok(c.streak > 10, `streak ${c.streak}`); assert.equal(c.best, c.streak);
+  assert.ok(calibrated(s, 'water') && calibrated(s, 'breadstick') && calibrated(s, 'pizza'));
+  assert.equal(s.stats.walkouts, 0);
+  assert.equal(streakMult(1e6), B.counter.streakMax);
+  runCounter(s, rng, { serve: false, sec: 200 });
+  assert.equal(c.streak, 0, 'losing a customer resets the streak');
+  assert.ok(c.best > 10, 'the best is remembered');
 });
 
-test('shift: a sent-back drink resets the streak', () => {
+test('counter: a botched order resets the streak', () => {
   const s = newState(), rng = new RNG(8);
-  startShift(s);
-  while (!s.shift.seats.some(Boolean)) tickShift(s, 0.25, rng);
-  let o = s.shift.seats.find(Boolean); pourAll(o); serveCustomer(s, o.id);
-  assert.equal(s.shift.streak, 1);
-  while (!s.shift.seats.some(Boolean)) tickShift(s, 0.25, rng);
-  o = s.shift.seats.find(Boolean);
-  const res = serveCustomer(s, o.id); // nothing poured
-  assert.equal(res.good, false); assert.equal(s.shift.streak, 0); assert.equal(s.shift.sentBack, 1);
+  while (!seatedOne(s)) tickCounter(s, 0.25, rng);
+  let o = seatedOne(s); pourAll(o); serveCustomer(s, o.id);
+  assert.equal(s.counter.streak, 1);
+  while (!seatedOne(s)) tickCounter(s, 0.25, rng);
+  o = seatedOne(s);
+  const res = serveCustomer(s, o.id); // nothing made
+  assert.equal(res.good, false); assert.equal(s.counter.streak, 0);
 });
+const seatedOne = s => s.counter.seats.find(Boolean);
 
-test('shift: every counter order is made by hand, and good ones keep training machines', () => {
+test('counter: every order is made by hand, and good ones keep training machines', () => {
   const s = rich(newState()), rng = new RNG(9);
   calibrate(s, 'water', 0.8); buyMachine(s, 'water'); s.nextCrisisAt = 1e12;
-  const ev = runShift(s, rng, { serve: false });
-  assert.equal(ev.filter(e => e.type === 'arrive').length, s.lastShift.walkouts, 'machines never serve the counter');
-  runShift(s, new RNG(10));
+  assert.ok(Math.abs(s.recipes.water.quality - 0.8) < 1e-12);
+  runCounter(s, rng, { sec: 300 });
   assert.equal(s.recipes.water.quality, 1, 'perfect counter water raised the dispenser to full quality');
 });
 
-test('shift: orders mix every known recipe, newest more often, never the same twice in a row', () => {
+test('counter: orders mix every known recipe, newest more often, never the same twice in a row', () => {
   const s = rich(newState()), rng = new RNG(11);
   assert.deepEqual(Object.keys(s.recipes).filter(r => s.recipes[r].unlocked), ['water', 'breadstick', 'pizza'], 'snacks from the start');
   for (const r of ['breadstick', 'pizza']) s.recipes[r].unlocked = false;

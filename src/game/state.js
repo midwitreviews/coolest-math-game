@@ -1,8 +1,9 @@
 // Game state: creating, saving and loading. The state is plain JSON.
 import { B } from '../balance.js';
 import { RECIPE_ORDER } from '../content/bar.js';
+import { newCounter, resetCounter } from './counter.js';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export function newState(now = Date.now()) {
   const recipes = {};
@@ -24,14 +25,13 @@ export function newState(now = Date.now()) {
     stock,
     menu: Array(B.bar.startSlots).fill(null),
     progress: {},                  // machine progress toward the next drink, in seconds, by recipe
-    seat: { order: null },         // the crisis task, poured outside shifts
-    shift: null,                   // the shift in progress (see shift.js); never kept across a reload
-    lastShift: null,               // summary of the last shift
+    seat: { order: null },         // the crisis task, made at the counter like an order
+    counter: newCounter(),         // customers at the counter (see counter.js); emptied on reload
     orderSeq: 0,                   // id of the last order, so the UI can tell orders apart
     crisis: null,                  // { id, rid } while a crisis is on
     crisisCount: 0,
     nextCrisisAt: null,            // game time of the next crisis; set once a machine is running
-    stats: { handServed: 0, handEarned: 0, menuServed: 0, menuEarned: 0, shifts: 0 },
+    stats: { handServed: 0, handEarned: 0, menuServed: 0, menuEarned: 0, walkouts: 0 },
     log: [],
   };
 }
@@ -47,7 +47,7 @@ export function load(storage = globalThis.localStorage) {
     if (!raw) return null;
     const s = JSON.parse(raw);
     if (s?.v !== SAVE_VERSION) return null; // older saves are dropped while prototyping
-    s.shift = null; // a shift doesn't survive closing the page: its customers went home
+    resetCounter(s); // customers don't survive closing the page: they went home
     return s;
   } catch { return null; }
 }

@@ -1,5 +1,5 @@
 // The Bar's rules (DESIGN.md §6, §7): calibration and machine quality, serving, machines, the
-// menu, crises, and the idle simulation step. Shifts live in shift.js, orders in orders.js.
+// menu, crises, and the idle simulation step. The counter lives in counter.js, orders in orders.js.
 // Pure functions of (state, rng); no DOM. The UI calls these and re-renders.
 import { B } from '../balance.js';
 import { RECIPES, RECIPE_ORDER, MACHINES, CRISES } from '../content/bar.js';
@@ -74,7 +74,7 @@ export function settleHand(s, rid, { accuracy, perfect = false, patienceLeft = 1
   return res;
 }
 
-// Serve the crisis task at the seat (outside shifts). A good pour resolves it with its reward; a
+// Serve the crisis task (made at the counter). A good pour resolves it with its reward; a
 // bad one brings it back with new numbers.
 export function serveCrisis(s, { accuracy, perfect = false }) {
   const o = s.seat.order;

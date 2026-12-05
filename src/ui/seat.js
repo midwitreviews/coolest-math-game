@@ -1,5 +1,5 @@
-// The counter (DESIGN.md §7.6.1): open the bar for a shift, pick a customer, make their order.
-// Outside shifts, the seat holds the crisis task, if any. Three stations, all hold-to-make:
+// The counter (DESIGN.md §7.6.1): customers keep coming; pick one and make their order. A crisis
+// task gets its own slot at the end of the counter. Three stations, all hold-to-make:
 //   pour    — fill a vessel line by line (markings in mL, cL or fl oz); stops at the brim
 //   extrude — the snack extruder pushes a breadstick along a ruler in cm
 //   press   — the pizza press grows a square pizza; its side doubles every so often, so holding too
@@ -7,7 +7,7 @@
 import { B } from '../balance.js';
 import { G } from '../game/context.js';
 import { hasStock, stockItem, buyStock, serveCrisis, calibrated } from '../game/bar.js';
-import { startShift, serveCustomer, seated, streakMult, doorsOpen } from '../game/shift.js';
+import { serveCustomer, seated, streakMult } from '../game/counter.js';
 import { gradeOrder, vesselOf, kindOf, inVessel, fmt, BASE } from '../game/orders.js';
 import { RECIPES, COLOURS, CRISES, MACHINES, REACTIONS, STATIONS, PRESS_SIZES } from '../content/bar.js';
 import { h, btn } from './dom.js';
@@ -24,24 +24,28 @@ const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 const showIn = (base, o) => { const u = vesselOf(o).unit; return `${inVessel(base, o.vessel).toFixed(DEC[u] ?? 2)} ${u}`; };
 const lineText = l => (l.shown ? `${l.shown} ${l.ing}` : l.ing);
+// Text with every number clickable: a click types it into the calculator.
+function nums(text) {
+  return String(text).split(/(\d+(?:\.\d+)?)/).map((part, i) => (i % 2
+    ? h('span.num', { title: 'Click to put it in the calculator', on: { click: () => document.dispatchEvent(new CustomEvent('calc-insert', { detail: part })) } }, part)
+    : part));
+}
 const pressSays = side => [...PRESS_SIZES].reverse().find(([cm]) => side >= cm)?.[1] ?? null;
 
-// The order being made: the selected customer during a shift, else the crisis task.
+// The order being made: the selected customer or crisis task (by default the customer who has
+// waited longest, else the crisis).
 function current() {
   const s = G.s;
-  if (s.shift) {
-    const all = seated(s);
-    if (!all.some(o => o.id === sel)) sel = all.sort((a, b) => a.id - b.id)[0]?.id ?? null;
-    return all.find(o => o.id === sel) ?? null;
-  }
-  return s.seat.order;
+  const all = [...seated(s).sort((a, b) => a.id - b.id), ...(s.seat.order ? [s.seat.order] : [])];
+  if (!all.some(o => o.id === sel)) sel = all[0]?.id ?? null;
+  return all.find(o => o.id === sel) ?? null;
 }
 const blockedBy = o => (o && o.kind !== 'crisis' && !hasStock(G.s, o.rid) ? stockItem(o.rid) : null);
 
 export function seatSig() {
   const s = G.s, o = current();
-  const seats = s.shift ? s.shift.seats.map(x => x && [x.id, hasStock(s, x.rid)]) : null;
-  return JSON.stringify([seats, s.shift && doorsOpen(s.shift), o?.id ?? null, o?.cur ?? null, blockedBy(o), s.crisis, s.lastShift]);
+  const seats = s.counter.seats.map(x => x && [x.id, hasStock(s, x.rid)]);
+  return JSON.stringify([seats, o?.id ?? null, o?.cur ?? null, blockedBy(o), s.crisis, s.seat.order?.id ?? null]);
 }
 
 // ---- making -------------------------------------------------------------------------------
@@ -133,12 +137,9 @@ function report(res, lines, o) {
 export function onShiftEvents(events) {
   for (const e of events) {
     if (e.type === 'arrive') sfx('arrive');
-    else if (e.type === 'walkout') { sfx('walkout'); toast(`${cap(e.order.who)} ${pick(REACTIONS.walkout)} Streak lost.`, 'bad'); }
-    else if (e.type === 'end') {
-      sfx('end');
-      const m = e.summary;
-      toast(h('div', h('b', 'Shift over. '), `${m.served} served (${m.perfect} perfect), ${m.walkouts} walked out, ${m.sentBack} sent back. `,
-        `Best streak ${m.best}. Earned ${cash(m.earned)}.`), 'good', 7000);
+    else if (e.type === 'walkout') {
+      sfx('walkout');
+      toast(`${cap(e.order.who)} ${pick(REACTIONS.walkout)}${G.s.counter.best > 1 ? ' Streak lost.' : ''}`, 'bad');
     }
   }
 }
@@ -152,8 +153,9 @@ export function seatKeys(e) {
     else if (!down) stopHold();
   } else if (down && e.key === 'Enter' && !e.target.matches?.('button')) { e.preventDefault(); nextLine(); }
   else if (down && e.key === 'Backspace') { e.preventDefault(); emptyLine(); }
-  else if (down && /^[1-9]$/.test(e.key) && G.s.shift) {
-    const o = G.s.shift.seats[Number(e.key) - 1];
+  else if (down && /^[1-9]$/.test(e.key)) {
+    const k = Number(e.key) - 1, seats = G.s.counter.seats;
+    const o = k < seats.length ? seats[k] : k === seats.length ? G.s.seat.order : null;
     if (o) { stopHold(); sel = o.id; act(() => {}); }
   }
 }
@@ -225,10 +227,10 @@ function makeArea(o) {
     ? h('div.crisis', h('b', `⚠ Crisis: ${crisis.name}`), h('p.small', crisis.story(MACHINES[o.rid].toLowerCase())), h('p.small', h('b', 'Task: '), crisis.task))
     : h('div.who', h('span.dim', `${cap(o.who)} orders `), h('b', `${RECIPES[o.rid].icon} ${RECIPES[o.rid].name}`));
   const card = h('div.order-card',
-    o.text ? h('div.order-text', o.text) : null,
+    o.text ? h('div.order-text', nums(o.text)) : null,
     o.lines.map((l, i) => h('div.ing' + (i === o.cur ? '.cur' : i < o.cur ? '.done' : ''),
       h('span.swatch-dot', { style: { background: colour(l.ing) } }),
-      `${i === o.cur ? '▶ ' : i < o.cur ? '✓ ' : '· '}${lineText(l)}`,
+      i === o.cur ? '▶ ' : i < o.cur ? '✓ ' : '· ', nums(lineText(l)),
       i < o.cur ? h('span.small.dim', ` (${showIn(l.poured, o)})`) : null)),
     h('div.small.dim', `${stationNote(o)} Below ${pct(B.bar.goodPourAccuracy)} accuracy it's sent back.`));
   const missing = blockedBy(o);
@@ -255,17 +257,17 @@ function makeArea(o) {
   const last = o.cur === o.lines.length - 1;
   const stack = v.kind === 'pour';
   const side = h('div.pour-side', card,
-    h('div', h('span.small.dim', 'Now: '), h('b', lineText(o.lines[o.cur])), ' ', unitsButton(o.units)),
+    h('div', h('span.small.dim', 'Now: '), h('b', nums(lineText(o.lines[o.cur]))), ' ', unitsButton(o.units)),
     readout, total,
     h('div.row', fastBtn, slowBtn),
     h('div.row', btn(last ? 'Serve (Enter)' : 'Next (Enter)', nextLine, 'good'), btn('Start over (⌫)', emptyLine, 'small')),
-    h('div.small.dim', 'Space: fast · Shift: slow · Enter: next · 1–3: pick a customer.'));
+    h('div.small.dim', 'Space: fast · Shift: slow · Enter: next · 1–4: pick a customer · click a number to put it in the calculator.'));
   return [title, stack ? h('div.pour', view.el, side) : h('div.pour.wide', view.el, side)];
 }
 
 function seatCard(o, i) {
   const s = G.s;
-  if (!o) return h('div.cust.empty', h('div.small.dim', `Seat ${i + 1}`), h('div.dim', s.shift && doorsOpen(s.shift) ? '…' : 'closed'));
+  if (!o) return h('div.cust.empty', h('div.small.dim', `Seat ${i + 1}`), h('div.dim', '…'));
   const bar = h('div.patience', h('i')), status = h('div.small');
   const el = h('button.cust' + (o.id === sel ? '.sel' : ''), {
     type: 'button', 'data-live': '1',
@@ -284,32 +286,27 @@ function seatCard(o, i) {
   return el;
 }
 
+function crisisCard(i) {
+  const o = G.s.seat.order;
+  if (!o) return h('div.cust.empty.calm', h('div.small.dim', `${i + 1} · machines`), h('div.dim', '🔧 all fine'));
+  return h('button.cust.crisis-card' + (o.id === sel ? '.sel' : ''), { type: 'button', on: { click: () => { stopHold(); sel = o.id; act(() => {}); } } },
+    h('div.small', `${i + 1} · ⚠ crisis`), h('div', h('b', CRISES[o.crisis].name)), h('div.small', `${MACHINES[o.rid]} offline`));
+}
+
 export function seatPanel() {
   live = null;
-  const s = G.s, o = current();
+  const s = G.s, o = current(), c = s.counter;
   if (holding && holdOrder !== o) stopHold();
-  if (s.shift) {
-    const sh = s.shift;
-    const clock = h('span.clock'), streak = h('span.streak'), earned = h('span.dim');
-    const head = h('div.shift-head', { 'data-live': '1' }, h('b', '🍸 Shift'), clock, streak, earned);
-    head.live = () => {
-      clock.textContent = doorsOpen(sh) ? `doors close in ${Math.ceil(B.shift.sec - sh.t)} s` : 'last orders';
-      streak.textContent = `streak ${sh.streak} · ×${streakMult(sh.streak).toFixed(1)}`;
-      streak.classList.toggle('hot', sh.streak >= 5);
-      earned.textContent = `earned ${cash(sh.earned)}`;
-    };
-    head.live();
-    const counter = h('div.counter', sh.seats.map(seatCard));
-    const body = o ? makeArea(o) : h('div.panel.empty.wait', h('p', doorsOpen(sh) ? 'Waiting for the next customer…' : 'Closing up…'));
-    return [head, counter, h('div.pour-wrap', body)];
-  }
-  const head = h('h3', '🪑 The counter');
-  if (o) return [head, h('div.pour-wrap', makeArea(o))];
-  const L = s.lastShift;
-  return [head, h('div.panel.open-bar',
-    h('p', 'The bar is closed. Open it for a ', h('b', `${B.shift.sec}-second shift`), `: up to ${B.shift.seats} customers at a time, each with limited patience. `,
-      'Everything at the counter is made by hand; machines on the menu work while the bar is closed. Serve people in a row to build a streak that multiplies pay.'),
-    btn('🍸 Open the bar', () => { act(st => startShift(st)); sfx('arrive'); }, 'primary big'),
-    L ? h('p.small.dim', `Last shift: ${L.served} served, ${L.perfect} perfect, ${L.walkouts} walked out, best streak ${L.best}, earned ${cash(L.earned)}.`) : null,
-    s.crisis ? h('p.small.warn', 'A crisis is waiting here once the shift is over.') : null)];
+  const streak = h('span.streak'), best = h('span.dim');
+  const head = h('div.shift-head', { 'data-live': '1' }, h('b', '🍸 The counter'), streak, best);
+  head.live = () => {
+    streak.textContent = `streak ${c.streak} · ×${streakMult(c.streak).toFixed(1)}`;
+    streak.classList.toggle('hot', c.streak >= 5);
+    best.textContent = `best ${c.best}`;
+  };
+  head.live();
+  const counter = h('div.counter', c.seats.map(seatCard), crisisCard(c.seats.length));
+  const body = o ? makeArea(o) : h('div.panel.empty.wait', h('p', 'Waiting for the next customer…'),
+    h('p.small.dim', 'Customers keep coming while you play. Serve them before they give up; serving people in a row without losing anyone or botching an order builds a streak that multiplies pay.'));
+  return [head, counter, h('div.pour-wrap', body)];
 }

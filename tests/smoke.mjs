@@ -30,7 +30,7 @@ const shot = async name => { if (OUT) await page.screenshot({ path: path.join(OU
 const step = async (label, fn) => { try { await fn(); } catch (e) { errors.push(`${label}: ${e.message}`); } };
 
 await page.goto('http://game.local/index.html');
-await page.waitForSelector('text=Open the bar', { timeout: 5000 });
+await page.waitForSelector('.pour-wrap .readout', { timeout: 5000 });
 await shot('1-start.png');
 const debug = () => page.click('.debug-toggle');
 await debug();
@@ -46,8 +46,7 @@ const serveOne = async () => {
   }
 };
 
-await step('open the bar', () => page.click('text=Open the bar'));
-await step('first shift', async () => {
+await step('first customers', async () => {
   await serveOne();
   await page.waitForSelector('#toasts .result-card', { timeout: 2000 });
   const y0 = await topOf('.pour-wrap');
@@ -56,7 +55,22 @@ await step('first shift', async () => {
   const y1 = await topOf('.pour-wrap');
   if (Math.abs(y1 - y0) > 1) errors.push(`the pour area moved ${y1 - y0}px between customers`);
 });
-await shot('2-shift.png');
+await shot('2-counter.png');
+await step('click a number, then √', async () => {
+  await page.waitForSelector('.pour-wrap .readout', { timeout: 15000 });
+  await page.fill('.calc-in', '');
+  await page.locator('.order-card .num').first().click();
+  const n = await page.inputValue('.calc-in');
+  if (!/^\d+(\.\d+)?$/.test(n)) errors.push(`clicking a number typed "${n}"`);
+  await page.fill('.calc-in', '1225');
+  await page.click('.calc-keys button:has-text("√")');
+  const v = await page.inputValue('.calc-in');
+  if (v !== '35') errors.push(`√ of 1225 gave "${v}"`);
+  await page.click('.calc-keys button:has-text("x²")');
+  if (await page.inputValue('.calc-in') !== '1225') errors.push('x² did not square the entry');
+  await page.fill('.calc-in', '');
+  await page.mouse.click(10, 10);
+});
 await step('unit card opens under the calculator', async () => {
   await page.waitForSelector('.pour-wrap .readout', { timeout: 15000 });
   const gy = await topOf('.readout');
@@ -81,8 +95,7 @@ const pickCustomer = async name => {
   while (Date.now() < end) {
     const c = page.locator(`.cust:has-text("${name}")`).first();
     if (await c.count()) { await c.click(); return; }
-    if (await page.$('.open-bar')) await page.click('text=Open the bar'); // the shift ran out: open again
-    else if (await page.$('.pour-wrap .readout')) await serveOne(); // keep the counter moving
+    if (await page.$('.pour-wrap .readout')) await serveOne(); // keep the counter moving
     else await page.waitForTimeout(300);
   }
   throw new Error(`no ${name} order turned up (counter: ${(await page.textContent('#seat')).slice(0, 300)})`);
@@ -105,10 +118,6 @@ await step('snack extruder', async () => {
   if (!/cm/.test(r) || !(parseFloat(r) > 3)) errors.push(`extruder did nothing (readout ${r})`);
   await shot('3b-breadstick.png');
 });
-await step('end shift', async () => {
-  await page.click('text=End shift');
-  await page.waitForSelector('text=Open the bar', { timeout: 3000 });
-});
 await step('automate water, learn coffee', async () => {
   await page.click('text=Calibrate all');
   await page.click('text=+$100');
@@ -117,8 +126,7 @@ await step('automate water, learn coffee', async () => {
   await page.click('button:has-text("Learn recipe")');
   await page.waitForSelector('text=Instant Coffee', { timeout: 4000 });
 });
-await step('second shift: coffee in a cL mug, with a filling sound', async () => {
-  await page.click('text=Open the bar');
+await step('coffee in a cL mug', async () => {
   await pickCustomer('Instant Coffee');
   await page.waitForSelector('.gauge.v-mug', { timeout: 2000 });
   if (!/parts hot water/.test(await page.textContent('.order-text'))) errors.push('coffee order has no parts text');
@@ -127,9 +135,9 @@ await step('second shift: coffee in a cL mug, with a filling sound', async () =>
   if (!/cL/.test(r) || !(parseFloat(r) > 1)) errors.push(`hold to pour did nothing in the mug (readout ${r})`);
 });
 await shot('3-coffee.png');
-await step('crisis at the seat after the shift', async () => {
-  await page.click('text=End shift');
+await step('a crisis gets its own slot at the counter', async () => {
   await page.click('text=Trigger crisis');
+  await page.click('.crisis-card', { timeout: 4000 });
   await page.waitForSelector('.crisis', { timeout: 4000 });
 });
 await shot('4-crisis.png');

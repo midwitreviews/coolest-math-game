@@ -71,6 +71,7 @@ function calculator() {
   input.addEventListener('keydown', e => {
     e.stopPropagation(); // keep keys away from any page-level hotkeys
     if (e.key === 'Enter') { e.preventDefault(); equals(); }
+    if (e.key === 'Escape') input.blur(); // back to the hotkeys (Space to pour)
   });
   input.addEventListener('keyup', e => e.stopPropagation());
   const ins = t => () => {
@@ -87,9 +88,14 @@ function calculator() {
     b.addEventListener('click', () => { fn(); });
     return b;
   };
+  // √ and x² work on what's typed: "1225" then √ gives 35. With nothing typed they start a function.
+  const applyFn = (wrap, start) => () => {
+    if (!input.value.trim()) { ins(start)(); return; }
+    input.value = wrap(input.value.trim()); live(); equals();
+  };
   const send = () => { if (!targetAnswerInput()) return; const v = equals(); if (v !== null) sendToAnswer(fmtCalc(v)); };
   const keys = [
-    K('sin', ins('sin('), 'fn', 'degrees'), K('cos', ins('cos('), 'fn', 'degrees'), K('tan', ins('tan('), 'fn', 'degrees'), K('√', ins('sqrt('), 'fn'), K('x²', ins('^2'), 'fn'),
+    K('sin', ins('sin('), 'fn', 'degrees'), K('cos', ins('cos('), 'fn', 'degrees'), K('tan', ins('tan('), 'fn', 'degrees'), K('√', applyFn(x => `sqrt(${x})`, 'sqrt('), 'fn', 'square root of what you typed'), K('x²', applyFn(x => `(${x})^2`, '^2'), 'fn', 'square what you typed'),
     K('asin', ins('asin('), 'fn', 'answer in degrees'), K('acos', ins('acos('), 'fn', 'answer in degrees'), K('atan', ins('atan('), 'fn', 'answer in degrees'), K('log', ins('log('), 'fn', 'base 10'), K('abs', ins('abs('), 'fn'),
     K('7', ins('7')), K('8', ins('8')), K('9', ins('9')), K('(', ins('(')), K(')', ins(')')),
     K('4', ins('4')), K('5', ins('5')), K('6', ins('6')), K('×', ins('×'), 'op'), K('÷', ins('÷'), 'op'),
@@ -107,6 +113,8 @@ function calculator() {
   };
   sendBtn.disabled = false; syncSend();
   setInterval(syncSend, 300);
+  // Clicking a number in an order types it in.
+  document.addEventListener('calc-insert', e => { ins(String(e.detail))(); input.focus({ preventScroll: true }); });
   // Submitting any answer clears the calculator.
   document.addEventListener('answer-submitted', () => { input.value = ''; out.textContent = '0'; out.classList.remove('err'); });
   const el = h('div.pane.panel.calc', h('h3', 'Calculator'), input, out, h('div.calc-keys', keys), sendBtn,

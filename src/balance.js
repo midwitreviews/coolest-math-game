@@ -1,7 +1,7 @@
 // Every tunable number lives here. No magic numbers in game code.
 // Game numbers are first guesses for the milestone 2 prototype: tune them by playing.
 export const B = {
-  save: { key: 'station-save-v3', everySec: 5 },
+  save: { key: 'station-save-v4', everySec: 5 },
   tickMs: 250,                 // live simulation step
 
   // ---- The Bar (DESIGN.md §7) ----------------------------------------
@@ -23,20 +23,18 @@ export const B = {
     calibrateRuns: 3,          // N: good hand-made runs a machine needs before it runs (DESIGN.md §6.2)
     qualityFloor: 0.5,         // machine quality: a machine trained at exactly goodPourAccuracy makes drinks worth
                                // this share of the value; trained at 100% accuracy, the full value (linear between)
-    newestWeight: 2,           // in a shift, the newest recipe is this many times as likely to be ordered
+    newestWeight: 2,           // at the counter, the newest recipe is this many times as likely to be ordered
     machineSec: 6,             // idle: a menu machine makes one drink every this many seconds
     startSlots: 2,             // menu slots at the start
   },
 
-  // Shifts (DESIGN.md §7.4): an optional rush at the counter.
-  shift: {
-    sec: 90,                   // doors open this long; customers already seated can still be served after
+  // The counter (DESIGN.md §7.6.1): customers keep coming while you play.
+  counter: {
     seats: 3,                  // customers at the counter at once
     firstAfterSec: 0.5,        // the first customer sits down after this long
     arriveSec: [4, 9],         // then one every this many seconds (random), while a seat is free
     patienceBase: 30,          // a customer waits this many seconds...
-    patiencePerLine: 12,       // ...plus this many per line to pour
-    machineSec: 3.5,           // a machine pours one counter order in this many seconds (× its speed)
+    patiencePerLine: 12,       // ...plus this many per line, then wanders off
     streakStep: 0.1,           // each customer served in a row adds this to the pay multiplier...
     streakMax: 2,              // ...up to this
   },

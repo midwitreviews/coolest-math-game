@@ -369,9 +369,9 @@ machine: ingredients in, money out.
 **Decided.** The menu has a limited number of **slots**. The tradeoff between income and
 department boosts is made through which drinks get the slots. More slots are a natural upgrade.
 
-**Superseded (playtest 2): the one always-on seat.** Hand work now happens in **shifts** (§7.6.1):
-a counter of three customers who order anything you know, all made by hand. Machines work the
-idle menu. Outside shifts, the seat holds the crisis task, if there is one.
+**Superseded (playtest 2): the one always-on seat.** Hand work now happens at **the counter**
+(§7.6.1): three customers at a time who order anything you know, all made by hand. Machines work
+the idle menu. A crisis takes the counter's fourth slot.
 
 ### 7.4 Department favorites
 
@@ -444,27 +444,25 @@ playtest 2: this replaces "automation never makes worse drinks").
 synthesised sounds (no audio files) for serving, walkouts, arrivals and the end of a shift, with
 a mute button.
 
-### 7.6.1 Shifts
+### 7.6.1 The counter
 
-**Decided (playtest 2).** The first playtest showed that pouring alone wasn't a game: no choices,
-no pressure, and automation deleted the only thing to do. Shifts give the hand work a frame in
-which automation is a teammate instead of a replacement.
+**Decided (playtest 4; replaces the shifts of playtest 2).** The first playtest showed that pouring
+alone wasn't a game: no choices and no pressure. Playtest 2 tried timed shifts; playtest 4 dropped
+them for something simpler:
 
-- **Opening the bar** starts an optional shift (90 s for now). Between shifts the menu runs idle as
-  before; shifts are where active play lives (§6.4).
-- **The counter** seats three customers. Each orders any recipe you know (the newest twice as
-  likely, never the same as the previous customer) and has a **patience** timer (30 s plus 12 s
-  per line). When it runs out they walk out.
-- **Everything at the counter is made by hand** *(playtest 3; this replaced machines pouring
-  counter orders)*. Machines run the idle menu; good counter runs keep training them (§6.2).
+- **Customers keep coming** while you play: three seats, a new customer every 4 to 9 s while a
+  seat is free. Each orders anything you know (the newest twice as likely, never the same as the
+  previous customer) and has a **patience** timer (30 s plus 12 s per line). Ignore them too long
+  and they wander off. The counter only runs while the page is visible; it never runs offline,
+  and it's empty after a reload.
+- **Everything at the counter is made by hand.** Machines run the idle menu; good counter runs
+  keep training them (§6.2).
 - **You choose** whom to serve (click a customer, or keys 1 to 3) and make their order.
-- **Streak.** Each customer served in a row adds 0.1 to a pay multiplier (up to ×2). A walkout or
-  a sent-back order resets it.
-- When the doors close, customers already seated can still be served; then a summary shows
-  served, walkouts, sent back, perfect drinks, best streak and earnings.
-- Shifts never run offline: closing the page ends the shift.
-
-This replaces seat triage being "probably out" (it's now the core of a shift).
+- **Streak.** Each customer served in a row adds 0.1 to a pay multiplier (up to ×2). Losing a
+  customer or botching an order resets it. The best streak is kept.
+- **Crises** take the counter's fourth slot (key 4) until resolved.
+- **Calculator help:** every number in an order is clickable and types itself into the
+  calculator; √ and x² act on what's already typed.
 
 ### 7.7 Bar minigames
 
@@ -1081,6 +1079,7 @@ Grouped by what they block, most important first.
 | 2026-12-04 | Newer hand work can upgrade older machines across departments. |
 | 2026-12-04 | Lawyer permits buy more of things (seats, slots, trays, bays); Cargo materials buy better things. |
 | 2026-12-04 | Every proposal so far accepted as the working baseline. |
+| 2026-12-05 | Playtest 4: no shifts; customers keep coming and wander off if ignored. Streak resets on a lost customer or a botched order. Numbers in orders are clickable into the calculator; √ and x² act on the entry. |
 | 2026-12-05 | Playtest 3: holding a button makes a sound (rising pour, extruder squelch, press hum). Snacks from the start: snack extruder (length, prefixes) and pizza press (area; overdo it for a carpet). Counter orders are all made by hand; machines only run the idle menu, and good counter runs keep training them (the Retrain toggle is gone). |
 | 2026-12-05 | Playtest 2: pouring alone wasn't fun. Accepted: shifts (counter of three, patience, machines as teammates, streak); one move per recipe with vessels in their own units; machine quality from calibration accuracy, with retraining; perfect-pour feedback, reactions and sounds. |
 | 2026-12-04 | Playtest 1: pouring was too slow (rates doubled); results, unit notes and toasts must never move the work area; the calculator sits beside the pour and clears on every submit. |

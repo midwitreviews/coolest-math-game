@@ -8,7 +8,6 @@ import {
   canBuyRecipe, buyRecipe, canBuyMachine, buyMachine, canBuyShop, buyShop, canBuyStock, buyStock,
   startCrisis, simulate, machineValue, qualityMult, RECIPE_ORDER,
 } from '../game/bar.js';
-import { endShift } from '../game/shift.js';
 import { prefs, savePrefs } from './prefs.js';
 import { RECIPES, MACHINES, SHOP, CRISES } from '../content/bar.js';
 import { h, mount, btn } from './dom.js';
@@ -88,8 +87,8 @@ export function refresh(force = false) {
 function slotStatus(rid) {
   const s = G.s;
   if (!rid) return h('span.dim', 'Empty slot');
-  if (blocked(s, rid)) return h('span.bad', `⚠ Offline: ${CRISES[s.crisis.id].name}. Fix it at the seat.`);
-  if (!calibrated(s, rid)) return h('span.warn', `Calibrating: ${s.recipes[rid].made}/${B.bar.calibrateRuns} good ones made by hand. Make it during a shift.`);
+  if (blocked(s, rid)) return h('span.bad', `⚠ Offline: ${CRISES[s.crisis.id].name}. Fix it at the counter.`);
+  if (!calibrated(s, rid)) return h('span.warn', `Calibrating: ${s.recipes[rid].made}/${B.bar.calibrateRuns} good ones made by hand. Make it at the counter.`);
   if (!hasStock(s, rid)) return h('span.warn', `Out of ${stockItem(rid)}. `, stockBtn(rid));
   const it = stockItem(rid);
   return h('span', h('div.prog', { 'data-rid': rid }, h('i')),
@@ -179,7 +178,6 @@ function initDebug() {
     btn('Skip 1 min', skip(60), 'small'), btn('Skip 10 min', skip(600), 'small'), btn('Skip 1 h', skip(3600), 'small'),
     btn('+$100', () => act(s => { s.money += 100; }), 'small'), btn('+$10k', () => act(s => { s.money += 1e4; }), 'small'),
     btn('Perfect pour', () => perfectPour(), 'small'),
-    btn('End shift', () => act(s => endShift(s)), 'small'),
     btn('Calibrate all (90%)', () => act(s => { for (const r of RECIPE_ORDER) if (s.recipes[r].unlocked) { s.recipes[r].made = Math.max(s.recipes[r].made, B.bar.calibrateRuns); s.recipes[r].quality = Math.max(s.recipes[r].quality, 0.9); } }), 'small'),
     btn('Trigger crisis', () => act(s => { if (!startCrisis(s, G.rng)) toast('Needs an automated drink on the menu.'); }), 'small'),
     btn('Reset game', () => { if (confirm('Delete the save and start over?')) { clearSave(); G.s = newState(); simulate(G.s, 0, G.rng); save(G.s); location.reload(); } }, 'small danger'));
