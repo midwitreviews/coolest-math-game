@@ -110,8 +110,10 @@ await step('calculator clears on submit', async () => {
 });
 // Pick the customer who ordered this, waiting for one if needed.
 const pickCustomer = async name => {
-  const end = Date.now() + 120000;
+  const end = Date.now() + 120000, seen = [];
   while (Date.now() < end) {
+    const now = (await page.$$eval('.cust .cust-order', els => els.map(e => e.textContent))).join('|');
+    if (seen.at(-1) !== now) seen.push(now);
     const c = page.locator(`.cust:has-text("${name}")`).first();
     if (await c.count()) { await c.click(); return; }
     if (await page.$('.warnbox button[data-cost]')) { // out of an ingredient: buy more
@@ -120,7 +122,7 @@ const pickCustomer = async name => {
     if (await page.$('.pour-wrap .readout')) await serveOne(); // keep the counter moving
     else await page.waitForTimeout(300);
   }
-  throw new Error(`no ${name} order turned up (counter: ${(await page.textContent('#seat')).slice(0, 300)})`);
+  throw new Error(`no ${name} order turned up; counter over time: ${seen.slice(-15).join(' / ')}`);
 };
 const hold = async ms => { await page.mouse.click(10, 10); await page.keyboard.down('Space'); await page.waitForTimeout(ms); await page.keyboard.up('Space'); };
 await step('pizza press: hold too long and it becomes a carpet', async () => {
