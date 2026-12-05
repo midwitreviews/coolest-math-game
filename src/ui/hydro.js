@@ -1,0 +1,209 @@
+// The hydroponics bay (DESIGN.md §8, §11.3). Dark until the repair job is done; then Botany: trays,
+// the harvest timer, plant grades and auto-harvesters.
+//   main area  — the repair job, or the trays
+//   side panels — plants (stock, grade, auto-harvester) and the tray shop
+import { B } from '../balance.js';
+import { G } from '../game/context.js';
+import { PLANTS, PLANT_ORDER, GRADES, HARVEST_SAYS, HYDRO_JOB } from '../content/botany.js';
+import { RECIPES, RECIPE_ORDER } from '../content/bar.js';
+import { startJob, canStartJob, jobProblem, answerStep, JOBS } from '../game/restore.js';
+import {
+  harvestTask, harvest, heightAt, harvesterRuns, calibratedPlant, setTrayPlant, trayCost, buyTray, canBuyHarvester, buyHarvester,
+  gradeMult, gradeCost, canUpgradeGrade, upgradeGrade, MAX_GRADE, producePerSec,
+} from '../game/botany.js';
+import { h, btn } from './dom.js';
+import { answerBox, stepsList } from './answer.js';
+import { act, cash, toast, costBtn } from './app.js';
+import { nums } from './seat.js';
+import { sfx } from './sfx.js';
+import { pct, fmtNum } from '../lib/format.js';
+
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const TANK_CM = 50; // the tray's ruler
+let job = null;            // { step, problem, missed }
+const tasks = {};          // tray index → harvest task on its tag
+const growing = {};        // tray index → { task, t, start, els }
+
+// A grade badge: colour runs round the spectrum from α to ψ; ω glows gold.
+export function gradeBadge(n) {
+  const omega = n >= MAX_GRADE;
+  return h('span.grade' + (omega ? '.omega' : ''), { title: `Grade ${GRADES[n]} (${n + 1} of ${GRADES.length})`, style: omega ? {} : { '--hue': String(200 - n * 13) } }, GRADES[n]);
+}
+
+export function hydroSig() {
+  const s = G.s, j = s.restore.hydroponics;
+  return JSON.stringify([j, job?.step, job?.missed, s.botany.open, s.botany.trays.map(t => t.plant), Object.keys(tasks), Object.keys(growing),
+    PLANT_ORDER.map(p => [harvesterRuns(s, p), s.botany.plants[p].made])]);
+}
+
+export function hydroPanel() {
+  return G.s.restore.hydroponics.done ? botanyView() : repairView();
+}
+
+// ---- the repair job ------------------------------------------------------------------------
+function repairView() {
+  const s = G.s, j = s.restore.hydroponics, cost = JOBS.hydroponics.cost();
+  const steps = h('ol.job-steps', HYDRO_JOB.steps.map((st, i) => h('li' + (i < j.step ? '.done' : i === j.step && j.paid ? '.cur' : ''),
+    h('span.mark', i < j.step ? '✓' : i === j.step && j.paid ? '▶' : '·'), h('b', st.system), i < j.step ? h('span.small.dim', ` · ${st.done}`) : null)));
+  const hero = h('div.dept-hero.dark', h('h2', '🌑 Hydroponics bay ', h('span.small.dim', '(offline)')), h('p', HYDRO_JOB.story), steps);
+  if (!j.paid) {
+    return [hero, h('div.panel.job', h('p', `Three systems to bring back, one problem each. Get each within ${pct(B.restore.hydroponics.passErr)}. A miss shows the worked solution and gives you fresh numbers; progress is kept.`),
+      costBtn('Start the repair', cost, st => startJob(st, 'hydroponics'), 'primary big', !canStartJob({ ...s, money: Infinity }, 'hydroponics')))];
+  }
+  if (!job || job.step !== j.step) job = { step: j.step, problem: jobProblem(s, 'hydroponics', G.rng), missed: false };
+  const p = job.problem, sys = HYDRO_JOB.steps[j.step];
+  let body;
+  if (job.missed) {
+    body = [h('p.bad', 'Not quite. Here is how it goes:'), stepsList(p.steps),
+      btn('Try again with new numbers', () => { job = null; act(() => {}); }, 'primary')];
+  } else {
+    const box = answerBox(p, v => {
+      const r = act(st => answerStep(st, 'hydroponics', p, v));
+      if (!r) return;
+      if (r.pass) {
+        sfx('perfect');
+        toast(h('div', h('b', `✓ ${sys.system} online`), h('div.small', sys.done)), 'good', 4000);
+        if (r.done) {
+          toast(h('div.result-card', h('div.big', '🌱 Hydroponics bay restored!'), h('div', 'Repair grade ', gradeBadge(GRADES.indexOf(s.restore.hydroponics.grade))),
+            h('div.small', 'Mint is growing in tray 1. New recipes at the bar: Mint Cooler and Herb Pizza.')), 'good', 7000);
+        }
+        job = null;
+      } else { sfx('bad'); job.missed = true; }
+      act(() => {});
+    }, { label: 'Fix it' });
+    box.focus();
+    body = [h('div.prompt', p.prompt), box];
+  }
+  return [hero, h('div.panel.job', h('h3', `Step ${j.step + 1} of ${HYDRO_JOB.steps.length}: ${sys.system}`), body)];
+}
+
+// ---- Botany: the trays -----------------------------------------------------------------------
+function botanyView() {
+  const s = G.s, j = s.restore.hydroponics;
+  const head = h('div.dept-hero', h('h2', '🌱 Hydroponics bay ', h('span.small.dim', 'restored · grade '), gradeBadge(GRADES.indexOf(j.grade))),
+    h('p.small', 'Each tag says how fast its plant grows. Set the timer so it is harvested right at the line: time = height to grow ÷ growth rate. A harvest never fails; a good timer adds a bonus bunch.'));
+  return [head, h('div.trays', s.botany.trays.map((tr, i) => trayCard(tr, i)))];
+}
+
+function rulerTicks() {
+  const out = [];
+  for (let cm = 5; cm < TANK_CM; cm += 5) out.push(h('div.tick' + (cm % 10 ? '' : '.major'), { style: { bottom: (cm / TANK_CM * 100) + '%' } }, cm % 10 ? null : h('span', String(cm))));
+  return out;
+}
+
+function trayCard(tr, i) {
+  const s = G.s, P = PLANTS[tr.plant];
+  if (!tasks[i] || tasks[i].pid !== tr.plant) tasks[i] = harvestTask(tr.plant, G.rng);
+  const task = tasks[i], g = growing[i];
+  const plant = h('div.plant', { style: { '--c': P.colour } }, h('i.leaf.l1'), h('i.leaf.l2'), h('i.leaf.l3'));
+  const target = h('div.target', { style: { bottom: (task.H / TANK_CM * 100) + '%' } }, h('span', `${task.H} cm`));
+  const tank = h('div.tank', rulerTicks(), target, plant);
+  const clock = h('div.clock');
+  const setHeight = cm => { plant.style.height = (Math.min(cm, TANK_CM * 1.05) / TANK_CM * 100) + '%'; };
+  setHeight(task.h0);
+  const select = h('select', { 'aria-label': `tray ${i + 1} plant`, disabled: !!g, on: { change: e => act(st => setTrayPlant(st, i, e.target.value)) } },
+    PLANT_ORDER.map(p => h('option', { value: p, selected: p === tr.plant }, `${PLANTS[p].icon} ${PLANTS[p].name}`)));
+  const auto = harvesterRuns(s, tr.plant);
+  const autoBar = h('div.prog', h('i')), autoRow = auto ? h('div.small.dim', { 'data-live': '1' }, `Auto-harvester: +${B.plants[tr.plant].yield} every ${B.plants[tr.plant].growSec} s`, autoBar) : null;
+  if (autoRow) autoRow.live = () => { autoBar.firstChild.style.width = Math.min(100, tr.prog / B.plants[tr.plant].growSec * 100) + '%'; };
+  autoRow?.live();
+
+  let controls;
+  if (g) {
+    g.els = { setHeight, clock };
+    controls = h('div.small.dim', 'Growing…');
+  } else {
+    const input = h('input.ans', { type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: 'timer', 'aria-label': `tray ${i + 1} timer in seconds` });
+    const go = () => {
+      const t = Number(input.value.replace(',', '.'));
+      if (!(t > 0) || !Number.isFinite(t)) { input.classList.remove('flash'); void input.offsetWidth; input.classList.add('flash'); return; }
+      document.dispatchEvent(new Event('answer-submitted'));
+      startGrow(i, task, t);
+    };
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go(); } });
+    controls = h('div.row', input, h('span.unit', 's'), btn('Start timer', go, 'primary'));
+  }
+  return h('div.tray', h('div.tray-head', h('b', `Tray ${i + 1}`), select),
+    h('div.tray-body', tank, h('div.tray-side',
+      h('div.tag', h('div.small.dim', `${P.icon} ${P.name} · tag`), h('div', nums(task.text))),
+      clock, controls, autoRow)));
+}
+
+// The timer runs in fast-forward: the whole wait plays out in growAnimSec, then the plant is cut.
+function startGrow(i, task, t) {
+  growing[i] = { task, t, start: performance.now(), els: null };
+  act(() => {});
+  sfx('arrive');
+  const anim = B.botany.growAnimSec * 1000;
+  const frame = now => {
+    const g = growing[i];
+    if (!g) return;
+    const f = Math.min(1, (now - g.start) / anim);
+    g.els?.setHeight(heightAt(task, t * f));
+    if (g.els) g.els.clock.textContent = `⏱ ${(t * f).toFixed(1)} s · ${heightAt(task, t * f).toFixed(1)} cm`;
+    if (f < 1) requestAnimationFrame(frame);
+    else setTimeout(() => finish(i), 700);
+  };
+  requestAnimationFrame(frame);
+}
+
+function finish(i) {
+  const g = growing[i];
+  if (!g) return;
+  const r = act(s => harvest(s, g.task, g.t));
+  delete growing[i]; delete tasks[i];
+  const P = PLANTS[g.task.pid];
+  sfx(r.perfect ? 'perfect' : r.good ? 'good' : 'bad');
+  const say = pick(HARVEST_SAYS[r.perfect ? 'perfect' : r.good ? 'good' : r.early ? 'early' : 'late']);
+  toast(h('div.result-card', h('div.big', `${r.perfect ? '✨ ' : ''}+${r.yield} ${P.name.toLowerCase()}`),
+    h('div.small', say),
+    h('div.small.dim', `Cut at ${r.height.toFixed(1)} cm (line ${g.task.H} cm) · timer ${fmtNum(g.t, 4)} s, best ${fmtNum(g.task.answer, 4)} s · accuracy ${pct(r.acc)}${r.bonus ? ` · bonus +${r.bonus}` : ''}`)),
+  r.good ? 'good' : '', 5000);
+  if (r.calibratedNow) toast(`${P.name}: ${G.s.botany.plants[g.task.pid].harvester ? 'the auto-harvester is calibrated and running!' : 'calibrated: an auto-harvester bought now would run straight away.'}`, 'good');
+  act(() => {});
+}
+
+// ---- side panels ---------------------------------------------------------------------------
+export function plantsSig() {
+  const s = G.s;
+  return JSON.stringify([s.botany.open, PLANT_ORDER.map(p => [Math.floor(s.produce[p]), s.botany.plants[p]]), s.botany.trays.map(t => t.plant)]);
+}
+export function plantsPanel() {
+  const s = G.s;
+  if (!s.botany.open) return [h('h3', '🌑 Plants'), h('p.small.dim', 'Nothing grows in the dark. Restore the bay to start growing mint and basil.')];
+  return [h('h3', '🌿 Plants ', h('span.small.dim', '(grades cost the plant itself: reinvest or sell)')),
+    PLANT_ORDER.map(pid => {
+      const P = PLANTS[pid], p = s.botany.plants[pid], d = B.plants[pid];
+      const uses = RECIPE_ORDER.filter(r => B.recipes[r].plant === pid);
+      const next = p.grade < MAX_GRADE ? gradeCost(p.grade) : null;
+      const up = btn(next === null ? 'ω: the best there is' : `Upgrade to ${GRADES[p.grade + 1]} · ${next} ${P.name.toLowerCase()}`, () => act(st => upgradeGrade(st, pid)), 'small');
+      up.disabled = !canUpgradeGrade(s, pid);
+      const trays = s.botany.trays.filter(t => t.plant === pid).length;
+      const harvester = !p.harvester
+        ? costBtn('Buy auto-harvester', d.harvester, st => buyHarvester(st, pid), 'small', !canBuyHarvester({ ...s, money: Infinity }, pid))
+        : !calibratedPlant(s, pid)
+          ? h('span.small.warn', `Auto-harvester calibrating: ${p.made}/${B.bar.calibrateRuns} good harvests by hand`)
+          : h('span.small.ok', `✓ Auto-harvester: +${fmtNum(producePerSec(s, pid) * 60, 3)}/min from ${trays} tray${trays === 1 ? '' : 's'}`);
+      return h('div.plant-row',
+        h('div.plant-name', h('span.plant-icon', P.icon), h('div', h('b', P.name), ' ', gradeBadge(p.grade),
+          h('div.small.dim', `${Math.floor(s.produce[pid])} in stock · ${uses.map(r => `${RECIPES[r].name} ×${gradeMult(p.grade).toFixed(2)}`).join(', ')}`))),
+        h('div.row', up, harvester));
+    })];
+}
+export function traysSig() { return JSON.stringify([G.s.botany.open, G.s.botany.trays.length]); }
+export function traysPanel() {
+  const s = G.s, c = trayCost(s);
+  if (!s.botany.open) return null;
+  return [h('h3', '🪴 Trays'), h('div.shopitem', h('div', `${s.botany.trays.length} tray${s.botany.trays.length === 1 ? '' : 's'}`, h('div.small.dim', 'Each tray grows one plant. Automated trays harvest on their own, even while you\'re away.')),
+    c === null ? h('span.small.dim', 'All trays installed') : costBtn('Install a tray', c, st => buyTray(st), 'primary'))];
+}
+
+// Debug panel: type the right answers into the repair step and every idle tray timer.
+export function debugSolve() {
+  const box = document.querySelector('.job input.ans');
+  if (box && job) box.value = String(Number(job.problem.answer.toPrecision(10)));
+  document.querySelectorAll('.tray').forEach((el, i) => {
+    const inp = el.querySelector('input.ans');
+    if (inp && tasks[i]) inp.value = String(Number(tasks[i].answer.toPrecision(10)));
+  });
+}

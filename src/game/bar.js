@@ -5,11 +5,17 @@ import { B } from '../balance.js';
 import { RECIPES, RECIPE_ORDER, MACHINES, CRISES } from '../content/bar.js';
 import { clamp } from '../lib/grading.js';
 import { firmwareOrder, puristOrder } from './orders.js';
+import { itemValue, growTrays } from './botany.js';
 
 // ---- small queries ---------------------------------------------------------------
 export const slotCount = s => s.menu.length;
-export const stockItem = rid => B.stock[rid]?.item ?? null;
-export const hasStock = (s, rid) => { const it = stockItem(rid); return !it || s.stock[it] >= 1; };
+// What an item uses up per serving: a plant from Botany (s.produce) or a bought ingredient (s.stock).
+export const stockItem = rid => B.recipes[rid].plant ?? B.stock[rid]?.item ?? null;
+const pool = (s, rid) => (B.recipes[rid].plant ? s.produce : s.stock);
+export const stockLeft = (s, rid) => { const it = stockItem(rid); return it ? pool(s, rid)[it] : Infinity; };
+export const hasStock = (s, rid) => stockLeft(s, rid) >= 1;
+export function useStock(s, rid, n = 1) { const it = stockItem(rid); if (it) pool(s, rid)[it] = Math.max(0, pool(s, rid)[it] - n); }
+export const buyable = rid => !!B.stock[rid];
 export const calibrated = (s, rid) => s.recipes[rid].made >= B.bar.calibrateRuns;
 export const automated = (s, rid) => s.recipes[rid].machine && calibrated(s, rid);
 export const blocked = (s, rid) => s.crisis?.rid === rid;
@@ -24,7 +30,8 @@ export function qualityMult(q) {
   const g = B.bar.goodPourAccuracy, f = B.bar.qualityFloor;
   return f + (1 - f) * clamp((q - g) / (1 - g), 0, 1);
 }
-export const machineValue = (s, rid) => B.recipes[rid].value * qualityMult(s.recipes[rid].quality);
+export const machineValue = (s, rid) => itemValue(s, rid) * qualityMult(s.recipes[rid].quality);
+export { itemValue };
 export const incomePerSec = s => s.menu.filter(rid => rid && running(s, rid))
   .reduce((a, rid) => a + machineValue(s, rid) / machinePeriod(s, rid), 0);
 
@@ -57,15 +64,19 @@ export function tipFor(value, accuracy, patienceLeft) {
   return value * B.bar.tipMax * clamp(accuracy, 0, 1) * speed;
 }
 
-// Settle a hand-made drink. A good one pays (value + tip) × mult and teaches the machine; a bad
-// one is sent back and pays nothing. Either way it used one serving of stock.
-export function settleHand(s, rid, { accuracy, perfect = false, patienceLeft = 1, mult = 1 }) {
-  const value = B.recipes[rid].value, good = goodPour(accuracy);
-  const it = stockItem(rid);
-  if (it) s.stock[it] = Math.max(0, s.stock[it] - 1);
-  const res = { rid, kind: 'drink', accuracy, perfect: good && perfect, good, value: 0, tip: 0, bonus: 0, mult, calibratedNow: false, improved: false };
+// What a customer of this type pays for this item, before tip and streak.
+export const priceFor = (s, rid, type = 'crew') => itemValue(s, rid) * B.customers[type].pay;
+export const passFor = (type = 'crew') => Math.max(B.bar.goodPourAccuracy, B.customers[type].pass);
+
+// Settle a hand-made order. A good one (at or above the customer type's pass mark) pays
+// (price + tip) × mult and teaches the machine; a bad one is sent back and pays nothing. Either way
+// it used one serving of stock.
+export function settleHand(s, rid, { accuracy, perfect = false, patienceLeft = 1, mult = 1, type = 'crew' }) {
+  const value = priceFor(s, rid, type), good = accuracy >= passFor(type);
+  useStock(s, rid);
+  const res = { rid, kind: 'drink', type, pass: passFor(type), accuracy, perfect: good && perfect, good, value: 0, tip: 0, bonus: 0, mult, calibratedNow: false, improved: false };
   if (good) {
-    res.value = value; res.tip = tipFor(value, accuracy, patienceLeft);
+    res.value = value; res.tip = tipFor(value, accuracy, patienceLeft) * B.customers[type].tip;
     Object.assign(res, recordRun(s, rid, accuracy));
   }
   res.pay = good ? (res.value + res.tip) * mult : 0;
@@ -84,9 +95,8 @@ export function serveCrisis(s, { accuracy, perfect = false }) {
   if (good) {
     if (o.crisis === 'firmware') s.recipes[o.rid].speed *= B.crisis.firmwareSpeedup;
     if (o.crisis === 'purist') {
-      const it = stockItem(o.rid);
-      if (it) s.stock[it] = Math.max(0, s.stock[it] - 1);
-      res.value = B.recipes[o.rid].value; res.bonus = res.value * B.crisis.puristTipMult;
+      useStock(s, o.rid);
+      res.value = itemValue(s, o.rid); res.bonus = res.value * B.crisis.puristTipMult;
     }
     endCrisis(s);
   }
@@ -193,10 +203,9 @@ function produce(s, dt) {
     const period = machinePeriod(s, rid);
     let prog = (s.progress[rid] ?? 0) + dt;
     let n = Math.floor(prog / period);
-    const it = stockItem(rid);
-    if (it) n = Math.min(n, Math.floor(s.stock[it]));
+    n = Math.min(n, Math.floor(stockLeft(s, rid)));
     if (n > 0) {
-      if (it) s.stock[it] -= n;
+      useStock(s, rid, n);
       const earned = n * machineValue(s, rid);
       s.money += earned;
       s.stats.menuServed += n; s.stats.menuEarned += earned;
@@ -214,6 +223,7 @@ export function simulate(s, dt, rng) {
     let step = dt;
     if (!s.crisis && s.nextCrisisAt !== null) step = Math.min(step, Math.max(0, s.nextCrisisAt - s.time));
     produce(s, step);
+    growTrays(s, step);
     s.time += step; dt -= step;
     if (!s.crisis && s.nextCrisisAt !== null && s.time >= s.nextCrisisAt - 1e-9) {
       if (!startCrisis(s, rng)) s.nextCrisisAt = null;

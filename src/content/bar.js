@@ -5,13 +5,15 @@ export const RECIPES = {
   pizza: { name: 'Sheet Pizza', icon: '🍕', blurb: 'A square pizza from the pizza press, ordered by area. Hold too long and it gets… large.' },
   coffee: { name: 'Instant Coffee', icon: '☕', blurb: 'Concentrate and hot water in parts: "1 to 4, 25 cL". The mug is marked in centilitres.' },
   juice: { name: 'Synth Juice', icon: '🧃', blurb: 'Concentrate at so-many times strength, watered down to a size the customer names.' },
+  cooler: { name: 'Mint Cooler', icon: '🍹', blurb: 'Mint syrup measured by mass (with its density), topped up with soda. Better mint, better price.' },
+  herbpizza: { name: 'Herb Pizza', icon: '🌿', blurb: 'A square pizza with the same area as the tray the customer names. Better basil, better price.' },
   fizz: { name: 'Ration Fizz', icon: '🥤', blurb: 'A metric recipe, poured into an old Earth tumbler marked in fluid ounces.' },
 };
 // Ingredients of each recipe, in pouring order.
 export const INGREDIENTS = {
-  water: ['water'], breadstick: ['breadstick'], pizza: ['pizza'], coffee: ['coffee concentrate', 'hot water'], juice: ['juice concentrate', 'water'], fizz: ['ration syrup', 'soda water'],
+  water: ['water'], breadstick: ['breadstick'], pizza: ['pizza'], coffee: ['coffee concentrate', 'hot water'], juice: ['juice concentrate', 'water'], fizz: ['ration syrup', 'soda water'], cooler: ['mint syrup', 'soda water'], herbpizza: ['herb pizza'],
 };
-export const RECIPE_ORDER = ['water', 'breadstick', 'pizza', 'coffee', 'juice', 'fizz'];
+export const RECIPE_ORDER = ['water', 'breadstick', 'pizza', 'coffee', 'juice', 'fizz', 'cooler', 'herbpizza'];
 // What each station is called on screen.
 export const STATIONS = { glass: 'glass', mug: 'mug', tumbler: 'tumbler', ruler: 'snack extruder', board: 'pizza press' };
 // The pizza press, overdone: [side in cm, what it's become].
@@ -20,17 +22,18 @@ export const PRESS_SIZES = [[60, 'It no longer fits on the board.'], [100, "That
 
 export const COLOURS = {
   water: '#9fd8ff', 'hot water': '#d8eef8', 'coffee concentrate': '#5a3418', 'juice concentrate': '#ff9a3c',
-  'ration syrup': '#d03a7a', 'soda water': '#cfeeff', breadstick: '#e2b36b', pizza: '#e8a33c',
+  'ration syrup': '#d03a7a', 'soda water': '#cfeeff', breadstick: '#e2b36b', pizza: '#e8a33c', 'mint syrup': '#3fd18a', 'herb pizza': '#e8a33c',
 };
 
 export const SHOP = {
+  hydroponics: { name: 'Hydroponics bay', icon: '🌱', blurb: 'Dark since the accident. Fresh mint and basil need it.' },
   glasses: { name: 'Real glasses', icon: '🥛', blurb: 'Paper cups are fine for water. Anything else needs a glass.' },
   slot3: { name: 'Counter extension', icon: '🪑', blurb: 'Room for a third drink on the menu.' },
   slot4: { name: 'Second counter', icon: '🪑', blurb: 'Room for a fourth drink on the menu.' },
 };
 
 export const MACHINES = {
-  water: 'Water dispenser', breadstick: 'Auto-extruder', pizza: 'Pizza robot', coffee: 'Coffee maker', juice: 'Juice mixer', fizz: 'Fizz fountain',
+  water: 'Water dispenser', breadstick: 'Auto-extruder', pizza: 'Pizza robot', coffee: 'Coffee maker', cooler: 'Cooler tap', herbpizza: 'Herb press', juice: 'Juice mixer', fizz: 'Fizz fountain',
 };
 
 // Customers at the counter. Purely flavour.
@@ -59,4 +62,13 @@ export const REACTIONS = {
   good: ['"Nice, thanks."', '"That hits the spot."', '"Good stuff."', '"Cheers."', '"Better than the last station."'],
   bad: ['"This is… not what I ordered."', '"Did you measure that with your eyes closed?"', '"I\'ll pass."', '"Try again, maybe?"'],
   walkout: ['got tired of waiting and left.', 'gave up and went back to work.', 'wandered off muttering.', 'left for the vending machine.'],
+};
+
+// Customer types (numbers in B.customers). hint: what the card says about them.
+export const CUSTOMER_TYPES = {
+  crew: { name: 'Crew', icon: '🧑‍🚀', hint: 'a regular' },
+  cadet: { name: 'Cadet', icon: '🧒', hint: 'very patient, small budget' },
+  engineer: { name: 'Engineer', icon: '🛠️', hint: 'tips ×3' },
+  tourist: { name: 'Tourist', icon: '📸', hint: 'pays well' },
+  officer: { name: 'Officer', icon: '🎖️', hint: 'needs 90%' },
 };

@@ -46,7 +46,9 @@ menu → crisis is fun, and tune N (calibration runs) and tip size by playing.
   runs keep training machines
 - [x] Owner playtest 4 → no shifts: customers keep coming and wander off; clickable numbers; √ and
   x² act on the entry. Next: brainstorm more bar mechanics and minigame twists to cover Chapter 1
-- [ ] **Owner playtest 5**
+- [x] Owner playtest 5 (discussion) → customers should show what they pay; we need customer types;
+  tool upgrades that only make tasks easier are useless. Finish Milestone 3 to give the economy
+  purpose, and make it prettier with bigger text
 
 ### How to test milestone 2
 
@@ -76,12 +78,17 @@ The component sandbox (problem generators, calculator) moved to `sandbox.html`.
 
 ## Milestone 3: Botany
 
-- [ ] Trays (start with one), plants, Greek-letter grades, per-plant upgrades costing the plant
-- [ ] Harvest-timing minigame (Chapter 3 generators, adapted from OpenStax problems)
-- [ ] Auto-harvesters as Botany's machines
-- [ ] The Bar's menu drains plant stock; ingredient quality sets drink value
-- [ ] Hydroponics bay repair job (tutorial size)
-- [ ] Owner playtest
+- [x] Trays (start with one), plants (mint, basil), Greek-letter grades, grade upgrades costing the plant
+- [x] Harvest-timing minigame: t = Δh ÷ v from the plant's tag (cm/s, or cm/min to convert); a
+  harvest never loses, accuracy adds a bonus bunch
+- [x] Auto-harvesters as Botany's machines (calibrated by 3 good hand harvests; grow trays offline)
+- [x] The Bar's menu drains plant stock; the plant's grade sets the item's value (Mint Cooler:
+  density, mass → volume; Herb Pizza: same area as a rectangular tray, so side = √(l × w))
+- [x] Hydroponics bay repair job (tutorial size: three Chapter 1 steps, fresh numbers and a worked
+  solution after a miss, a Greek-letter grade at the end)
+- [x] Customer types (crew, cadet, engineer, tourist, officer) with prices shown on their cards
+- [x] Visual pass: department tabs, bigger text, panels, cards, the tray and its grow lamp
+- [ ] **Owner playtest 6**
 
 ## Milestone 4: Cargo
 

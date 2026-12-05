@@ -4,21 +4,27 @@ import { B } from '../balance.js';
 import { G } from '../game/context.js';
 import { save, clearSave, newState } from '../game/state.js';
 import {
-  incomePerSec, running, automated, calibrated, blocked, hasStock, stockItem, machinePeriod, setMenu,
+  incomePerSec, running, automated, calibrated, blocked, hasStock, stockItem, stockLeft, buyable, machinePeriod, setMenu,
   canBuyRecipe, buyRecipe, canBuyMachine, buyMachine, canBuyShop, buyShop, canBuyStock, buyStock,
-  startCrisis, simulate, machineValue, qualityMult, RECIPE_ORDER,
+  startCrisis, simulate, machineValue, qualityMult, itemValue, RECIPE_ORDER,
 } from '../game/bar.js';
+import { seated } from '../game/counter.js';
+import { PLANTS, PLANT_ORDER } from '../content/botany.js';
+import { debugSolve, hydroPanel, hydroSig, plantsPanel, plantsSig, traysPanel, traysSig } from './hydro.js';
 import { prefs, savePrefs } from './prefs.js';
 import { RECIPES, MACHINES, SHOP, CRISES } from '../content/bar.js';
 import { h, mount, btn } from './dom.js';
 import { initTools } from './tools.js';
-import { seatPanel, seatSig, seatKeys, perfectPour } from './seat.js';
+import { seatPanel, seatSig, seatKeys, perfectPour, stopHold } from './seat.js';
 import { pct } from '../lib/format.js';
 import { fmtNum, fmtTime } from '../lib/format.js';
 
 export const cash = x => (Math.abs(x) < 1000 ? `$${x.toFixed(2)}` : `$${fmtNum(x, 4)}`);
 const panels = [];
 let pendingNote = null;
+// Which department is on screen. The counter keeps running on the other tab: customers still wait.
+export const ui = { tab: 'bar' };
+export function showTab(tab) { if (ui.tab === tab) return; stopHold(); ui.tab = tab; document.body.dataset.tab = tab; refresh(true); }
 
 // Run a game action, then save and redraw.
 export function act(fn) {
@@ -46,20 +52,36 @@ function panel(el, sig, render) { panels.push({ el, sig, render, last: null }); 
 export function initApp() {
   const top = document.getElementById('top'), seat = document.getElementById('seat'), mid = document.getElementById('middle');
   initTools();
-  const money = h('b.money'), rate = h('span.dim');
-  const mute = btn(prefs.sound ? '🔊' : '🔇', () => { prefs.sound = !prefs.sound; savePrefs(); mute.textContent = prefs.sound ? '🔊' : '🔇'; }, 'small', { title: 'Sound on/off' });
-  mount(top, h('div.brand', '🛰️ Derelict station · the bar'), h('div.cash', money, ' ', rate, ' ', mute));
-  top.live = () => { money.textContent = cash(G.s.money); rate.textContent = `(+${cash(incomePerSec(G.s))}/s from the menu)`; };
+  const money = h('b.money'), rate = h('span.rate');
+  const mute = btn(prefs.sound ? '🔊' : '🔇', () => { prefs.sound = !prefs.sound; savePrefs(); mute.textContent = prefs.sound ? '🔊' : '🔇'; }, 'small icon', { title: 'Sound on/off' });
+  const barTab = h('button.tab', { type: 'button', on: { click: () => showTab('bar') } });
+  const hydroTab = h('button.tab', { type: 'button', on: { click: () => showTab('hydro') } });
+  const produce = h('div.produce');
+  mount(top, h('div.brand', h('span.logo', '🛰️'), h('div', h('div.title', 'Derelict Station'), h('div.sub', 'one department at a time'))),
+    h('nav.tabs', barTab, hydroTab), h('div.cash', produce, h('div.money-box', money, rate), mute));
+  top.live = () => {
+    const s = G.s, waiting = seated(s).length;
+    money.textContent = cash(s.money); rate.textContent = `+${cash(incomePerSec(s))}/s`;
+    mount(barTab, '🍸 Bar', waiting && ui.tab !== 'bar' ? h('span.badge', String(waiting)) : null);
+    mount(hydroTab, s.botany.open ? '🌱 Hydroponics' : '🌑 Hydroponics', s.botany.open ? null : h('span.small.dim', ' dark'));
+    barTab.classList.toggle('on', ui.tab === 'bar'); hydroTab.classList.toggle('on', ui.tab === 'hydro');
+    mount(produce, s.botany.open ? PLANT_ORDER.map(p => h('span.chip', { title: PLANTS[p].name }, `${PLANTS[p].icon} ${Math.floor(s.produce[p])}`)) : null);
+  };
+  document.body.dataset.tab = ui.tab;
 
   const menuEl = h('div.panel'), recipesEl = h('div.panel'), shopEl = h('div.panel'), logEl = h('div.panel.log');
-  mount(mid, menuEl, recipesEl, shopEl, logEl);
-  panel(seat, seatSig, seatPanel);
+  const plantsEl = h('div.panel'), traysEl = h('div.panel'), log2El = h('div.panel.log');
+  mount(mid, h('div.dept.dept-bar', menuEl, recipesEl, shopEl, logEl), h('div.dept.dept-hydro', plantsEl, traysEl, log2El));
+  panel(seat, () => ui.tab + (ui.tab === 'bar' ? seatSig() : hydroSig()), () => (ui.tab === 'bar' ? seatPanel() : hydroPanel()));
   panel(menuEl, menuSig, menuPanel);
   panel(recipesEl, recipesSig, recipesPanel);
   panel(shopEl, shopSig, shopPanel);
   panel(logEl, () => G.s.log.length + ':' + (G.s.log[0]?.t ?? ''), logPanel);
+  panel(plantsEl, plantsSig, plantsPanel);
+  panel(traysEl, traysSig, traysPanel);
+  panel(log2El, () => G.s.log.length + ':' + (G.s.log[0]?.t ?? ''), logPanel);
   initDebug();
-  document.addEventListener('keydown', seatKeys);
+  document.addEventListener('keydown', e => { if (ui.tab === 'bar') seatKeys(e); });
   document.addEventListener('keyup', seatKeys);
   refresh(true);
   if (pendingNote) {
@@ -89,14 +111,14 @@ function slotStatus(rid) {
   if (!rid) return h('span.dim', 'Empty slot');
   if (blocked(s, rid)) return h('span.bad', `⚠ Offline: ${CRISES[s.crisis.id].name}. Fix it at the counter.`);
   if (!calibrated(s, rid)) return h('span.warn', `Calibrating: ${s.recipes[rid].made}/${B.bar.calibrateRuns} good ones made by hand. Make it at the counter.`);
-  if (!hasStock(s, rid)) return h('span.warn', `Out of ${stockItem(rid)}. `, stockBtn(rid));
+  if (!hasStock(s, rid)) return h('span.warn', `Out of ${stockItem(rid)}. `, buyable(rid) ? stockBtn(rid) : btn('Harvest more in Hydroponics', () => showTab('hydro'), 'small'));
   const it = stockItem(rid);
   return h('span', h('div.prog', { 'data-rid': rid }, h('i')),
-    h('span.small.dim', `${cash(machineValue(s, rid))} (quality ${pct(s.recipes[rid].quality)}) every ${fmtNum(machinePeriod(s, rid), 3)} s${it ? ` · ${Math.floor(s.stock[it])} ${it} left` : ''}`));
+    h('span.small.dim', `${cash(machineValue(s, rid))} (quality ${pct(s.recipes[rid].quality)}) every ${fmtNum(machinePeriod(s, rid), 3)} s${it ? ` · ${Math.floor(stockLeft(s, rid))} ${it} left` : ''}`));
 }
 function menuSig() {
   const s = G.s;
-  return JSON.stringify([s.menu, s.crisis, s.menu.map(r => r && [automated(s, r), s.recipes[r].made, hasStock(s, r), Math.floor(s.stock[stockItem(r)] ?? 0), s.recipes[r].speed]),
+  return JSON.stringify([s.menu, s.crisis, s.menu.map(r => r && [automated(s, r), s.recipes[r].made, hasStock(s, r), Math.floor(Math.min(1e9, stockLeft(s, r))), s.recipes[r].speed]),
     RECIPE_ORDER.map(r => s.recipes[r].machine)]);
 }
 function menuPanel() {
@@ -113,14 +135,14 @@ function menuPanel() {
 }
 
 // ---- recipes and machines -----------------------------------------------------------------
-function costBtn(label, cost, fn, cls = '', locked = false) {
+export function costBtn(label, cost, fn, cls = '', locked = false) {
   const b = btn(`${label} · ${cash(cost)}`, () => act(fn), cls, { 'data-cost': cost, 'data-locked': locked ? '1' : '0' });
   b.disabled = G.s.money < cost || locked;
   return b;
 }
 function recipesSig() {
   const s = G.s;
-  return JSON.stringify([RECIPE_ORDER.map(r => [s.recipes[r].unlocked, s.recipes[r].machine, s.recipes[r].made, s.recipes[r].quality]), s.owned.glasses]);
+  return JSON.stringify([RECIPE_ORDER.map(r => [s.recipes[r].unlocked, s.recipes[r].machine, s.recipes[r].made, s.recipes[r].quality, itemValue(s, r)]), s.owned]);
 }
 function recipesPanel() {
   const s = G.s;
@@ -130,12 +152,12 @@ function recipesPanel() {
       if (!r.unlocked) {
         const needs = d.needs && !s.owned[d.needs];
         return h('div.recipe.locked', h('div', h('b', `${c.icon} ${c.name}`), h('div.small.dim', c.blurb)),
-          needs ? h('span.small.dim', `Needs ${SHOP[d.needs].name.toLowerCase()} first.`) : costBtn('Learn recipe', d.unlock, st => buyRecipe(st, rid), '', !canBuyRecipe({ ...s, money: Infinity }, rid)));
+          needs ? h('span.small.dim', d.needs === 'hydroponics' ? 'Restore the hydroponics bay first.' : `Needs ${SHOP[d.needs].name.toLowerCase()} first.`) : costBtn('Learn recipe', d.unlock, st => buyRecipe(st, rid), '', !canBuyRecipe({ ...s, money: Infinity }, rid)));
       }
       const cal = Math.min(r.made, B.bar.calibrateRuns), q = calibrated(s, rid) ? pct(r.quality) : null;
       const qline = q ? `machine quality ${q} (worth ${pct(qualityMult(r.quality))} of the price; your best ${B.bar.calibrateRuns} in a row; better counter work raises it)` : '';
       return h('div.recipe',
-        h('div', h('b', `${c.icon} ${c.name}`), h('span.small.dim', ` · ${cash(d.value)} each`), h('div.small.dim', c.blurb),
+        h('div', h('b', `${c.icon} ${c.name}`), h('span.small.dim', ` · ${cash(itemValue(s, rid))} each${d.plant ? ` (uses ${d.plant})` : ''}`), h('div.small.dim', c.blurb),
           h('div.small', r.machine
             ? (calibrated(s, rid) ? `✓ ${MACHINES[rid]} running · ${qline}` : `${MACHINES[rid]}: calibrating ${cal}/${B.bar.calibrateRuns}`)
             : `Good ones made by hand: ${r.made}${q ? ` · a machine would start at ${qline}` : ` (a machine needs ${B.bar.calibrateRuns} to calibrate)`}`)),
@@ -178,6 +200,7 @@ function initDebug() {
     btn('Skip 1 min', skip(60), 'small'), btn('Skip 10 min', skip(600), 'small'), btn('Skip 1 h', skip(3600), 'small'),
     btn('+$100', () => act(s => { s.money += 100; }), 'small'), btn('+$10k', () => act(s => { s.money += 1e4; }), 'small'),
     btn('Perfect pour', () => perfectPour(), 'small'),
+    btn('Solve (hydro)', () => debugSolve(), 'small'),
     btn('Calibrate all (90%)', () => act(s => { for (const r of RECIPE_ORDER) if (s.recipes[r].unlocked) { s.recipes[r].made = Math.max(s.recipes[r].made, B.bar.calibrateRuns); s.recipes[r].quality = Math.max(s.recipes[r].quality, 0.9); } }), 'small'),
     btn('Trigger crisis', () => act(s => { if (!startCrisis(s, G.rng)) toast('Needs an automated drink on the menu.'); }), 'small'),
     btn('Reset game', () => { if (confirm('Delete the save and start over?')) { clearSave(); G.s = newState(); simulate(G.s, 0, G.rng); save(G.s); location.reload(); } }, 'small danger'));

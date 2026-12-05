@@ -207,3 +207,18 @@ test('crises never start without an automated drink on the menu', () => {
   assert.equal(s.crisis, null); assert.ok(!startCrisis(s, rng));
   assert.ok(!automated(s, 'water'));
 });
+
+test('counter: every customer has a type, and patience scales with it', () => {
+  const s = newState(), rng = new RNG(21), seen = new Set();
+  for (let i = 0; i < 4000; i++) {
+    for (const e of tickCounter(s, 1, rng)) {
+      if (e.type !== 'arrive') continue;
+      const o = e.order, T = B.customers[o.type];
+      assert.ok(T, `type ${o.type}`);
+      seen.add(o.type);
+      const base = B.counter.patienceBase + B.counter.patiencePerLine * o.lines.length;
+      assert.ok(Math.abs(o.patience - base * T.patience) < 1e-9);
+    }
+  }
+  assert.deepEqual([...seen].sort(), Object.keys(B.customers).sort());
+});

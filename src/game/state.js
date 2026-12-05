@@ -2,8 +2,11 @@
 import { B } from '../balance.js';
 import { RECIPE_ORDER } from '../content/bar.js';
 import { newCounter, resetCounter } from './counter.js';
+import { newBotany } from './botany.js';
+import { newRestore } from './restore.js';
+import { PLANT_ORDER } from '../content/botany.js';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export function newState(now = Date.now()) {
   const recipes = {};
@@ -23,6 +26,9 @@ export function newState(now = Date.now()) {
     owned: {},                     // shop items bought (glasses, slot3, ...)
     recipes,
     stock,
+    produce: Object.fromEntries(PLANT_ORDER.map(p => [p, 0])), // plants harvested, by plant
+    botany: newBotany(),           // trays, plant grades, auto-harvesters (see botany.js)
+    restore: newRestore(),         // repair jobs (see restore.js)
     menu: Array(B.bar.startSlots).fill(null),
     progress: {},                  // machine progress toward the next drink, in seconds, by recipe
     seat: { order: null },         // the crisis task, made at the counter like an order

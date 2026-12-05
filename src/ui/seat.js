@@ -6,13 +6,13 @@
 //             long makes a tablecloth, then a carpet
 import { B } from '../balance.js';
 import { G } from '../game/context.js';
-import { hasStock, stockItem, buyStock, serveCrisis, calibrated } from '../game/bar.js';
+import { hasStock, stockItem, buyStock, serveCrisis, calibrated, buyable, priceFor, passFor } from '../game/bar.js';
 import { serveCustomer, seated, streakMult } from '../game/counter.js';
 import { gradeOrder, vesselOf, kindOf, inVessel, fmt, BASE } from '../game/orders.js';
-import { RECIPES, COLOURS, CRISES, MACHINES, REACTIONS, STATIONS, PRESS_SIZES } from '../content/bar.js';
+import { RECIPES, COLOURS, CRISES, MACHINES, REACTIONS, STATIONS, PRESS_SIZES, CUSTOMER_TYPES } from '../content/bar.js';
 import { h, btn } from './dom.js';
 import { unitsButton } from './units.js';
-import { act, cash, toast } from './app.js';
+import { act, cash, toast, showTab } from './app.js';
 import { sfx, sfxHold } from './sfx.js';
 import { pct } from '../lib/format.js';
 
@@ -25,7 +25,7 @@ const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 const showIn = (base, o) => { const u = vesselOf(o).unit; return `${inVessel(base, o.vessel).toFixed(DEC[u] ?? 2)} ${u}`; };
 const lineText = l => (l.shown ? `${l.shown} ${l.ing}` : l.ing);
 // Text with every number clickable: a click types it into the calculator.
-function nums(text) {
+export function nums(text) {
   return String(text).split(/(\d+(?:\.\d+)?)/).map((part, i) => (i % 2
     ? h('span.num', { title: 'Click to put it in the calculator', on: { click: () => document.dispatchEvent(new CustomEvent('calc-insert', { detail: part })) } }, part)
     : part));
@@ -82,7 +82,7 @@ function startHold(mode) {
   raf = requestAnimationFrame(loop);
   live?.();
 }
-function stopHold() { holding = null; holdOrder = null; holdSound?.stop(); holdSound = null; cancelAnimationFrame(raf); live?.(); }
+export function stopHold() { holding = null; holdOrder = null; holdSound?.stop(); holdSound = null; cancelAnimationFrame(raf); live?.(); }
 
 function nextLine() {
   const o = current();
@@ -123,10 +123,10 @@ function report(res, lines, o) {
     : '';
   const big = kindOf(o) === 'press' ? pressSays(Math.max(...o.lines.map(l => Math.sqrt(l.poured)))) : null;
   const say = res.kind === 'drink'
-    ? h('div.small', `${cap(o.who)}: `, big && !res.good ? `"${big}"` : pick(REACTIONS[!res.good ? 'bad' : res.perfect ? 'perfect' : 'good']))
+    ? h('div.small', `${CUSTOMER_TYPES[o.type]?.icon ?? ''} ${cap(o.who)}: `, big && !res.good ? `"${big}"` : pick(REACTIONS[!res.good ? 'bad' : res.perfect ? 'perfect' : 'good']))
     : null;
   toast(h('div.result-card', head, say,
-    h('div.small', `Accuracy ${pct(res.accuracy)}`, res.good ? '' : ` (needs ${pct(B.bar.goodPourAccuracy)})`, note),
+    h('div.small', `Accuracy ${pct(res.accuracy)}`, res.good ? '' : ` (${res.type ? `this ${CUSTOMER_TYPES[res.type].name.toLowerCase()} ` : ''}needs ${pct(res.pass ?? B.bar.goodPourAccuracy)})`, note),
     h('ul.small.lines', lines.map(l => h('li', `${l.text}: made ${showIn(l.poured, o)}, target ${showIn(l.target, o)} (${pct(l.grade.acc)})${l.grade.perfect ? ' ✨' : ''}`)))),
   res.good ? 'good' : 'bad', 4500);
   if (res.calibratedNow) toast(`${RECIPES[res.rid].name}: ${r.machine ? `the ${MACHINES[res.rid].toLowerCase()} is calibrated (quality ${pct(r.quality)}) and running!` : `calibrated: a machine bought now would work at ${pct(r.quality)} quality.`}`, 'good');
@@ -225,18 +225,21 @@ function makeArea(o) {
   const crisis = o.kind === 'crisis' ? CRISES[o.crisis] : null;
   const title = crisis
     ? h('div.crisis', h('b', `⚠ Crisis: ${crisis.name}`), h('p.small', crisis.story(MACHINES[o.rid].toLowerCase())), h('p.small', h('b', 'Task: '), crisis.task))
-    : h('div.who', h('span.dim', `${cap(o.who)} orders `), h('b', `${RECIPES[o.rid].icon} ${RECIPES[o.rid].name}`));
+    : h('div.who', h('span.type-icon', CUSTOMER_TYPES[o.type].icon), h('div', h('div', h('span.dim', `${cap(o.who)}, ${CUSTOMER_TYPES[o.type].name.toLowerCase()}, orders `),
+      h('b', `${RECIPES[o.rid].icon} ${RECIPES[o.rid].name}`)), h('div.small.dim', `${CUSTOMER_TYPES[o.type].hint} · pays ${cash(priceFor(G.s, o.rid, o.type) * streakMult(G.s.counter.streak))} + tip`)));
   const card = h('div.order-card',
     o.text ? h('div.order-text', nums(o.text)) : null,
     o.lines.map((l, i) => h('div.ing' + (i === o.cur ? '.cur' : i < o.cur ? '.done' : ''),
       h('span.swatch-dot', { style: { background: colour(l.ing) } }),
       i === o.cur ? '▶ ' : i < o.cur ? '✓ ' : '· ', nums(lineText(l)),
       i < o.cur ? h('span.small.dim', ` (${showIn(l.poured, o)})`) : null)),
-    h('div.small.dim', `${stationNote(o)} Below ${pct(B.bar.goodPourAccuracy)} accuracy it's sent back.`));
+    h('div.small.dim', `${stationNote(o)} Below ${pct(o.type ? passFor(o.type) : B.bar.goodPourAccuracy)} accuracy it's sent back.`));
   const missing = blockedBy(o);
   if (missing) {
     return [title, card, h('div.panel.warnbox', h('p', `Out of ${missing}.`),
-      btn(`Buy ${B.stock[o.rid].pack} ${missing} · ${cash(B.stock[o.rid].cost)}`, () => act(st => buyStock(st, o.rid)), 'primary', { 'data-cost': B.stock[o.rid].cost }))];
+      buyable(o.rid)
+        ? btn(`Buy ${B.stock[o.rid].pack} ${missing} · ${cash(B.stock[o.rid].cost)}`, () => act(st => buyStock(st, o.rid)), 'primary', { 'data-cost': B.stock[o.rid].cost })
+        : btn(`Harvest ${missing} in the hydroponics bay`, () => showTab('hydro'), 'primary'))];
   }
   const view = VIEWS[v.kind](o), readout = h('div.readout'), total = h('div.small.dim');
   const [fast, slow] = LABELS[v.kind];
@@ -267,16 +270,18 @@ function makeArea(o) {
 
 function seatCard(o, i) {
   const s = G.s;
-  if (!o) return h('div.cust.empty', h('div.small.dim', `Seat ${i + 1}`), h('div.dim', '…'));
-  const bar = h('div.patience', h('i')), status = h('div.small');
+  if (!o) return h('div.cust.empty', h('div.small.dim', `Seat ${i + 1}`), h('div.dim', 'empty'));
+  const bar = h('div.patience', h('i')), status = h('div.small.status'), T = CUSTOMER_TYPES[o.type], price = h('b.price');
   const el = h('button.cust' + (o.id === sel ? '.sel' : ''), {
     type: 'button', 'data-live': '1',
     on: { click: () => { stopHold(); sel = o.id; act(() => {}); } },
   },
-  h('div.small.dim', `${i + 1} · ${o.who}`),
-  h('div', h('b', `${RECIPES[o.rid].icon} ${RECIPES[o.rid].name}`)),
+  h('div.cust-top', h('span.key-hint', String(i + 1)), h('span.type-ico', { title: T.name }, T.icon), price),
+  h('div.cust-order', { title: RECIPES[o.rid].name }, `${RECIPES[o.rid].icon} ${RECIPES[o.rid].name}`),
+  h('div.small.dim', `${T.name} · ${T.hint}`),
   status, bar);
   el.live = () => {
+    price.textContent = cash(priceFor(s, o.rid, o.type) * streakMult(s.counter.streak));
     const left = Math.max(0, 1 - o.waited / o.patience);
     bar.firstChild.style.width = (left * 100).toFixed(1) + '%';
     bar.classList.toggle('low', left < 0.3);
@@ -290,7 +295,7 @@ function crisisCard(i) {
   const o = G.s.seat.order;
   if (!o) return h('div.cust.empty.calm', h('div.small.dim', `${i + 1} · machines`), h('div.dim', '🔧 all fine'));
   return h('button.cust.crisis-card' + (o.id === sel ? '.sel' : ''), { type: 'button', on: { click: () => { stopHold(); sel = o.id; act(() => {}); } } },
-    h('div.small', `${i + 1} · ⚠ crisis`), h('div', h('b', CRISES[o.crisis].name)), h('div.small', `${MACHINES[o.rid]} offline`));
+    h('div.cust-top', h('span.key-hint', String(i + 1)), h('span.type', '⚠ crisis')), h('div', h('b', CRISES[o.crisis].name)), h('div.small', `${MACHINES[o.rid]} offline`));
 }
 
 export function seatPanel() {

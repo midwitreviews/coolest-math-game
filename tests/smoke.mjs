@@ -141,6 +141,43 @@ await step('a crisis gets its own slot at the counter', async () => {
   await page.waitForSelector('.crisis', { timeout: 4000 });
 });
 await shot('4-crisis.png');
+await step('restore the hydroponics bay', async () => {
+  await page.click('text=+$100');
+  await page.click('.tab:has-text("Hydroponics")');
+  await shot('6a-hydro-dark.png');
+  await page.click('button:has-text("Start the repair")');
+  for (let k = 0; k < 3; k++) {
+    await page.waitForSelector('.job input.ans', { timeout: 3000 });
+    if (k === 0) { await page.fill('.job input.ans', '1'); await page.click('button:has-text("Fix it")'); await page.waitForSelector('.steps', { timeout: 2000 });
+      await shot('6b-hydro-miss.png'); await page.click('button:has-text("new numbers")'); await page.waitForSelector('.job input.ans'); }
+    await page.click('text=Solve (hydro)');
+    await page.click('button:has-text("Fix it")');
+  }
+  await page.waitForSelector('.tray', { timeout: 3000 });
+});
+await step('harvest a tray', async () => {
+  const before = await page.textContent('.produce');
+  await page.click('text=Solve (hydro)');
+  await page.click('.tray button:has-text("Start timer")');
+  await page.waitForTimeout(1500);
+  await shot('6c-growing.png');
+  await page.waitForSelector('.tray button:has-text("Start timer")', { timeout: 6000 });
+  const after = await page.textContent('.produce');
+  if (after === before) errors.push(`harvest gave nothing (${before} → ${after})`);
+  if (!/Perfect|✨/.test(await page.textContent('#toasts'))) errors.push('a solved harvest was not perfect');
+  await shot('6d-harvested.png');
+  await page.click('.tab:has-text("Bar")');
+  await page.waitForSelector('.counter', { timeout: 2000 });
+});
+await step('mint cooler at the counter', async () => {
+  await page.click('text=+$100');
+  await page.click('.recipe:has-text("Mint Cooler") button:has-text("Learn recipe")');
+  await pickCustomer('Mint Cooler');
+  await page.waitForSelector('.gauge', { timeout: 2000 });
+  if (!/g of mint syrup/.test(await page.textContent('.order-text'))) errors.push('cooler order has no mass text');
+  await shot('7-cooler.png');
+  await serveOne();
+});
 await step('skip', () => page.click('text=Skip 10 min'));
 await page.waitForTimeout(300);
 await shot('5-skip.png');

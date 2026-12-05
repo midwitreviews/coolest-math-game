@@ -30,12 +30,20 @@ export function pickRecipe(s, rng, last = null) {
   return c.at(-1);
 }
 
+// Who sits down: a customer type, by how often each turns up (DESIGN.md §7.6.2).
+export function pickType(rng) {
+  const e = Object.entries(B.customers), total = e.reduce((a, [, t]) => a + t.w, 0);
+  let x = rng.float(0, total);
+  for (const [id, t] of e) { x -= t.w; if (x < 0) return id; }
+  return e.at(-1)[0];
+}
+
 function seatCustomer(s, rng, i) {
   const c = s.counter, rid = pickRecipe(s, rng, c.lastRid);
-  const o = makeOrder(rid, rng);
+  const o = makeOrder(rid, rng), type = pickType(rng);
   Object.assign(o, {
-    id: ++s.orderSeq, who: rng.pick(CUSTOMERS), waited: 0,
-    patience: B.counter.patienceBase + B.counter.patiencePerLine * o.lines.length,
+    id: ++s.orderSeq, who: rng.pick(CUSTOMERS), type, waited: 0,
+    patience: (B.counter.patienceBase + B.counter.patiencePerLine * o.lines.length) * B.customers[type].patience,
   });
   c.seats[i] = o; c.lastRid = rid;
   return o;
@@ -71,7 +79,7 @@ export function serveCustomer(s, id) {
   const o = c.seats[i];
   if (!hasStock(s, o.rid)) return null;
   const { accuracy, perfect } = gradeOrder(o);
-  const res = settleHand(s, o.rid, { accuracy, perfect, patienceLeft: 1 - o.waited / o.patience, mult: streakMult(c.streak) });
+  const res = settleHand(s, o.rid, { accuracy, perfect, patienceLeft: 1 - o.waited / o.patience, mult: streakMult(c.streak), type: o.type });
   if (res.good) { c.streak++; c.best = Math.max(c.best, c.streak); } else c.streak = 0;
   c.seats[i] = null;
   return res;

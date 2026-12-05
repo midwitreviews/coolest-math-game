@@ -32,6 +32,17 @@ function expected(o) {
       return [V / +m[1], V - V / +m[1]];
     }
     case 'fizz': case 'breadstick': case 'pizza': return o.lines.map(l => amount(l.shown));
+    case 'cooler': {
+      const m = /^([\d.]+) g of mint syrup \(ρ = ([\d.]+) g\/mL\), topped up with soda water to ([\d.]+) mL\.$/.exec(t);
+      assert.ok(m, `cooler text: ${t}`);
+      const V = +m[1] / +m[2];
+      return [V, +m[3] - V];
+    }
+    case 'herbpizza': {
+      const m = /^A square herb pizza with the same area as a ([\d.]+) (mm|cm) × ([\d.]+) (mm|cm) tray\.$/.exec(t);
+      assert.ok(m, `herbpizza text: ${t}`);
+      return [+m[1] * ML[m[2]] * +m[3] * ML[m[4]]];
+    }
   }
   throw new Error(o.rid);
 }
@@ -49,6 +60,7 @@ test('drink orders: targets match what the player is told, and fit the vessel', 
     assert.ok(o.units.includes(B.vessels[o.vessel].unit));
     if (rid === 'coffee') assert.ok(total >= B.recipes.coffee.minTotalCL * 10 - 1e-9, `coffee too small: ${o.text}`);
     if (rid === 'pizza') { const side = Math.sqrt(o.lines[0].target); assert.ok(Number.isInteger(Math.round(side * 1e6) / 1e6), `pizza side ${side}`); }
+    if (rid === 'herbpizza') { const side = Math.sqrt(o.lines[0].target); assert.ok(Math.abs(side - Math.round(side)) < 1e-9, `herb pizza side ${side}`); }
     if (rid === 'juice') assert.ok(total >= B.recipes.juice.minML - 1e-9, `juice too small: ${o.text}`);
   }
 });

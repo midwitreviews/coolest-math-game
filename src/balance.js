@@ -1,7 +1,7 @@
 // Every tunable number lives here. No magic numbers in game code.
 // Game numbers are first guesses for the milestone 2 prototype: tune them by playing.
 export const B = {
-  save: { key: 'station-save-v4', everySec: 5 },
+  save: { key: 'station-save-v5', everySec: 5 },
   tickMs: 250,                 // live simulation step
 
   // ---- The Bar (DESIGN.md §7) ----------------------------------------
@@ -38,6 +38,16 @@ export const B = {
     streakStep: 0.1,           // each customer served in a row adds this to the pay multiplier...
     streakMax: 2,              // ...up to this
   },
+  // Customer types (DESIGN.md §7.6.2). w: how often they turn up; pay: × the item's price;
+  // patience: × the usual patience; pass: the accuracy they accept (at least goodPourAccuracy);
+  // tip: × the usual tip.
+  customers: {
+    crew: { w: 5, pay: 1, patience: 1, pass: 0.7, tip: 1 },
+    cadet: { w: 2, pay: 0.6, patience: 1.7, pass: 0.7, tip: 1 },
+    engineer: { w: 2, pay: 1.1, patience: 0.9, pass: 0.7, tip: 3 },
+    tourist: { w: 1.5, pay: 1.6, patience: 1.3, pass: 0.7, tip: 1.5 },
+    officer: { w: 0.8, pay: 2.5, patience: 0.8, pass: 0.9, tip: 1 },
+  },
 
   // Stations (DESIGN.md §7.2, §7.7): what an order is made in or on, and what its markings read.
   // kind: pour | extrude | press. max: capacity in mL (pour), the ruler's length in cm (extrude), or the
@@ -67,6 +77,12 @@ export const B = {
       strength: [3, 6], concML: [30, 60, 5], minML: 150, litreChance: 0.5 },
     fizz: { value: 8, unlock: 150, machine: 300, vessel: 'tumbler',
       syrupCL: [2, 6], sodaML: [150, 220, 10] },
+    // Produce recipes (DESIGN.md §8): need the hydroponics bay; use one of the plant per serving, and
+    // the plant's grade multiplies their value.
+    cooler: { value: 5, unlock: 25, needs: 'hydroponics', plant: 'mint', machine: 120, vessel: 'glass',
+      syrupML: [20, 60, 5], rho: [1.2, 1.25, 1.3, 1.35, 1.4], totalML: [180, 250, 10] },
+    herbpizza: { value: 6, unlock: 40, needs: 'hydroponics', plant: 'basil', machine: 150, vessel: 'board',
+      side: [16, 40], minSide: 8, maxSide: 48, mmChance: 0.3 },
   },
   // Ingredient stock: what a drink uses up (water is free). pack: servings per purchase, cost: $,
   // starter: free servings that come with learning the recipe.
@@ -80,6 +96,29 @@ export const B = {
     glasses: { cost: 4 },      // real glasses: needed before any recipe beyond water
     slot3: { cost: 60 },       // a third menu slot (permits replace this in milestone 5)
     slot4: { cost: 250, needs: 'slot3' },
+  },
+
+  // ---- Botany (DESIGN.md §8) ------------------------------------------
+  botany: {
+    trays: [0, 150],           // $ for each tray (the first is free with the bay)
+    harvestTol: 0.1,           // relative timer error at which a harvest's accuracy reaches 0
+    perfectErr: 0.02,          // within this, a perfect harvest
+    growAnimSec: 3,            // a manual grow plays out in this many real seconds, whatever the timer
+    gradeBase: 5,              // upgrading a plant from grade n costs gradeBase × gradeGrowth^n of that plant
+    gradeGrowth: 1.3,
+    gradeBenefit: 2,           // value × (1 + gradeBenefit × ln(1+n)/ln(25)): ω makes produce dishes 3× as valuable
+  },
+  // Plants. yield: per harvest (a manual harvest adds up to as much again for accuracy); growSec: an
+  // automated tray's cycle; harvester: $ for its auto-harvester. Harvest tasks (see botany.js):
+  // rate [lo, hi, step] in rateUnit, start height h0 and harvest height in heightUnit.
+  plants: {
+    mint: { yield: 4, growSec: 30, harvester: 40, rate: [0.5, 3, 0.5], rateUnit: 'cm/s', h0: [2, 6, 1], height: [15, 40, 1], heightUnit: 'cm' },
+    basil: { yield: 4, growSec: 40, harvester: 60, rate: [2, 9, 1], rateUnit: 'cm/min', h0: [3, 8, 1], height: [20, 45, 1], heightUnit: 'cm' },
+  },
+
+  // ---- Restoration (DESIGN.md §11) ------------------------------------
+  restore: {
+    hydroponics: { cost: 30, passErr: 0.02 }, // $ to start the repair job; a step passes within this relative error
   },
 
   // ---- Crises (DESIGN.md §6.3, CRISES.md) -----------------------------

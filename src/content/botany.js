@@ -1,0 +1,27 @@
+// Names and words for Botany and restoration. Numbers live in B.plants / B.botany / B.restore.
+export const PLANTS = {
+  mint: { name: 'Mint', icon: '🌿', colour: '#3fd18a', blurb: 'Fast and forgiving. For Mint Coolers.' },
+  basil: { name: 'Basil', icon: '🪴', colour: '#7bc043', blurb: 'Slower, measured in cm per minute. For Herb Pizza.' },
+};
+export const PLANT_ORDER = ['mint', 'basil'];
+
+// Quality grades α to ω (DESIGN.md §8.2).
+export const GRADES = ['α', 'β', 'γ', 'δ', 'ε', 'ζ', 'η', 'θ', 'ι', 'κ', 'λ', 'μ', 'ν', 'ξ', 'ο', 'π', 'ρ', 'σ', 'τ', 'υ', 'φ', 'χ', 'ψ', 'ω'];
+
+export const HARVEST_SAYS = {
+  perfect: ['A perfect harvest. The plant looks smug.', 'Right on the line. Bonus bunch!', 'Textbook. Literally.'],
+  good: ['Close enough: a good harvest.', 'Nicely timed.', 'Good crop.'],
+  early: ['A bit early: smaller leaves.', 'Picked it young.'],
+  late: ['A bit late: it bolted.', 'Overgrown, but edible.'],
+};
+
+// The hydroponics repair job (DESIGN.md §11.3): a tutorial-sized exam in three steps.
+export const HYDRO_JOB = {
+  title: 'Restoring the hydroponics bay',
+  story: 'The bay went dark when the reclamation pumps failed. Three contractors installed its systems, each in their own units. A note taped to the console: "Whoever fixes this: the mint is still alive in tray 1. Probably."',
+  steps: [
+    { system: 'Water reclamation', done: 'The pumps cough, then hum. Water runs through the pipes again.' },
+    { system: 'Nutrient dosing', done: 'The doser clicks into rhythm. The air smells faintly of fertilizer.' },
+    { system: 'Grow lamps', done: 'One by one the lamps come on. Something green is still alive in tray 1.' },
+  ],
+};

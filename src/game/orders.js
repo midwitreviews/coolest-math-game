@@ -65,6 +65,27 @@ const MAKERS = {
     return order('snack', 'pizza', d.vessel, 'A square sheet pizza. The ruler measures its side.', { side, unit },
       [line('pizza', area, `${fmt(area / BASE[unit])} ${unit}`)], ['cm']);
   },
+  // Mint Cooler (density, Chapter 1.2–1.3): syrup measured by mass, so V = m ÷ ρ; then top up to a total.
+  cooler(rng, d) {
+    const V = stepPick(rng, d.syrupML), rho = rng.pick(d.rho), total = stepPick(rng, d.totalML);
+    const mass = Number((V * rho).toFixed(6));
+    const [syrup, soda] = INGREDIENTS.cooler;
+    return order('drink', 'cooler', d.vessel, `${fmt(mass)} g of mint syrup (ρ = ${fmt(rho)} g/mL), topped up with soda water to ${fmt(total)} mL.`,
+      { mass, rho, total }, [line(syrup, V), line(soda, total - V)], ['g', 'g/mL']);
+  },
+  // Herb Pizza (area): a square with the same area as a rectangular tray, so side = √(l × w).
+  herbpizza(rng, d) {
+    for (;;) {
+      const side = rng.int(...d.side), A = side * side;
+      const ws = []; for (let w = d.minSide; w < side; w++) if (A % w === 0 && A / w <= d.maxSide) ws.push(w);
+      if (!ws.length) continue;
+      const w = rng.pick(ws), l = A / w;
+      const show = cm => (rng.chance(d.mmChance) ? `${fmt(cm * 10)} mm` : `${fmt(cm)} cm`);
+      const [a, b] = [show(w), show(l)];
+      return order('snack', 'herbpizza', d.vessel, `A square herb pizza with the same area as a ${a} × ${b} tray.`, { w, l },
+        [line('herb pizza', A)], [a.split(' ')[1], b.split(' ')[1], 'cm²']);
+    }
+  },
   coffee(rng, d) {
     const capCL = capOf(d.vessel) / 10;
     for (;;) {

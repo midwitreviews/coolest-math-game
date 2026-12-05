@@ -464,6 +464,22 @@ them for something simpler:
 - **Calculator help:** every number in an order is clickable and types itself into the
   calculator; √ and x² act on what's already typed.
 
+### 7.6.2 Customer types
+
+**Proposed (playtest 5, built).** Each customer is one of a few types, shown on their card with
+what they'll pay (price × type × streak) and a one-line hint. Numbers live in `B.customers`.
+
+| Type | How often | Pays | Patience | Needs | Tip |
+|---|---|---|---|---|---|
+| Crew | most | ×1 | ×1 | 70% | ×1 |
+| Cadet | some | ×0.6 | ×1.7 | 70% | ×1 |
+| Engineer | some | ×1.1 | ×0.9 | 70% | ×3 |
+| Tourist | some | ×1.6 | ×1.3 | 70% | ×1.5 |
+| Officer | rare | ×2.5 | ×0.8 | 90% | ×1 |
+
+The point is choices at the counter: the officer pays most but sends back anything under 90%; the
+cadet waits forever for very little.
+
 ### 7.7 Bar minigames
 
 **Decided.** Chapter 1 has several concepts, so the Bar needs a few different visual minigames.
@@ -1079,6 +1095,7 @@ Grouped by what they block, most important first.
 | 2026-12-04 | Newer hand work can upgrade older machines across departments. |
 | 2026-12-04 | Lawyer permits buy more of things (seats, slots, trays, bays); Cargo materials buy better things. |
 | 2026-12-04 | Every proposal so far accepted as the working baseline. |
+| 2026-12-05 | Playtest 5: customer types (§7.6.2) with prices on their cards *(Proposed, built)*. Milestone 3 built as designed: hydroponics repair job, trays, harvest timer, grades, auto-harvesters, Mint Cooler and Herb Pizza. Grades count α = 0 to ω = 23, so ω gets exactly the full benefit A. Upgrades that only make a task easier are out; upgrades should add things or choices. |
 | 2026-12-05 | Playtest 4: no shifts; customers keep coming and wander off if ignored. Streak resets on a lost customer or a botched order. Numbers in orders are clickable into the calculator; √ and x² act on the entry. |
 | 2026-12-05 | Playtest 3: holding a button makes a sound (rising pour, extruder squelch, press hum). Snacks from the start: snack extruder (length, prefixes) and pizza press (area; overdo it for a carpet). Counter orders are all made by hand; machines only run the idle menu, and good counter runs keep training them (the Retrain toggle is gone). |
 | 2026-12-05 | Playtest 2: pouring alone wasn't fun. Accepted: shifts (counter of three, patience, machines as teammates, streak); one move per recipe with vessels in their own units; machine quality from calibration accuracy, with retraining; perfect-pour feedback, reactions and sounds. |
