@@ -59,7 +59,7 @@ Open http://localhost:8000. The debug panel is at the bottom right (press `` ` `
 - Customers start arriving at once. Serve them; three good orders calibrate a recipe.
 - The counter orders water, breadsticks and sheet pizzas from the start. Hold the pizza press too
   long to see what happens.
-- After the shift, buy machines (they earn while the bar is closed), glasses and Instant Coffee.
+- Buy machines (they earn on the menu, including while you are away), glasses and Instant Coffee.
   **Calibrate all** in the debug panel skips calibration.
 - Use **Skip 10 min** to see idle income and stock running out. 
 - **Trigger crisis** starts one immediately; it takes the counter's fourth slot.

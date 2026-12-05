@@ -13,7 +13,7 @@ department is an idle minigame built on a chapter of OpenStax University Physics
 | `docs/CRISES.md` | The crisis list |
 | `docs/PLAN.md` | Milestones and checklists |
 | `index.html`, `src/main.js` | The game |
-| `src/game/` | Game state and rules (pure, tested): `bar.js` (machines, quality, crises, idle `simulate`), `shift.js` (the counter), `orders.js` (drink orders, rechecked in tests) |
+| `src/game/` | Game state and rules (pure, tested): `bar.js` (machines, quality, crises, idle `simulate`), `counter.js` (customers at the counter), `orders.js` (drink orders, rechecked in tests) |
 | `src/content/` | Names and wording |
 | `src/balance.js` | Every tunable number |
 | `src/lib/` | TeX-subset → MathML renderer, safe calculator, answer grading, seeded RNG, number formatting |
