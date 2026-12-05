@@ -1,33 +1,33 @@
 // The counter (DESIGN.md §7.6.1): customers keep sitting down while you're playing, each with a
-// patience timer, and order anything you know. Ignore one too long and they wander off. Every counter
-// order is made by hand; machines only run the idle menu, though a good counter run of an automated
-// item still trains its machine (raising its quality). Serving customers without losing one or
-// botching an order builds a streak that multiplies pay.
+// patience timer, and order anything you know. Ignore one too long and they wander off. A
+// calibrated machine on the menu serves the customers who order its recipe, one at a time (DESIGN.md
+// §7.3); anyone who orders something else waits for you, then leaves. You make those by hand, and a good hand-made run still trains its machine. Serving customers
+// by hand without losing one or botching an order builds a streak that multiplies your pay.
 // Pure functions of (state, rng). The live tick calls tickCounter only while the page is visible;
-// the counter never runs offline, and its customers are gone after a reload.
+// away from the page, machines serve customers in simulate() instead, and the counter is empty after
+// a reload.
 import { B } from '../balance.js';
-import { RECIPE_ORDER, CUSTOMERS } from '../content/bar.js';
-import { hasStock, settleHand } from './bar.js';
+import { CUSTOMERS } from '../content/bar.js';
+import { hasStock, settleHand, running, machinePeriod, machineValue, useStock, recipeWeights } from './bar.js';
 import { makeOrder, gradeOrder } from './orders.js';
 
 export const streakMult = streak => Math.min(B.counter.streakMax, 1 + B.counter.streakStep * streak);
 export const seated = s => s.counter.seats.filter(Boolean);
 
-export function newCounter() {
-  return { seats: Array(B.counter.seats).fill(null), nextArrival: B.counter.firstAfterSec, t: 0, lastRid: null, streak: 0, best: 0 };
+export function newCounter(seats = B.counter.seats) {
+  return { seats: Array(seats).fill(null), nextArrival: B.counter.firstAfterSec, t: 0, lastRid: null, streak: 0, best: 0 };
 }
 // After a reload the counter starts empty; the best streak is kept.
 export function resetCounter(s) { s.counter = { ...newCounter(), best: s.counter?.best ?? 0 }; }
 
-// What the next customer orders: anything you know, the newest more likely, not the same as the
-// last customer's when there's a choice.
+// What the next customer orders: anything you know, the newest tier more likely, not the same as
+// the last customer's when there's a choice.
 export function pickRecipe(s, rng, last = null) {
-  const known = RECIPE_ORDER.filter(r => s.recipes[r].unlocked);
-  const c = known.length > 1 ? known.filter(r => r !== last) : known;
-  const newest = known.at(-1), w = c.map(r => (r === newest ? B.bar.newestWeight : 1));
-  let x = rng.float(0, w.reduce((a, b) => a + b, 0));
-  for (const [i, r] of c.entries()) { x -= w[i]; if (x < 0) return r; }
-  return c.at(-1);
+  const all = recipeWeights(s);
+  const c = all.length > 1 ? all.filter(([r]) => r !== last) : all;
+  let x = rng.float(0, c.reduce((a, [, w]) => a + w, 0));
+  for (const [r, w] of c) { x -= w; if (x < 0) return r; }
+  return c.at(-1)[0];
 }
 
 // Who sits down: a customer type, by how often each turns up (DESIGN.md §7.6.2).
@@ -42,24 +42,47 @@ function seatCustomer(s, rng, i) {
   const c = s.counter, rid = pickRecipe(s, rng, c.lastRid);
   const o = makeOrder(rid, rng), type = pickType(rng);
   Object.assign(o, {
-    id: ++s.orderSeq, who: rng.pick(CUSTOMERS), type, waited: 0,
+    id: ++s.orderSeq, who: rng.pick(CUSTOMERS), type, waited: 0, machine: null,
     patience: (B.counter.patienceBase + B.counter.patiencePerLine * o.lines.length) * B.customers[type].patience,
   });
   c.seats[i] = o; c.lastRid = rid;
   return o;
 }
 
-// Advance the counter by dt seconds. Returns events for the UI: {type: 'arrive'|'walkout', order}.
-export function tickCounter(s, dt, rng) {
+// The order a machine is making for its recipe, if any (one at a time).
+const making = (s, rid) => seated(s).find(o => o.machine && o.rid === rid) ?? null;
+// What a machine-made order pays: the price for this customer × the machine's quality. No tip, no
+// streak: those are for hand work.
+export const machinePay = (s, o) => machineValue(s, o.rid) * B.customers[o.type].pay;
+
+// Advance the counter by dt seconds. busyId: the order the player has started making by hand (a
+// machine leaves it alone). Returns events for the UI: {type: 'arrive'|'walkout'|'machine', order}.
+export function tickCounter(s, dt, rng, busyId = null) {
   const c = s.counter, ev = [];
   c.t += dt;
   for (const [i, o] of c.seats.entries()) {
     if (!o) continue;
+    if (o.machine) { // being made: the customer waits happily
+      o.machine.left -= dt;
+      if (o.machine.left <= 0) {
+        const pay = machinePay(s, o);
+        s.money += pay; s.stats.machineServed++; s.stats.machineEarned += pay;
+        c.seats[i] = null;
+        ev.push({ type: 'machine', order: o, pay });
+      }
+      continue;
+    }
     o.waited += dt;
     if (o.waited >= o.patience) {
       c.seats[i] = null; c.streak = 0; s.stats.walkouts++;
       ev.push({ type: 'walkout', order: o });
     }
+  }
+  // Free machines take the longest-waiting customer who ordered their recipe.
+  for (const o of seated(s).sort((a, b) => b.waited / b.patience - a.waited / a.patience)) {
+    if (o.machine || o.id === busyId || !running(s, o.rid) || making(s, o.rid)) continue;
+    useStock(s, o.rid);
+    o.machine = { left: machinePeriod(s, o.rid), total: machinePeriod(s, o.rid) };
   }
   if (c.t >= c.nextArrival) {
     const free = c.seats.indexOf(null);
@@ -71,13 +94,13 @@ export function tickCounter(s, dt, rng) {
   return ev;
 }
 
-// Serve a counter order. Returns the settlement (see settleHand) or null.
+// Serve a counter order by hand. Returns the settlement (see settleHand) or null.
 export function serveCustomer(s, id) {
   const c = s.counter;
   const i = c.seats.findIndex(o => o?.id === id);
   if (i < 0) return null;
   const o = c.seats[i];
-  if (!hasStock(s, o.rid)) return null;
+  if (o.machine || !hasStock(s, o.rid)) return null;
   const { accuracy, perfect } = gradeOrder(o);
   const res = settleHand(s, o.rid, { accuracy, perfect, patienceLeft: 1 - o.waited / o.patience, mult: streakMult(c.streak), type: o.type });
   if (res.good) { c.streak++; c.best = Math.max(c.best, c.streak); } else c.streak = 0;

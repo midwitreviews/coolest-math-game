@@ -17,7 +17,10 @@ export const JOBS = { hydroponics: { steps: HYDRO_STEPS, cost: () => B.restore.h
 
 export function newRestore() { return { hydroponics: { paid: false, step: 0, misses: 0, done: false, grade: null } }; }
 
-export function canStartJob(s, id) { const j = s.restore[id]; return !j.paid && !j.done && s.money >= JOBS[id].cost(); }
+// A job can need a recipe learned first, so its problems use ideas met at the bar (the bay's doser
+// works by density: the Cordial teaches it).
+export const jobReady = (s, id) => { const n = B.restore[id].needs; return !n || s.recipes[n].unlocked; };
+export function canStartJob(s, id) { const j = s.restore[id]; return !j.paid && !j.done && jobReady(s, id) && s.money >= JOBS[id].cost(); }
 export function startJob(s, id) {
   if (!canStartJob(s, id)) return false;
   s.money -= JOBS[id].cost(); s.restore[id].paid = true;

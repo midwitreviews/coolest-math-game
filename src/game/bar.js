@@ -1,5 +1,5 @@
-// The Bar's rules (DESIGN.md §6, §7): calibration and machine quality, serving, machines, the
-// menu, crises, and the idle simulation step. The counter lives in counter.js, orders in orders.js.
+// The Bar's rules (DESIGN.md §6, §7): calibration and machine quality, serving, recipe tiers,
+// machines, crises, and the simulation step (including machines serving customers while you're away). The counter lives in counter.js, orders in orders.js.
 // Pure functions of (state, rng); no DOM. The UI calls these and re-renders.
 import { B } from '../balance.js';
 import { RECIPES, RECIPE_ORDER, MACHINES, CRISES } from '../content/bar.js';
@@ -8,7 +8,6 @@ import { firmwareOrder, puristOrder } from './orders.js';
 import { itemValue, growTrays } from './botany.js';
 
 // ---- small queries ---------------------------------------------------------------
-export const slotCount = s => s.menu.length;
 // What an item uses up per serving: a plant from Botany (s.produce) or a bought ingredient (s.stock).
 export const stockItem = rid => B.recipes[rid].plant ?? B.stock[rid]?.item ?? null;
 const pool = (s, rid) => (B.recipes[rid].plant ? s.produce : s.stock);
@@ -20,7 +19,7 @@ export const calibrated = (s, rid) => s.recipes[rid].made >= B.bar.calibrateRuns
 export const automated = (s, rid) => s.recipes[rid].machine && calibrated(s, rid);
 export const blocked = (s, rid) => s.crisis?.rid === rid;
 export const onMenu = (s, rid) => s.menu.includes(rid);
-// A menu drink is making money right now.
+// This recipe's machine is on the menu and can serve customers who order it right now.
 export const running = (s, rid) => onMenu(s, rid) && automated(s, rid) && !blocked(s, rid) && hasStock(s, rid);
 export const machinePeriod = (s, rid) => B.bar.machineSec * s.recipes[rid].speed;
 // Machine quality (DESIGN.md §6.2): a machine's drinks are worth as much as the hand-made runs it
@@ -32,8 +31,26 @@ export function qualityMult(q) {
 }
 export const machineValue = (s, rid) => itemValue(s, rid) * qualityMult(s.recipes[rid].quality);
 export { itemValue };
-export const incomePerSec = s => s.menu.filter(rid => rid && running(s, rid))
-  .reduce((a, rid) => a + machineValue(s, rid) / machinePeriod(s, rid), 0);
+
+// ---- who orders what -------------------------------------------------------------------
+// Weight of each known recipe at the counter: the newest tier is newestWeight times as likely.
+export function recipeWeights(s) {
+  const known = RECIPE_ORDER.filter(r => s.recipes[r].unlocked);
+  const tier = r => B.tiers.findIndex(t => t.recipes.includes(r));
+  const newest = Math.max(...known.map(tier));
+  return known.map(r => [r, newest >= 0 && tier(r) === newest ? B.bar.newestWeight : 1]);
+}
+// Average pay multiplier over customer types, weighted by how often each turns up.
+export const avgPay = () => { const t = Object.values(B.customers); return t.reduce((a, c) => a + c.w * c.pay, 0) / t.reduce((a, c) => a + c.w, 0); };
+export const arrivalsPerSec = () => 2 / (B.counter.arriveSec[0] + B.counter.arriveSec[1]);
+// While you're away, machines on the menu serve the customers who order their recipe, up to one every
+// machinePeriod (everyone else gives up and leaves; nothing is lost). Orders per second, by recipe.
+export function awayRate(s, rid) {
+  if (!running(s, rid)) return 0;
+  const w = recipeWeights(s), total = w.reduce((a, [, x]) => a + x, 0), mine = w.find(([r]) => r === rid)?.[1] ?? 0;
+  return Math.min(arrivalsPerSec() * mine / total, 1 / machinePeriod(s, rid));
+}
+export const incomePerSec = s => RECIPE_ORDER.reduce((a, rid) => a + awayRate(s, rid) * machineValue(s, rid) * avgPay(), 0);
 
 export function log(s, text) {
   s.log.unshift({ t: s.time, text });
@@ -115,15 +132,23 @@ function crisisSeatOrder(s, rng) {
 }
 
 // ---- buying ------------------------------------------------------------------------
-export function canBuyRecipe(s, rid) {
-  const d = B.recipes[rid];
-  return !s.recipes[rid].unlocked && (!d.needs || s.owned[d.needs]) && s.money >= d.unlock;
+// Recipes come in tiers of two, a snack and a drink (DESIGN.md §7.2.1).
+export const tierOf = rid => B.tiers.findIndex(t => t.recipes.includes(rid));
+export const tierLearned = (s, i) => B.tiers[i].recipes.every(r => s.recipes[r].unlocked);
+export const nextTiers = s => B.tiers.map((t, i) => i).filter(i => !tierLearned(s, i));
+export function tierOpen(s, i) {
+  const t = B.tiers[i];
+  return t.needs ? !!s.owned[t.needs] : i === 0 || tierLearned(s, i - 1);
 }
-export function buyRecipe(s, rid) {
-  if (!canBuyRecipe(s, rid)) return false;
-  s.money -= B.recipes[rid].unlock; s.recipes[rid].unlocked = true;
-  if (B.stock[rid]) s.stock[B.stock[rid].item] += B.stock[rid].starter;
-  log(s, `New recipe: ${RECIPES[rid].name}.`);
+export function canBuyTier(s, i) { return !tierLearned(s, i) && tierOpen(s, i) && s.money >= B.tiers[i].cost; }
+export function buyTier(s, i) {
+  if (!canBuyTier(s, i)) return false;
+  s.money -= B.tiers[i].cost;
+  for (const rid of B.tiers[i].recipes) {
+    s.recipes[rid].unlocked = true;
+    if (B.stock[rid]) s.stock[B.stock[rid].item] += B.stock[rid].starter;
+  }
+  log(s, `New recipes: ${B.tiers[i].recipes.map(r => RECIPES[r].name).join(' and ')}.`);
   return true;
 }
 export function canBuyMachine(s, rid) {
@@ -156,7 +181,8 @@ export function buyStock(s, rid) {
 }
 
 // ---- the menu ----------------------------------------------------------------------
-// Only drinks with a machine can go on the menu (DESIGN.md §7.3).
+// Menu slots say which machines serve customers (DESIGN.md §7.3). A customer who orders something
+// that isn't on the menu waits for you, or leaves.
 export function setMenu(s, slot, rid) {
   if (slot < 0 || slot >= s.menu.length) return false;
   if (rid !== null && (!s.recipes[rid]?.machine || onMenu(s, rid))) return false;
@@ -195,34 +221,34 @@ function scheduleCrisis(s, rng) {
 }
 
 // ---- simulation --------------------------------------------------------------------
-// Machines on the menu make drinks: ingredients in, money out (DESIGN.md §7.3). A drink that runs
-// out of stock stalls; nothing is lost.
-function produce(s, dt) {
-  for (const rid of s.menu) {
-    if (!rid || !automated(s, rid) || blocked(s, rid)) continue;
-    const period = machinePeriod(s, rid);
-    let prog = (s.progress[rid] ?? 0) + dt;
-    let n = Math.floor(prog / period);
-    n = Math.min(n, Math.floor(stockLeft(s, rid)));
+// Away from the counter (page hidden or closed), machines serve the customers who order their
+// recipe at awayRate. Fractions carry over in s.progress, so one long step equals many short ones.
+function serveAway(s, dt) {
+  for (const rid of RECIPE_ORDER) {
+    const rate = awayRate(s, rid);
+    if (!rate) continue;
+    let prog = (s.progress[rid] ?? 0) + dt * rate;
+    const n = Math.min(Math.floor(prog + 1e-9), Math.floor(stockLeft(s, rid)));
     if (n > 0) {
       useStock(s, rid, n);
-      const earned = n * machineValue(s, rid);
+      const earned = n * machineValue(s, rid) * avgPay();
       s.money += earned;
-      s.stats.menuServed += n; s.stats.menuEarned += earned;
-      prog -= n * period;
+      s.stats.machineServed += n; s.stats.machineEarned += earned;
+      prog -= n;
     }
-    if (!hasStock(s, rid)) prog = Math.min(prog, period); // stalled: hold at "ready"
-    s.progress[rid] = prog;
+    s.progress[rid] = Math.min(prog, 1);
   }
 }
 
-// Advance the game by dt seconds. Used for the live tick and for offline progress.
-export function simulate(s, dt, rng) {
+// Advance the game by dt seconds. away: nobody is at the counter (offline catch-up, a hidden page,
+// a debug skip), so machines serve customers in the background; otherwise the live counter does it
+// (counter.js).
+export function simulate(s, dt, rng, away = true) {
   while (dt > 1e-9) {
     scheduleCrisis(s, rng);
     let step = dt;
     if (!s.crisis && s.nextCrisisAt !== null) step = Math.min(step, Math.max(0, s.nextCrisisAt - s.time));
-    produce(s, step);
+    if (away) serveAway(s, step);
     growTrays(s, step);
     s.time += step; dt -= step;
     if (!s.crisis && s.nextCrisisAt !== null && s.time >= s.nextCrisisAt - 1e-9) {

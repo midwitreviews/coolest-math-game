@@ -4,10 +4,11 @@ import { B } from '../balance.js';
 import { G } from '../game/context.js';
 import { save, clearSave, newState } from '../game/state.js';
 import {
-  incomePerSec, running, automated, calibrated, blocked, hasStock, stockItem, stockLeft, buyable, machinePeriod, setMenu,
-  canBuyRecipe, buyRecipe, canBuyMachine, buyMachine, canBuyShop, buyShop, canBuyStock, buyStock,
+  incomePerSec, running, automated, calibrated, blocked, hasStock, stockItem, stockLeft, buyable, machinePeriod, setMenu, awayRate, avgPay,
+  canBuyTier, buyTier, tierLearned, tierOpen, canBuyMachine, buyMachine, canBuyShop, buyShop, canBuyStock, buyStock,
   startCrisis, simulate, machineValue, qualityMult, itemValue, RECIPE_ORDER,
 } from '../game/bar.js';
+import { gradeBadge, gradeLine } from './hydro.js';
 import { seated } from '../game/counter.js';
 import { PLANTS, PLANT_ORDER } from '../content/botany.js';
 import { debugSolve, hydroPanel, hydroSig, plantsPanel, plantsSig, traysPanel, traysSig } from './hydro.js';
@@ -61,7 +62,7 @@ export function initApp() {
     h('nav.tabs', barTab, hydroTab), h('div.cash', produce, h('div.money-box', money, rate), mute));
   top.live = () => {
     const s = G.s, waiting = seated(s).length;
-    money.textContent = cash(s.money); rate.textContent = `+${cash(incomePerSec(s))}/s`;
+    money.textContent = cash(s.money); rate.textContent = `+${cash(incomePerSec(s))}/s while away`;
     mount(barTab, '🍸 Bar', waiting && ui.tab !== 'bar' ? h('span.badge', String(waiting)) : null);
     mount(hydroTab, s.botany.open ? '🌱 Hydroponics' : '🌑 Hydroponics', s.botany.open ? null : h('span.small.dim', ' dark'));
     barTab.classList.toggle('on', ui.tab === 'bar'); hydroTab.classList.toggle('on', ui.tab === 'hydro');
@@ -86,7 +87,7 @@ export function initApp() {
   refresh(true);
   if (pendingNote) {
     const n = pendingNote; pendingNote = null;
-    toast(`Welcome back. While you were away (${fmtTime(n.sec * 1000)}), the menu served ${n.drinks} drinks for ${cash(n.earned)}.`, 'good');
+    toast(`Welcome back. While you were away (${fmtTime(n.sec * 1000)}), your machines served ${n.drinks} customers for ${cash(n.earned)}.`, 'good');
   }
 }
 
@@ -97,15 +98,11 @@ export function refresh(force = false) {
     p.el.querySelectorAll?.('[data-live]').forEach(n => n.live?.());
   }
   document.getElementById('top').live?.();
-  for (const n of document.querySelectorAll('.prog[data-rid]')) {
-    const rid = n.dataset.rid;
-    const f = running(G.s, rid) ? Math.min(1, (G.s.progress[rid] ?? 0) / machinePeriod(G.s, rid)) : 0;
-    n.firstChild.style.width = (f * 100).toFixed(1) + '%';
-  }
   for (const b of document.querySelectorAll('button[data-cost]')) b.disabled = G.s.money < Number(b.dataset.cost) || b.dataset.locked === '1';
 }
 
 // ---- menu ---------------------------------------------------------------------------
+// A slot's machine serves the customers at the counter who order its recipe.
 function slotStatus(rid) {
   const s = G.s;
   if (!rid) return h('span.dim', 'Empty slot');
@@ -113,25 +110,25 @@ function slotStatus(rid) {
   if (!calibrated(s, rid)) return h('span.warn', `Calibrating: ${s.recipes[rid].made}/${B.bar.calibrateRuns} good ones made by hand. Make it at the counter.`);
   if (!hasStock(s, rid)) return h('span.warn', `Out of ${stockItem(rid)}. `, buyable(rid) ? stockBtn(rid) : btn('Harvest more in Hydroponics', () => showTab('hydro'), 'small'));
   const it = stockItem(rid);
-  return h('span', h('div.prog', { 'data-rid': rid }, h('i')),
-    h('span.small.dim', `${cash(machineValue(s, rid))} (quality ${pct(s.recipes[rid].quality)}) every ${fmtNum(machinePeriod(s, rid), 3)} s${it ? ` · ${Math.floor(stockLeft(s, rid))} ${it} left` : ''}`));
+  return h('span.small', h('span.ok', '✓ Serving customers who order it. '),
+    h('span.dim', `${cash(machineValue(s, rid))} each (quality ${pct(s.recipes[rid].quality)}), one every ${fmtNum(machinePeriod(s, rid), 3)} s${it ? ` · ${Math.floor(stockLeft(s, rid))} ${it} left` : ''}`));
 }
 function menuSig() {
   const s = G.s;
-  return JSON.stringify([s.menu, s.crisis, s.menu.map(r => r && [automated(s, r), s.recipes[r].made, hasStock(s, r), Math.floor(Math.min(1e9, stockLeft(s, r))), s.recipes[r].speed]),
+  return JSON.stringify([s.menu, s.crisis, s.menu.map(r => r && [automated(s, r), s.recipes[r].made, hasStock(s, r), Math.floor(Math.min(1e9, stockLeft(s, r))), s.recipes[r].speed, s.recipes[r].quality, itemValue(s, r)]),
     RECIPE_ORDER.map(r => s.recipes[r].machine)]);
 }
 function menuPanel() {
   const s = G.s;
   const machines = RECIPE_ORDER.filter(r => s.recipes[r].machine);
-  return [h('h3', '📋 Menu ', h('span.small.dim', '(machines work while you\'re away: ingredients in, money out)')),
+  return [h('h3', '📋 Menu ', h('span.small.dim', '(machines on the menu serve the customers who order them, even while you\'re away)')),
     s.menu.map((rid, i) => {
       const sel = h('select', { 'aria-label': `menu slot ${i + 1}`, on: { change: e => act(st => setMenu(st, i, e.target.value || null)) } },
         h('option', { value: '' }, '— empty —'),
         machines.filter(r => r === rid || !s.menu.includes(r)).map(r => h('option', { value: r, selected: r === rid }, `${RECIPES[r].icon} ${RECIPES[r].name}`)));
       return h('div.slot', h('div.slot-head', h('b', `Slot ${i + 1}`), sel), h('div.slot-status', slotStatus(rid)));
     }),
-    machines.length ? null : h('p.small.dim', 'Buy a machine for a recipe to put it on the menu.')];
+    machines.length ? null : h('p.small.dim', 'Buy a machine for a recipe to put it on the menu. Customers who order anything else wait for you.')];
 }
 
 // ---- recipes and machines -----------------------------------------------------------------
@@ -142,28 +139,32 @@ export function costBtn(label, cost, fn, cls = '', locked = false) {
 }
 function recipesSig() {
   const s = G.s;
-  return JSON.stringify([RECIPE_ORDER.map(r => [s.recipes[r].unlocked, s.recipes[r].machine, s.recipes[r].made, s.recipes[r].quality, itemValue(s, r)]), s.owned]);
+  return JSON.stringify([RECIPE_ORDER.map(r => [s.recipes[r].unlocked, s.recipes[r].machine, s.recipes[r].made, s.recipes[r].quality, itemValue(s, r)]), s.owned, s.botany.plants]);
+}
+function recipeRow(rid) {
+  const s = G.s, r = s.recipes[rid], d = B.recipes[rid], c = RECIPES[rid];
+  const cal = Math.min(r.made, B.bar.calibrateRuns), q = calibrated(s, rid) ? pct(r.quality) : null;
+  const qline = q ? `quality ${q} (worth ${pct(qualityMult(r.quality))} of the price; your best ${B.bar.calibrateRuns} in a row)` : '';
+  return h('div.recipe',
+    h('div', h('b', `${c.icon} ${c.name}`), h('span.small.dim', ` · ${cash(itemValue(s, rid))} each`),
+      d.plant ? gradeLine(s, d.plant) : null,
+      h('div.small.dim', c.blurb),
+      h('div.small', r.machine
+        ? (calibrated(s, rid) ? `✓ ${MACHINES[rid]}: ${qline}` : `${MACHINES[rid]}: calibrating ${cal}/${B.bar.calibrateRuns}`)
+        : `Good ones made by hand: ${r.made}${q ? ` · a machine would start at ${qline}` : ` (a machine needs ${B.bar.calibrateRuns} to calibrate)`}`)),
+    r.machine ? null : costBtn(`Buy ${MACHINES[rid].toLowerCase()}`, d.machine, st => buyMachine(st, rid), 'primary'));
 }
 function recipesPanel() {
   const s = G.s;
-  return [h('h3', '🍸 Recipes & machines'),
-    RECIPE_ORDER.map(rid => {
-      const r = s.recipes[rid], d = B.recipes[rid], c = RECIPES[rid];
-      if (!r.unlocked) {
-        const needs = d.needs && !s.owned[d.needs];
-        return h('div.recipe.locked', h('div', h('b', `${c.icon} ${c.name}`), h('div.small.dim', c.blurb)),
-          needs ? h('span.small.dim', d.needs === 'hydroponics' ? 'Restore the hydroponics bay first.' : `Needs ${SHOP[d.needs].name.toLowerCase()} first.`) : costBtn('Learn recipe', d.unlock, st => buyRecipe(st, rid), '', !canBuyRecipe({ ...s, money: Infinity }, rid)));
-      }
-      const cal = Math.min(r.made, B.bar.calibrateRuns), q = calibrated(s, rid) ? pct(r.quality) : null;
-      const qline = q ? `machine quality ${q} (worth ${pct(qualityMult(r.quality))} of the price; your best ${B.bar.calibrateRuns} in a row; better counter work raises it)` : '';
-      return h('div.recipe',
-        h('div', h('b', `${c.icon} ${c.name}`), h('span.small.dim', ` · ${cash(itemValue(s, rid))} each${d.plant ? ` (uses ${d.plant})` : ''}`), h('div.small.dim', c.blurb),
-          h('div.small', r.machine
-            ? (calibrated(s, rid) ? `✓ ${MACHINES[rid]} running · ${qline}` : `${MACHINES[rid]}: calibrating ${cal}/${B.bar.calibrateRuns}`)
-            : `Good ones made by hand: ${r.made}${q ? ` · a machine would start at ${qline}` : ` (a machine needs ${B.bar.calibrateRuns} to calibrate)`}`)),
-        r.machine
-          ? null
-          : costBtn(`Buy ${MACHINES[rid].toLowerCase()}`, d.machine, st => buyMachine(st, rid), 'primary'));
+  const known = RECIPE_ORDER.filter(r => s.recipes[r].unlocked);
+  const tiers = B.tiers.map((t, i) => i).filter(i => !tierLearned(s, i));
+  return [h('h3', '🍸 Recipes & machines'), known.map(recipeRow),
+    tiers.length ? h('h4', 'New recipes') : null,
+    tiers.map(i => {
+      const t = B.tiers[i], open = tierOpen(s, i);
+      const why = open ? null : t.needs ? `Restore the ${SHOP[t.needs].name.toLowerCase()} first.` : 'Learn the recipes above first.';
+      return h('div.recipe.locked.tier', h('div', t.recipes.map(rid => h('div', h('b', `${RECIPES[rid].icon} ${RECIPES[rid].name}`), h('div.small.dim', RECIPES[rid].blurb)))),
+        why ? h('span.small.dim', why) : costBtn('Learn both', t.cost, st => buyTier(st, i), 'primary'));
     })];
 }
 
@@ -179,7 +180,7 @@ function shopSig() {
 function shopPanel() {
   const s = G.s;
   const items = Object.keys(B.shop).filter(id => !s.owned[id] && (!B.shop[id].needs || s.owned[B.shop[id].needs]));
-  const stocked = RECIPE_ORDER.filter(r => B.stock[r] && s.recipes[r].unlocked);
+  const seen = new Set(), stocked = RECIPE_ORDER.filter(r => B.stock[r] && s.recipes[r].unlocked && !seen.has(B.stock[r].item) && seen.add(B.stock[r].item));
   return [h('h3', '🛒 Shop'),
     items.map(id => h('div.shopitem', h('div', h('b', `${SHOP[id].icon} ${SHOP[id].name}`), h('div.small.dim', SHOP[id].blurb)),
       costBtn('Buy', B.shop[id].cost, st => buyShop(st, id)))),
@@ -201,6 +202,7 @@ function initDebug() {
     btn('+$100', () => act(s => { s.money += 100; }), 'small'), btn('+$10k', () => act(s => { s.money += 1e4; }), 'small'),
     btn('Perfect pour', () => perfectPour(), 'small'),
     btn('Solve (hydro)', () => debugSolve(), 'small'),
+    btn('Learn all tiers', () => act(s => { for (const [i] of B.tiers.entries()) { if (!tierOpen(s, i)) continue; s.money += B.tiers[i].cost; buyTier(s, i); } }), 'small'),
     btn('Calibrate all (90%)', () => act(s => { for (const r of RECIPE_ORDER) if (s.recipes[r].unlocked) { s.recipes[r].made = Math.max(s.recipes[r].made, B.bar.calibrateRuns); s.recipes[r].quality = Math.max(s.recipes[r].quality, 0.9); } }), 'small'),
     btn('Trigger crisis', () => act(s => { if (!startCrisis(s, G.rng)) toast('Needs an automated drink on the menu.'); }), 'small'),
     btn('Reset game', () => { if (confirm('Delete the save and start over?')) { clearSave(); G.s = newState(); simulate(G.s, 0, G.rng); save(G.s); location.reload(); } }, 'small danger'));

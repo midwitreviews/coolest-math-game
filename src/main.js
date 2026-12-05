@@ -3,7 +3,7 @@ import { B } from './balance.js';
 import { newState, load, save } from './game/state.js';
 import { simulate } from './game/bar.js';
 import { tickCounter } from './game/counter.js';
-import { onShiftEvents } from './ui/seat.js';
+import { onShiftEvents, busyId } from './ui/seat.js';
 import { G } from './game/context.js';
 import { initApp, refresh, awayNote } from './ui/app.js';
 
@@ -21,9 +21,10 @@ function boot() {
   setInterval(() => {
     const t = performance.now();
     const dt = (t - last) / 1000;
-    simulate(G.s, dt, G.rng);
-    // The counter only runs while you're watching, and never catches up on a long gap.
-    const ev = document.hidden ? [] : tickCounter(G.s, Math.min(dt, 1), G.rng);
+    // While you're watching, machines serve the customers at the counter; while the page is hidden,
+    // they serve in the background (simulate's away mode). The counter never catches up on a gap.
+    simulate(G.s, dt, G.rng, document.hidden);
+    const ev = document.hidden ? [] : tickCounter(G.s, Math.min(dt, 1), G.rng, busyId());
     last = t;
     if (ev.length) onShiftEvents(ev);
     if (Date.now() - lastSave > B.save.everySec * 1000) { save(G.s); lastSave = Date.now(); }

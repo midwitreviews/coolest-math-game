@@ -31,7 +31,7 @@ export function initTools() {
   const calc = calculator();
   const scratch = scratchpad();
   panes = { calc: calc.el, scratch: scratch.el };
-  const tabs = h('div.tool-tabs', [['calc', '🧮 Calc'], ['scratch', '✏️ Scratch']].map(([id, label]) =>
+  const tabs = h('div.tool-tabs', [['calc', '🔢 Calc'], ['scratch', '✏️ Scratch']].map(([id, label]) =>
     h('button.tool-tab', { 'data-tool': id, on: { click: () => showTool(id) } }, label)));
   mount(root, tabs, calc.el, scratch.el);
   panes.onShow = { scratch: scratch.resize, calc: calc.focus };

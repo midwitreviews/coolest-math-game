@@ -10,7 +10,7 @@ import {
   buyTray, trayCost, buyHarvester, harvesterRuns, growTrays, producePerSec, setTrayPlant,
 } from '../src/game/botany.js';
 import { startJob, jobProblem, answerStep } from '../src/game/restore.js';
-import { simulate, settleHand, buyRecipe, hasStock, stockLeft, priceFor, passFor } from '../src/game/bar.js';
+import { simulate, settleHand, buyTier, hasStock, stockLeft, priceFor, passFor } from '../src/game/bar.js';
 import { PLANT_ORDER } from '../src/content/botany.js';
 
 const PER_SEC = { 'cm/s': 1, 'mm/s': 0.1, 'cm/min': 1 / 60 }; // independent of RATE_CM_S
@@ -96,9 +96,9 @@ test('grades cost the plant itself, grow in cost, and raise item value with dimi
 test('produce recipes need the bay and use one plant per serving', () => {
   const s = newState();
   s.money = 1e6;
-  assert.ok(!buyRecipe(s, 'cooler'), 'locked until the bay is restored');
+  assert.ok(!buyTier(s, 3), 'locked until the bay is restored');
   s.owned.hydroponics = true; s.botany.open = true;
-  assert.ok(buyRecipe(s, 'cooler'));
+  assert.ok(buyTier(s, 3));
   s.produce.mint = 0;
   assert.ok(!hasStock(s, 'cooler'));
   s.produce.mint = 3;
@@ -121,6 +121,9 @@ test('customer types: pay, pass mark and patience come from the balance table', 
 
 test('repair job: pays to start, keeps progress, opens Botany when done', () => {
   const s = newState(), rng = new RNG(14);
+  s.money = 1e6;
+  assert.ok(!startJob(s, 'hydroponics'), 'needs the Cordial (density) learned first');
+  buyTier(s, 0); buyTier(s, 1);
   s.money = B.restore.hydroponics.cost - 1;
   assert.ok(!startJob(s, 'hydroponics'), 'needs the money');
   s.money = B.restore.hydroponics.cost;

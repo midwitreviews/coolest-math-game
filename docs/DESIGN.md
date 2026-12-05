@@ -352,6 +352,26 @@ income = throughput × value per drink
 **Open:** does the money track end with a hard cap, or taper into late purchases that also need
 goods (a renovation costing money *and* materials)? Recommendation: taper.
 
+### 7.2.1 Recipe tiers
+
+**Decided (owner, after playtest 5).** Only Station Water is known at the start. New recipes come
+**two at a time, a snack and a drink**, each tier after the last:
+
+| Tier | Snack | Drink | Teaches |
+|---|---|---|---|
+| start | — | Station Water | reading a scale, fractions |
+| 1 | Breadstick | Instant Coffee | metric prefixes; parts |
+| 2 | Sheet Pizza | Berry Cordial | area; density (g/mL) |
+| 3 | Licorice Rope | Ration Fizz | imperial length; imperial volume |
+| 4 (needs Hydroponics) | Herb Pizza | Mint Cooler | equal areas, √(l × w); density in kg/m³ |
+
+**Decided.** A concept is met at the bar before a repair job asks about it: the hydroponics
+repair has a density step, so it can't start until the Cordial (tier 2) is learned. Synth Juice
+(strength) was dropped: Coffee already teaches ratios.
+
+**Decided.** Snack ingredients (dough) and soda ingredients will be supplied by **Cargo** (§9).
+Until Cargo exists they are bought in the shop.
+
 ### 7.3 The menu
 
 **Decided.** The player sets a menu. The menu decides which ingredients get drained. Draining
@@ -360,9 +380,17 @@ an ingredient Botany isn't replenishing needs action.
 **Decided.** The central tradeoff: use an ingredient in the most efficient Bar drink, or save it
 for something more important in another department.
 
-**Decided.** The menu is the Bar's **idle** feature. Only drinks that have been automated (their
-machine is bought, §6) can go on it. Drinks on the menu are made automatically, like a factory
-machine: ingredients in, money out.
+**Decided (owner, after playtest 5; replaces the separate idle menu).** Only recipes that have
+been automated (their machine is bought and calibrated, §6) can go on the menu, in a limited
+number of **slots**. A machine on the menu **serves the customers at the counter** who order its
+recipe, one at a time (one every machine period); its card shows the machine at work. Customers
+who order something that isn't on the menu wait for you to make it by hand, and leave in their
+own time if you don't. A machine leaves alone an order you've started making. Machines earn the
+customer's price × their quality; tips and streak are for hand work.
+
+**Decided.** Away from the page (closed or hidden), machines on the menu keep serving their share
+of arriving customers (arrival rate × that recipe's share of orders, capped at one per machine
+period), ingredients in, money out. Everyone else gives up; nothing is lost.
 
 **Decided.** If a menu drink runs out of an ingredient, it simply can't be made until restocked.
 
@@ -370,8 +398,8 @@ machine: ingredients in, money out.
 department boosts is made through which drinks get the slots. More slots are a natural upgrade.
 
 **Superseded (playtest 2): the one always-on seat.** Hand work now happens at **the counter**
-(§7.6.1): three customers at a time who order anything you know, all made by hand. Machines work
-the idle menu. A crisis takes the counter's fourth slot.
+(§7.6.1): three customers at a time who order anything you know. Machines on the menu serve
+some of them (above). A crisis takes the counter's fourth slot.
 
 ### 7.4 Department favorites
 
@@ -455,8 +483,9 @@ them for something simpler:
   previous customer) and has a **patience** timer (30 s plus 12 s per line). Ignore them too long
   and they wander off. The counter only runs while the page is visible; it never runs offline,
   and it's empty after a reload.
-- **Everything at the counter is made by hand.** Machines run the idle menu; good counter runs
-  keep training them (§6.2).
+- **Machines on the menu serve the customers who order their recipe** (§7.3); you make the rest
+  by hand. Good hand-made runs keep training machines (§6.2). *(Playtest 3's "all by hand" was
+  reversed after playtest 5.)*
 - **You choose** whom to serve (click a customer, or keys 1 to 3) and make their order.
 - **Streak.** Each customer served in a row adds 0.1 to a pay multiplier (up to ×2). Losing a
   customer or botching an order resets it. The best streak is kept.
@@ -827,6 +856,10 @@ and a first look at the next department.
 
 - A sequence of **5 to 10 steps**, each one problem, harder than seat problems or crises, and
   combining concepts (a conversion inside a kinematics problem, say).
+- **Decided (owner):** most restorations are a **full exam on the chapter**: word problems
+  comparable to the OpenStax end-of-chapter problems (for Chapter 1, the problems page of
+  University Physics Volume 1, chapter 1), adapted with attribution. The hydroponics job is the
+  exception: tutorial-sized and simple on purpose.
 - Each step has a visible payoff: lamps flicker on, a pump starts, an airlock cycles, a door
   grinds open. The last step is the big moment: lights up, crew walk in, a music sting.
 - Stricter grading than the minigames (the answer has to actually be right), but the problems
@@ -1095,6 +1128,7 @@ Grouped by what they block, most important first.
 | 2026-12-04 | Newer hand work can upgrade older machines across departments. |
 | 2026-12-04 | Lawyer permits buy more of things (seats, slots, trays, bays); Cargo materials buy better things. |
 | 2026-12-04 | Every proposal so far accepted as the working baseline. |
+| 2026-12-05 | After playtest 5 (owner): only water at the start, then recipe tiers of a snack and a drink (§7.2.1). Machines on the menu serve the customers at the counter instead of a separate idle loop (§7.3). Density is taught at the bar (Cordial) before the hydroponics repair asks about it. Cargo will supply snack and soda ingredients. Restorations are full chapter exams with OpenStax-style word problems (hydroponics excepted). Icons stick to emoji Windows 10 shows. Plant grades run red to violet (ω gold), the plant's name glows in its grade's colour, and the boost shows wherever the grade does. Counter sounds only play on the Bar tab. |
 | 2026-12-05 | Playtest 5: customer types (§7.6.2) with prices on their cards *(Proposed, built)*. Milestone 3 built as designed: hydroponics repair job, trays, harvest timer, grades, auto-harvesters, Mint Cooler and Herb Pizza. Grades count α = 0 to ω = 23, so ω gets exactly the full benefit A. Upgrades that only make a task easier are out; upgrades should add things or choices. |
 | 2026-12-05 | Playtest 4: no shifts; customers keep coming and wander off if ignored. Streak resets on a lost customer or a botched order. Numbers in orders are clickable into the calculator; √ and x² act on the entry. |
 | 2026-12-05 | Playtest 3: holding a button makes a sound (rising pour, extruder squelch, press hum). Snacks from the start: snack extruder (length, prefixes) and pizza press (area; overdo it for a carpet). Counter orders are all made by hand; machines only run the idle menu, and good counter runs keep training them (the Retrain toggle is gone). |

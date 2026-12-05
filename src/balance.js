@@ -1,7 +1,7 @@
 // Every tunable number lives here. No magic numbers in game code.
 // Game numbers are first guesses for the milestone 2 prototype: tune them by playing.
 export const B = {
-  save: { key: 'station-save-v5', everySec: 5 },
+  save: { key: 'station-save-v6', everySec: 5 },
   tickMs: 250,                 // live simulation step
 
   // ---- The Bar (DESIGN.md §7) ----------------------------------------
@@ -23,9 +23,9 @@ export const B = {
     calibrateRuns: 3,          // N: good hand-made runs a machine needs before it runs (DESIGN.md §6.2)
     qualityFloor: 0.5,         // machine quality: a machine trained at exactly goodPourAccuracy makes drinks worth
                                // this share of the value; trained at 100% accuracy, the full value (linear between)
-    newestWeight: 2,           // at the counter, the newest recipe is this many times as likely to be ordered
-    machineSec: 6,             // idle: a menu machine makes one drink every this many seconds
-    startSlots: 2,             // menu slots at the start
+    newestWeight: 2,           // at the counter, the newest recipes are this many times as likely to be ordered
+    machineSec: 6,             // a calibrated machine on the menu makes one order for a customer every this many seconds
+    startSlots: 2,             // menu slots at the start: only machines on the menu serve customers
   },
 
   // The counter (DESIGN.md §7.6.1): customers keep coming while you play.
@@ -61,39 +61,53 @@ export const B = {
     board: { kind: 'press', max: 50, hardMax: 600, startSide: 4, unit: 'cm', tick: 1, major: 10, tolMult: 2 },
   },
 
-  // Recipes (DESIGN.md §7.2). value: $ per drink (hand-made drinks add a tip); unlock: $ for the recipe
-  // card (0 = known from the start); machine: $ for its machine. Each recipe teaches its own move;
-  // the ranges below shape its orders (see src/game/orders.js). Names live in src/content/bar.js.
+  // Recipes (DESIGN.md §7.2). value: $ per order (hand-made orders add a tip); machine: $ for its
+  // machine. Each recipe teaches its own move; the ranges below shape its orders (see
+  // src/game/orders.js). Names live in src/content/bar.js. Only water is known at the start; the rest
+  // come in tiers.
   recipes: {
-    water: { value: 1, unlock: 0, machine: 8, vessel: 'glass',
+    water: { value: 1, machine: 8, vessel: 'glass',
       ml: [120, 250, 10], fractionChance: 0.5, fractions: [[1, 3], [1, 2], [2, 3], [3, 4]] },
-    breadstick: { value: 1, unlock: 0, machine: 8, vessel: 'ruler',
+    breadstick: { value: 1.5, machine: 20, vessel: 'ruler',
       cm: [12, 48, 0.5], units: { cm: 4, mm: 3, m: 3 } },
-    pizza: { value: 2, unlock: 0, machine: 15, vessel: 'board',
-      side: [12, 40], units: { 'cm²': 7, 'm²': 3 } },
-    coffee: { value: 3, unlock: 8, needs: 'glasses', machine: 45, vessel: 'mug',
+    coffee: { value: 2.5, machine: 30, vessel: 'mug',
       concParts: [1, 2], waterParts: [3, 6], partCL: [2, 7], minTotalCL: 16 },
-    juice: { value: 5, unlock: 40, machine: 120, vessel: 'glass',
-      strength: [3, 6], concML: [30, 60, 5], minML: 150, litreChance: 0.5 },
-    fizz: { value: 8, unlock: 150, machine: 300, vessel: 'tumbler',
+    pizza: { value: 3, machine: 60, vessel: 'board',
+      side: [12, 40], units: { 'cm²': 7, 'm²': 3 } },
+    cordial: { value: 3.5, machine: 70, vessel: 'glass', // density: syrup by mass, ρ in g/mL
+      syrupML: [20, 60, 5], rho: [1.2, 1.25, 1.3, 1.35, 1.4], rhoUnit: 'g/mL', totalML: [180, 250, 10] },
+    licorice: { value: 5, machine: 150, vessel: 'ruler', // imperial lengths on a metric ruler
+      inch: [4, 20, 0.5], ft: [0.5, 1.5, 0.25], units: { in: 3, ft: 2 } },
+    fizz: { value: 6, machine: 180, vessel: 'tumbler',
       syrupCL: [2, 6], sodaML: [150, 220, 10] },
-    // Produce recipes (DESIGN.md §8): need the hydroponics bay; use one of the plant per serving, and
-    // the plant's grade multiplies their value.
-    cooler: { value: 5, unlock: 25, needs: 'hydroponics', plant: 'mint', machine: 120, vessel: 'glass',
-      syrupML: [20, 60, 5], rho: [1.2, 1.25, 1.3, 1.35, 1.4], totalML: [180, 250, 10] },
-    herbpizza: { value: 6, unlock: 40, needs: 'hydroponics', plant: 'basil', machine: 150, vessel: 'board',
+    // Produce recipes (DESIGN.md §8): use one of the plant per serving, and the plant's grade
+    // multiplies their value.
+    herbpizza: { value: 6, plant: 'basil', machine: 150, vessel: 'board',
       side: [16, 40], minSide: 8, maxSide: 48, mmChance: 0.3 },
+    cooler: { value: 6, plant: 'mint', machine: 150, vessel: 'glass', // density again, ρ in kg/m³
+      syrupML: [20, 60, 5], rho: [1200, 1250, 1300, 1350, 1400], rhoUnit: 'kg/m³', totalML: [180, 250, 10] },
   },
-  // Ingredient stock: what a drink uses up (water is free). pack: servings per purchase, cost: $,
-  // starter: free servings that come with learning the recipe.
+  // Recipe tiers: learned two at a time, a snack and a drink. Each needs the tier before it, or
+  // `needs` (a restored department) instead. cost: $.
+  tiers: [
+    { recipes: ['breadstick', 'coffee'], cost: 10 },
+    { recipes: ['pizza', 'cordial'], cost: 40 },
+    { recipes: ['licorice', 'fizz'], cost: 150 },
+    { recipes: ['herbpizza', 'cooler'], cost: 120, needs: 'hydroponics' },
+  ],
+  // Ingredient stock: what an order uses up (water is free; produce comes from Botany). pack:
+  // servings per purchase, cost: $, starter: free servings that come with learning the recipe.
+  // Snack dough and soda syrup will come from Cargo (DESIGN.md §9); bought here until then.
   stock: {
+    breadstick: { starter: 10, item: 'snack dough', pack: 20, cost: 5 },
+    pizza: { starter: 10, item: 'snack dough', pack: 20, cost: 5 },
+    licorice: { starter: 10, item: 'snack dough', pack: 20, cost: 5 },
     coffee: { starter: 10, item: 'coffee concentrate', pack: 20, cost: 8 },
-    juice: { starter: 10, item: 'juice concentrate', pack: 20, cost: 15 },
-    fizz: { starter: 10, item: 'ration syrup', pack: 20, cost: 25 },
+    cordial: { starter: 10, item: 'cordial syrup', pack: 20, cost: 12 },
+    fizz: { starter: 10, item: 'soda syrup', pack: 20, cost: 25 },
   },
   // Other shop items. cost: $.
   shop: {
-    glasses: { cost: 4 },      // real glasses: needed before any recipe beyond water
     slot3: { cost: 60 },       // a third menu slot (permits replace this in milestone 5)
     slot4: { cost: 250, needs: 'slot3' },
   },
@@ -106,7 +120,7 @@ export const B = {
     growAnimSec: 3,            // a manual grow plays out in this many real seconds, whatever the timer
     gradeBase: 5,              // upgrading a plant from grade n costs gradeBase × gradeGrowth^n of that plant
     gradeGrowth: 1.3,
-    gradeBenefit: 2,           // value × (1 + gradeBenefit × ln(1+n)/ln(25)): ω makes produce dishes 3× as valuable
+    gradeBenefit: 2,           // value × (1 + gradeBenefit × ln(1+n)/ln(24)), n = 0 (α) to 23 (ω): ω makes produce dishes 3× as valuable
   },
   // Plants. yield: per harvest (a manual harvest adds up to as much again for accuracy); growSec: an
   // automated tray's cycle; harvester: $ for its auto-harvester. Harvest tasks (see botany.js):
@@ -118,12 +132,13 @@ export const B = {
 
   // ---- Restoration (DESIGN.md §11) ------------------------------------
   restore: {
-    hydroponics: { cost: 30, passErr: 0.02 }, // $ to start the repair job; a step passes within this relative error
+    hydroponics: { cost: 30, passErr: 0.02, needs: 'cordial' }, // $ to start the repair job; a step passes within
+                               // this relative error; the doser is dosed by mass, so it needs the Cordial (density) first
   },
 
   // ---- Crises (DESIGN.md §6.3, CRISES.md) -----------------------------
   crisis: {
-    firstAfterSec: 120,        // game seconds of having a machine on the menu before the first crisis
+    firstAfterSec: 120,        // game seconds of having a calibrated machine before the first crisis
     gapSec: [180, 360],        // then a random gap in this range...
     gapGrowth: 1.5,            // ...that grows by this factor after each crisis
     firmwareSpeedup: 0.85,     // Firmware Update reward: that machine's period × this

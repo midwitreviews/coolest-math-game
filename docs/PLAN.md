@@ -88,9 +88,15 @@ The component sandbox (problem generators, calculator) moved to `sandbox.html`.
   solution after a miss, a Greek-letter grade at the end)
 - [x] Customer types (crew, cadet, engineer, tourist, officer) with prices shown on their cards
 - [x] Visual pass: department tabs, bigger text, panels, cards, the tray and its grow lamp
-- [ ] **Owner playtest 6**
+- [x] Owner playtest 6 (notes) → tiers of a snack and a drink from water alone; machines on the menu
+  serve counter customers; Cordial teaches density before the hydroponics repair; Windows 10
+  emoji; rainbow grades with glowing names and boosts shown; counter sounds only on the Bar tab;
+  steadier patience bars
+- [ ] **Owner playtest 7**
 
 ## Milestone 4: Cargo
+
+- Cargo supplies snack dough and soda syrup (bought in the shop until then).
 
 - [ ] Orders (saving up produce and money), crates, crate materials
 - [ ] Launch minigame: Chapter 2 twists first (Chapters 2 and 4 generators)
@@ -104,6 +110,8 @@ The component sandbox (problem generators, calculator) moved to `sandbox.html`.
 - [ ] Opens after the first crisis; cases as quizzes; permits ("more" things)
 - [ ] Precedents (the office's automation), mandatory restoration permits
 - [ ] Repair-job framework: steps, kept progress, worked solutions, spare-part detour, grade
+- [ ] Full chapter exams: word problems comparable to the OpenStax end-of-chapter problems for
+  each chapter (adapted, CC BY 4.0 with attribution)
 - [ ] Owner playtest
 
 ## Milestone 6: Balance pass

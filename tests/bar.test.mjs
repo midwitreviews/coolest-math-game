@@ -5,10 +5,10 @@ import { B } from '../src/balance.js';
 import { RNG } from '../src/lib/rng.js';
 import { newState, save, load } from '../src/game/state.js';
 import {
-  simulate, buyMachine, buyRecipe, buyShop, buyStock, setMenu, running, calibrated, automated, startCrisis,
-  tipFor, incomePerSec, hasStock, settleHand, serveCrisis, recordRun, qualityMult, machineValue,
+  simulate, buyMachine, buyTier, canBuyTier, buyShop, buyStock, setMenu, running, calibrated, automated, startCrisis,
+  tipFor, incomePerSec, hasStock, settleHand, serveCrisis, recordRun, qualityMult, machineValue, awayRate, avgPay, arrivalsPerSec, machinePeriod,
 } from '../src/game/bar.js';
-import { tickCounter, serveCustomer, pickRecipe, streakMult } from '../src/game/counter.js';
+import { tickCounter, serveCustomer, pickRecipe, streakMult, machinePay } from '../src/game/counter.js';
 
 const rich = (s, m = 1e6) => { s.money = m; return s; };
 const pourAll = o => { for (const l of o.lines) l.poured = l.target; };
@@ -65,30 +65,48 @@ test('calibration: runs before buying the machine count; a bought machine waits 
   assert.ok(running(t, 'water'), 'already calibrated: runs at once');
 });
 
-test('menu: machines earn their quality value while stocked and stall when out', () => {
+test('away: machines on the menu serve their share of customers while stocked, and stall when out', () => {
   const s = rich(newState()), rng = new RNG(4);
-  buyShop(s, 'glasses'); buyRecipe(s, 'coffee'); buyMachine(s, 'coffee');
+  buyTier(s, 0); buyMachine(s, 'coffee');
   calibrate(s, 'coffee', 0.85);
   s.nextCrisisAt = 1e12;
-  const start0 = s.stock['coffee concentrate'];
   buyStock(s, 'coffee');
-  const pack = start0 + B.stock.coffee.pack, start = s.money;
-  simulate(s, B.bar.machineSec * pack * 3, rng);
+  const pack = s.stock['coffee concentrate'], start = s.money;
+  // coffee's share of arrivals: the newest tier is twice as likely (water 1, breadstick 2, coffee 2)
+  const rate = Math.min(arrivalsPerSec() * 2 / 5, 1 / machinePeriod(s, 'coffee'));
+  assert.ok(Math.abs(awayRate(s, 'coffee') - rate) < 1e-12);
+  simulate(s, pack / rate * 2, rng);
   assert.equal(s.stock['coffee concentrate'], 0);
-  assert.equal(s.stats.menuServed, pack);
-  assert.ok(Math.abs(s.money - start - pack * machineValue(s, 'coffee')) < 1e-9);
+  assert.equal(s.stats.machineServed, pack);
+  assert.ok(Math.abs(s.money - start - pack * machineValue(s, 'coffee') * avgPay()) < 1e-9);
   assert.ok(machineValue(s, 'coffee') < B.recipes.coffee.value, 'trained at 85%: worth less than full');
   assert.ok(!running(s, 'coffee'));
   buyStock(s, 'coffee'); assert.ok(running(s, 'coffee'));
+  setMenu(s, s.menu.indexOf('coffee'), null);
+  assert.ok(!running(s, 'coffee'), 'off the menu: the machine serves nobody');
+  assert.equal(awayRate(s, 'coffee'), 0);
 });
 
-test('menu: only drinks with a machine, each at most once', () => {
+test('menu: only recipes with a machine, each at most once; slots from the shop', () => {
   const s = rich(newState());
   assert.ok(!setMenu(s, 0, 'water'));
   buyMachine(s, 'water');
+  assert.equal(s.menu[0], 'water', 'a new machine takes a free slot');
   assert.ok(!setMenu(s, 1, 'water'));
   assert.ok(setMenu(s, 0, null) && setMenu(s, 1, 'water'));
   buyShop(s, 'slot3'); assert.equal(s.menu.length, B.bar.startSlots + 1);
+});
+
+test('recipes come in tiers: a snack and a drink, each tier after the last', () => {
+  const s = rich(newState());
+  assert.deepEqual(Object.keys(s.recipes).filter(r => s.recipes[r].unlocked), ['water'], 'only water at the start');
+  for (const t of B.tiers) assert.equal(t.recipes.map(r => B.vessels[B.recipes[r].vessel].kind === 'pour').sort().join(), 'false,true', 'a snack and a drink');
+  assert.ok(!canBuyTier(s, 1), 'tier 2 needs tier 1');
+  assert.ok(buyTier(s, 0) && buyTier(s, 1) && buyTier(s, 2));
+  assert.ok(!canBuyTier(s, 3), 'produce needs the hydroponics bay');
+  s.owned.hydroponics = true;
+  assert.ok(buyTier(s, 3));
+  assert.ok(Object.values(s.recipes).every(r => r.unlocked));
 });
 
 test('simulation: one long step equals many short ones (offline progress)', () => {
@@ -97,7 +115,24 @@ test('simulation: one long step equals many short ones (offline progress)', () =
   simulate(a, 3600, new RNG(5));
   for (let i = 0; i < 14400; i++) simulate(b, 0.25, new RNG(5));
   assert.ok(Math.abs(a.money - b.money) < 1e-6, `${a.money} vs ${b.money}`);
-  assert.ok(Math.abs(incomePerSec(a) - machineValue(a, 'water') / B.bar.machineSec) < 1e-12);
+  assert.ok(Math.abs(incomePerSec(a) - Math.min(arrivalsPerSec(), 1 / B.bar.machineSec) * machineValue(a, 'water') * avgPay()) < 1e-12);
+});
+
+test('counter: a machine on the menu serves the customers who order its recipe, one at a time', () => {
+  const s = rich(newState()), rng = new RNG(15);
+  buyTier(s, 0); calibrate(s, 'water'); buyMachine(s, 'water'); s.nextCrisisAt = 1e12;
+  const m0 = s.money;
+  let served = 0, paid = 0, walk = 0;
+  for (let t = 0; t < 600; t += 0.25) {
+    for (const e of tickCounter(s, 0.25, rng)) {
+      if (e.type === 'machine') { served++; paid += e.pay; assert.equal(e.order.rid, 'water'); assert.equal(e.pay, machinePay(s, e.order)); }
+      if (e.type === 'walkout') { walk++; assert.notEqual(e.order.rid, 'water', 'water customers are served'); }
+    }
+    assert.ok(s.counter.seats.filter(o => o?.machine).length <= 1, 'one machine, one order at a time');
+  }
+  assert.ok(served > 10 && walk > 10, `${served} served, ${walk} walked out`);
+  assert.ok(Math.abs(s.money - m0 - paid) < 1e-9);
+  assert.equal(s.counter.streak, 0, 'machines build no streak');
 });
 
 test('save and load round-trip; the counter is emptied on load but the best streak kept', () => {
@@ -132,7 +167,7 @@ test('counter: serving pays, builds the streak, and calibrates; a walkout resets
   runCounter(s, rng);
   const c = s.counter;
   assert.ok(c.streak > 10, `streak ${c.streak}`); assert.equal(c.best, c.streak);
-  assert.ok(calibrated(s, 'water') && calibrated(s, 'breadstick') && calibrated(s, 'pizza'));
+  assert.ok(calibrated(s, 'water'));
   assert.equal(s.stats.walkouts, 0);
   assert.equal(streakMult(1e6), B.counter.streakMax);
   runCounter(s, rng, { serve: false, sec: 200 });
@@ -152,9 +187,9 @@ test('counter: a botched order resets the streak', () => {
 });
 const seatedOne = s => s.counter.seats.find(Boolean);
 
-test('counter: every order is made by hand, and good ones keep training machines', () => {
+test('counter: good hand-made orders keep training machines', () => {
   const s = rich(newState()), rng = new RNG(9);
-  calibrate(s, 'water', 0.8); buyMachine(s, 'water'); s.nextCrisisAt = 1e12;
+  calibrate(s, 'water', 0.8); buyMachine(s, 'water'); setMenu(s, 0, null); s.nextCrisisAt = 1e12;
   assert.ok(Math.abs(s.recipes.water.quality - 0.8) < 1e-12);
   runCounter(s, rng, { sec: 300 });
   assert.equal(s.recipes.water.quality, 1, 'perfect counter water raised the dispenser to full quality');
@@ -162,13 +197,11 @@ test('counter: every order is made by hand, and good ones keep training machines
 
 test('counter: orders mix every known recipe, newest more often, never the same twice in a row', () => {
   const s = rich(newState()), rng = new RNG(11);
-  assert.deepEqual(Object.keys(s.recipes).filter(r => s.recipes[r].unlocked), ['water', 'breadstick', 'pizza'], 'snacks from the start');
-  for (const r of ['breadstick', 'pizza']) s.recipes[r].unlocked = false;
-  buyShop(s, 'glasses'); buyRecipe(s, 'coffee'); buyRecipe(s, 'juice');
-  const n = { water: 0, coffee: 0, juice: 0 };
+  buyTier(s, 0); buyTier(s, 1);
+  const n = { water: 0, breadstick: 0, coffee: 0, pizza: 0, cordial: 0 };
   let last = null;
-  for (let i = 0; i < 3000; i++) { const r = pickRecipe(s, rng, last); assert.notEqual(r, last); n[r]++; last = r; }
-  assert.ok(n.juice > n.water && n.juice > n.coffee && n.water > 300, JSON.stringify(n));
+  for (let i = 0; i < 4000; i++) { const r = pickRecipe(s, rng, last); assert.notEqual(r, last); n[r]++; last = r; }
+  assert.ok(n.pizza > n.coffee && n.cordial > n.water && n.water > 300, JSON.stringify(n));
 });
 
 test('crises: start after a machine runs, block it, and resolve at the seat with a reward', () => {
@@ -201,7 +234,7 @@ test('crises: the Purist pays a bonus', () => {
   assert.equal(res.bonus, B.recipes.water.value * B.crisis.puristTipMult);
 });
 
-test('crises never start without an automated drink on the menu', () => {
+test('crises never start without an automated recipe on the menu', () => {
   const s = newState(), rng = new RNG(14);
   simulate(s, 1e5, rng);
   assert.equal(s.crisis, null); assert.ok(!startCrisis(s, rng));

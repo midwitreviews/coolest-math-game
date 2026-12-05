@@ -56,6 +56,13 @@ await step('first customers', async () => {
   if (Math.abs(y1 - y0) > 1) errors.push(`the pour area moved ${y1 - y0}px between customers`);
 });
 await shot('2-counter.png');
+await step('learn the first two tiers', async () => {
+  await page.click('text=+$100');
+  await page.click('.tier button:has-text("Learn both")');
+  await page.waitForSelector('.recipe:has-text("Breadstick") >> text=Good ones made by hand', { timeout: 3000 });
+  await page.click('.tier button:has-text("Learn both")');
+  await page.waitForSelector('.recipe:has-text("Berry Cordial") >> text=Good ones made by hand', { timeout: 3000 });
+});
 await step('click a number, then √', async () => {
   await page.waitForSelector('.pour-wrap .readout', { timeout: 15000 });
   await page.fill('.calc-in', '');
@@ -118,13 +125,16 @@ await step('snack extruder', async () => {
   if (!/cm/.test(r) || !(parseFloat(r) > 3)) errors.push(`extruder did nothing (readout ${r})`);
   await shot('3b-breadstick.png');
 });
-await step('automate water, learn coffee', async () => {
+await step('automate water: the dispenser serves water customers at the counter', async () => {
   await page.click('text=Calibrate all');
   await page.click('text=+$100');
   await page.click('button:has-text("Buy water dispenser")');
-  await page.click('.shopitem button:has-text("Buy")'); // glasses
-  await page.click('button:has-text("Learn recipe")');
-  await page.waitForSelector('text=Instant Coffee', { timeout: 4000 });
+  const end = Date.now() + 180000;
+  while (!(await page.$('.cust.claimed'))) { // keep serving the others until a water customer turns up
+    if (Date.now() > end) throw new Error('the dispenser never served anyone');
+    if (await page.$('.pour-wrap .readout')) await serveOne(); else await page.waitForTimeout(300);
+  }
+  await shot('3c-machine-serving.png');
 });
 await step('coffee in a cL mug', async () => {
   await pickCustomer('Instant Coffee');
@@ -151,9 +161,13 @@ await step('restore the hydroponics bay', async () => {
     if (k === 0) { await page.fill('.job input.ans', '1'); await page.click('button:has-text("Fix it")'); await page.waitForSelector('.steps', { timeout: 2000 });
       await shot('6b-hydro-miss.png'); await page.click('button:has-text("new numbers")'); await page.waitForSelector('.job input.ans'); }
     await page.click('text=Solve (hydro)');
+    const typed = await page.inputValue('.job input.ans');
     await page.click('button:has-text("Fix it")');
+    await page.waitForTimeout(200);
+    if (await page.$('.job .steps')) throw new Error(`step ${k + 1}: the solver's answer "${typed}" was marked wrong (${await page.textContent('.job')})`);
   }
-  await page.waitForSelector('.tray', { timeout: 3000 });
+  try { await page.waitForSelector('.tray', { timeout: 3000 }); }
+  catch { throw new Error(`no tray after the repair: ${(await page.textContent('#seat')).slice(0, 400)}`); }
 });
 await step('harvest a tray', async () => {
   const before = await page.textContent('.produce');
@@ -171,7 +185,7 @@ await step('harvest a tray', async () => {
 });
 await step('mint cooler at the counter', async () => {
   await page.click('text=+$100');
-  await page.click('.recipe:has-text("Mint Cooler") button:has-text("Learn recipe")');
+  await page.click('.tier:has-text("Mint Cooler") button:has-text("Learn both")');
   await pickCustomer('Mint Cooler');
   await page.waitForSelector('.gauge', { timeout: 2000 });
   if (!/g of mint syrup/.test(await page.textContent('.order-text'))) errors.push('cooler order has no mass text');

@@ -6,12 +6,12 @@ import { newBotany } from './botany.js';
 import { newRestore } from './restore.js';
 import { PLANT_ORDER } from '../content/botany.js';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 export function newState(now = Date.now()) {
   const recipes = {};
   for (const id of RECIPE_ORDER) recipes[id] = {
-    unlocked: B.recipes[id].unlock === 0, machine: false, speed: 1,
+    unlocked: id === 'water', machine: false, speed: 1, // the rest come in tiers (B.tiers)
     made: 0,         // good hand-made runs
     recent: [],      // accuracy of the last N good runs
     quality: 0,      // best average accuracy over N runs in a row: sets the machine's value
@@ -23,21 +23,21 @@ export function newState(now = Date.now()) {
     time: 0,                       // game seconds simulated so far
     savedAt: now,                  // real time (ms) of the last save, for offline progress
     money: B.bar.startMoney,
-    owned: {},                     // shop items bought (glasses, slot3, ...)
+    owned: {},                     // shop items and restored departments (slot3, hydroponics, ...)
     recipes,
     stock,
     produce: Object.fromEntries(PLANT_ORDER.map(p => [p, 0])), // plants harvested, by plant
     botany: newBotany(),           // trays, plant grades, auto-harvesters (see botany.js)
     restore: newRestore(),         // repair jobs (see restore.js)
-    menu: Array(B.bar.startSlots).fill(null),
-    progress: {},                  // machine progress toward the next drink, in seconds, by recipe
+    menu: Array(B.bar.startSlots).fill(null), // recipes whose machines serve customers
+    progress: {},                  // away: fraction of the next order each machine has made, by recipe
     seat: { order: null },         // the crisis task, made at the counter like an order
     counter: newCounter(),         // customers at the counter (see counter.js); emptied on reload
     orderSeq: 0,                   // id of the last order, so the UI can tell orders apart
     crisis: null,                  // { id, rid } while a crisis is on
     crisisCount: 0,
     nextCrisisAt: null,            // game time of the next crisis; set once a machine is running
-    stats: { handServed: 0, handEarned: 0, menuServed: 0, menuEarned: 0, walkouts: 0 },
+    stats: { handServed: 0, handEarned: 0, machineServed: 0, machineEarned: 0, walkouts: 0 },
     log: [],
   };
 }

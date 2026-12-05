@@ -7,10 +7,10 @@ import { RNG } from '../src/lib/rng.js';
 import { makeOrder, firmwareOrder, puristOrder, gradeLine, gradeOrder, capOf } from '../src/game/orders.js';
 
 // Independent of src/problems/unit-volume.js.
-const ML = { mL: 1, cL: 10, L: 1000, 'fl oz': 29.5735, mm: 0.1, cm: 1, m: 100, 'cm²': 1, 'm²': 100 * 100 };
+const ML = { mL: 1, cL: 10, L: 1000, 'fl oz': 29.5735, mm: 0.1, cm: 1, m: 100, in: 2.54, ft: 12 * 2.54, 'cm²': 1, 'm²': 100 * 100 };
 const WORDS = { 'A third': 1 / 3, Half: 1 / 2, 'Two-thirds': 2 / 3, 'Three-quarters': 3 / 4 };
 const close = (a, b, msg) => assert.ok(Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)), `${msg}: ${a} ≠ ${b}`);
-const amount = shown => { const m = /^([\d.]+) (mL|cL|L|fl oz|mm|cm|m|cm²|m²)$/.exec(shown); assert.ok(m, `bad amount "${shown}"`); return Number(m[1]) * ML[m[2]]; };
+const amount = shown => { const m = /^([\d.]+) (mL|cL|L|fl oz|mm|cm|m|in|ft|cm²|m²)$/.exec(shown); assert.ok(m, `bad amount "${shown}"`); return Number(m[1]) * ML[m[2]]; };
 
 function expected(o) {
   const t = o.text;
@@ -25,18 +25,13 @@ function expected(o) {
       const a = +m[1], b = +m[2], total = +m[3] * 10;
       return [total * a / (a + b), total * b / (a + b)];
     }
-    case 'juice': {
-      const m = /^(\d+)× concentrate: 1 part makes (\d+) parts of juice\. Make ([\d.]+) (cL|L)\.$/.exec(t);
-      assert.ok(m, `juice text: ${t}`); assert.equal(m[1], m[2]);
-      const V = +m[3] * ML[m[4]];
-      return [V / +m[1], V - V / +m[1]];
-    }
-    case 'fizz': case 'breadstick': case 'pizza': return o.lines.map(l => amount(l.shown));
-    case 'cooler': {
-      const m = /^([\d.]+) g of mint syrup \(ρ = ([\d.]+) g\/mL\), topped up with soda water to ([\d.]+) mL\.$/.exec(t);
-      assert.ok(m, `cooler text: ${t}`);
-      const V = +m[1] / +m[2];
-      return [V, +m[3] - V];
+    case 'fizz': case 'breadstick': case 'pizza': case 'licorice': return o.lines.map(l => amount(l.shown));
+    case 'cordial': case 'cooler': {
+      const m = /^([\d.]+) g of (cordial|mint) syrup \(ρ = ([\d.]+) (g\/mL|kg\/m³)\), topped up with (water|soda water) to ([\d.]+) mL\.$/.exec(t);
+      assert.ok(m, `${o.rid} text: ${t}`);
+      const gPerML = m[4] === 'g/mL' ? +m[3] : +m[3] / 1000; // 1 g/mL = 1000 kg/m³
+      const V = +m[1] / gPerML;
+      return [V, +m[6] - V];
     }
     case 'herbpizza': {
       const m = /^A square herb pizza with the same area as a ([\d.]+) (mm|cm) × ([\d.]+) (mm|cm) tray\.$/.exec(t);
@@ -61,7 +56,6 @@ test('drink orders: targets match what the player is told, and fit the vessel', 
     if (rid === 'coffee') assert.ok(total >= B.recipes.coffee.minTotalCL * 10 - 1e-9, `coffee too small: ${o.text}`);
     if (rid === 'pizza') { const side = Math.sqrt(o.lines[0].target); assert.ok(Number.isInteger(Math.round(side * 1e6) / 1e6), `pizza side ${side}`); }
     if (rid === 'herbpizza') { const side = Math.sqrt(o.lines[0].target); assert.ok(Math.abs(side - Math.round(side)) < 1e-9, `herb pizza side ${side}`); }
-    if (rid === 'juice') assert.ok(total >= B.recipes.juice.minML - 1e-9, `juice too small: ${o.text}`);
   }
 });
 
@@ -71,7 +65,10 @@ test('drink orders: each recipe uses its own move', () => {
   for (let i = 0; i < 400; i++) seen[makeOrder('water', rng).lines[0].shown ? 'plain' : 'fraction']++;
   assert.ok(seen.fraction > 50 && seen.plain > 50, 'water: both amounts and fractions');
   assert.ok(makeOrder('coffee', rng).lines.every(l => l.shown === null), 'coffee: worked out from parts');
-  assert.ok(makeOrder('juice', rng).lines.every(l => l.shown === null), 'juice: worked out from strength');
+  assert.ok(makeOrder('cordial', rng).text.includes('g/mL'), 'cordial: density in g/mL');
+  assert.ok(makeOrder('cooler', rng).text.includes('kg/m³'), 'cooler: density in kg/m³');
+  const lic = new Set(); for (let i = 0; i < 200; i++) lic.add(makeOrder('licorice', rng).lines[0].shown.split(' ')[1]);
+  assert.deepEqual([...lic].sort(), ['ft', 'in'], 'licorice: inches and feet');
   assert.equal(B.vessels[makeOrder('fizz', rng).vessel].unit, 'fl oz', 'fizz: poured in fl oz');
   assert.equal(B.vessels[makeOrder('coffee', rng).vessel].unit, 'cL', 'coffee: the mug is in cL');
   const units = new Set(), areas = new Set();

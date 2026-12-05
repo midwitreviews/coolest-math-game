@@ -6,13 +6,13 @@
 //             long makes a tablecloth, then a carpet
 import { B } from '../balance.js';
 import { G } from '../game/context.js';
-import { hasStock, stockItem, buyStock, serveCrisis, calibrated, buyable, priceFor, passFor } from '../game/bar.js';
-import { serveCustomer, seated, streakMult } from '../game/counter.js';
+import { hasStock, stockItem, buyStock, serveCrisis, calibrated, buyable, priceFor, passFor, running } from '../game/bar.js';
+import { serveCustomer, seated, streakMult, machinePay } from '../game/counter.js';
 import { gradeOrder, vesselOf, kindOf, inVessel, fmt, BASE } from '../game/orders.js';
 import { RECIPES, COLOURS, CRISES, MACHINES, REACTIONS, STATIONS, PRESS_SIZES, CUSTOMER_TYPES } from '../content/bar.js';
 import { h, btn } from './dom.js';
 import { unitsButton } from './units.js';
-import { act, cash, toast, showTab } from './app.js';
+import { act, cash, toast, showTab, ui } from './app.js';
 import { sfx, sfxHold } from './sfx.js';
 import { pct } from '../lib/format.js';
 
@@ -34,17 +34,25 @@ const pressSays = side => [...PRESS_SIZES].reverse().find(([cm]) => side >= cm)?
 
 // The order being made: the selected customer or crisis task (by default the customer who has
 // waited longest, else the crisis).
+// Orders a machine is making are not yours to pick; by default you get the longest-waiting
+// customer whose order no machine on the menu will make.
 function current() {
   const s = G.s;
-  const all = [...seated(s).sort((a, b) => a.id - b.id), ...(s.seat.order ? [s.seat.order] : [])];
+  const free = seated(s).filter(o => !o.machine).sort((a, b) => a.id - b.id);
+  const all = [...free.filter(o => !running(s, o.rid)), ...free.filter(o => running(s, o.rid)), ...(s.seat.order ? [s.seat.order] : [])];
   if (!all.some(o => o.id === sel)) sel = all[0]?.id ?? null;
   return all.find(o => o.id === sel) ?? null;
+}
+// The order you've started making: machines leave it alone (main.js passes this to tickCounter).
+export function busyId() {
+  const o = G.s.counter.seats.find(x => x?.id === sel);
+  return o && (holding || o.cur > 0 || o.lines.some(l => l.poured > 0)) ? o.id : null;
 }
 const blockedBy = o => (o && o.kind !== 'crisis' && !hasStock(G.s, o.rid) ? stockItem(o.rid) : null);
 
 export function seatSig() {
   const s = G.s, o = current();
-  const seats = s.counter.seats.map(x => x && [x.id, hasStock(s, x.rid)]);
+  const seats = s.counter.seats.map(x => x && [x.id, hasStock(s, x.rid), !!x.machine, running(s, x.rid)]);
   return JSON.stringify([seats, o?.id ?? null, o?.cur ?? null, blockedBy(o), s.crisis, s.seat.order?.id ?? null]);
 }
 
@@ -135,10 +143,11 @@ function report(res, lines, o) {
 
 // Shift events from the live tick (main.js).
 export function onShiftEvents(events) {
+  const here = ui.tab === 'bar'; // counter sounds only while you're looking at the counter
   for (const e of events) {
-    if (e.type === 'arrive') sfx('arrive');
+    if (e.type === 'arrive') { if (here) sfx('arrive'); }
     else if (e.type === 'walkout') {
-      sfx('walkout');
+      if (here) sfx('walkout');
       toast(`${cap(e.order.who)} ${pick(REACTIONS.walkout)}${G.s.counter.best > 1 ? ' Streak lost.' : ''}`, 'bad');
     }
   }
@@ -156,7 +165,7 @@ export function seatKeys(e) {
   else if (down && /^[1-9]$/.test(e.key)) {
     const k = Number(e.key) - 1, seats = G.s.counter.seats;
     const o = k < seats.length ? seats[k] : k === seats.length ? G.s.seat.order : null;
-    if (o) { stopHold(); sel = o.id; act(() => {}); }
+    if (o && !o.machine) { stopHold(); sel = o.id; act(() => {}); }
   }
 }
 
@@ -271,6 +280,7 @@ function makeArea(o) {
 function seatCard(o, i) {
   const s = G.s;
   if (!o) return h('div.cust.empty', h('div.small.dim', `Seat ${i + 1}`), h('div.dim', 'empty'));
+  if (o.machine) return machineCard(o, i);
   const bar = h('div.patience', h('i')), status = h('div.small.status'), T = CUSTOMER_TYPES[o.type], price = h('b.price');
   const el = h('button.cust' + (o.id === sel ? '.sel' : ''), {
     type: 'button', 'data-live': '1',
@@ -285,8 +295,21 @@ function seatCard(o, i) {
     const left = Math.max(0, 1 - o.waited / o.patience);
     bar.firstChild.style.width = (left * 100).toFixed(1) + '%';
     bar.classList.toggle('low', left < 0.3);
-    status.textContent = !hasStock(s, o.rid) ? `⚠ out of ${stockItem(o.rid)}` : o.id === sel ? '▶ yours now' : 'waiting';
+    status.textContent = !hasStock(s, o.rid) ? `⚠ out of ${stockItem(o.rid)}` : o.id === sel ? '▶ yours now' : running(s, o.rid) ? '⚙ next for the machine' : 'waiting for you';
   };
+  el.live();
+  return el;
+}
+
+// A customer whose order a machine on the menu is making.
+function machineCard(o, i) {
+  const s = G.s, T = CUSTOMER_TYPES[o.type], bar = h('div.patience.machine', h('i'));
+  const el = h('div.cust.claimed', { 'data-live': '1' },
+    h('div.cust-top', h('span.key-hint', String(i + 1)), h('span.type-ico', { title: T.name }, T.icon), h('b.price', cash(machinePay(s, o)))),
+    h('div.cust-order', `${RECIPES[o.rid].icon} ${RECIPES[o.rid].name}`),
+    h('div.small.dim', `${T.name} · happy`),
+    h('div.small.status', `⚙ ${MACHINES[o.rid].toLowerCase()} on it`), bar);
+  el.live = () => { bar.firstChild.style.width = Math.min(100, (1 - o.machine.left / o.machine.total) * 100).toFixed(1) + '%'; };
   el.live();
   return el;
 }

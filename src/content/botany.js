@@ -1,7 +1,7 @@
 // Names and words for Botany and restoration. Numbers live in B.plants / B.botany / B.restore.
 export const PLANTS = {
   mint: { name: 'Mint', icon: '🌿', colour: '#3fd18a', blurb: 'Fast and forgiving. For Mint Coolers.' },
-  basil: { name: 'Basil', icon: '🪴', colour: '#7bc043', blurb: 'Slower, measured in cm per minute. For Herb Pizza.' },
+  basil: { name: 'Basil', icon: '🍃', colour: '#7bc043', blurb: 'Slower, measured in cm per minute. For Herb Pizza.' },
 };
 export const PLANT_ORDER = ['mint', 'basil'];
 

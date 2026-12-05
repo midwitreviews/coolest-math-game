@@ -2,10 +2,12 @@
 //   pour    — a vessel with markings in its own unit (glass in mL, mug in cL, tumbler in fl oz)
 //     water  — read the glass (an amount in mL, or a fraction of the glass)
 //     coffee — parts: "1 part concentrate to 4 parts hot water, 25 cL in total", into a cL mug
-//     juice  — strength: "4× concentrate, make 0.2 L", into a mL glass
+//     cordial — density: syrup by mass with ρ in g/mL (V = m ÷ ρ), topped up to a total
+//     cooler  — the same with ρ in kg/m³ (convert first), mint from Botany
 //     fizz   — a metric recipe poured into a tumbler marked in fl oz
 //   extrude — the snack extruder, along a ruler in cm
 //     breadstick — a length in mm, cm or m (metric prefixes)
+//     licorice   — a length in inches or feet, on a ruler in cm
 //   press   — the pizza press: a square sheet pizza grows while you hold; its ruler reads the side in cm
 //     pizza  — an area in cm² or m²: work out the side (and remember area units square the factor)
 // Crisis orders (Firmware Update, The Purist) state every amount in a set unit.
@@ -17,7 +19,7 @@ import { INGREDIENTS } from '../content/bar.js';
 import { clamp } from '../lib/grading.js';
 
 // Size of one unit in its station's base unit (mL, cm or cm²).
-export const BASE = { mL: 1, cL: 10, L: 1000, 'fl oz': 29.5735, mm: 0.1, cm: 1, m: 100, 'cm²': 1, 'm²': 10000 };
+export const BASE = { mL: 1, cL: 10, L: 1000, 'fl oz': 29.5735, mm: 0.1, cm: 1, m: 100, in: 2.54, ft: 30.48, 'cm²': 1, 'm²': 10000 };
 export const VOL_ML = BASE; // (pour units are a subset)
 export const fmt = x => String(Number(x.toFixed(6)));
 export const FRACTION_WORDS = { '1/3': 'A third', '1/2': 'Half', '2/3': 'Two-thirds', '3/4': 'Three-quarters' };
@@ -65,13 +67,15 @@ const MAKERS = {
     return order('snack', 'pizza', d.vessel, 'A square sheet pizza. The ruler measures its side.', { side, unit },
       [line('pizza', area, `${fmt(area / BASE[unit])} ${unit}`)], ['cm']);
   },
-  // Mint Cooler (density, Chapter 1.2–1.3): syrup measured by mass, so V = m ÷ ρ; then top up to a total.
-  cooler(rng, d) {
-    const V = stepPick(rng, d.syrupML), rho = rng.pick(d.rho), total = stepPick(rng, d.totalML);
-    const mass = Number((V * rho).toFixed(6));
-    const [syrup, soda] = INGREDIENTS.cooler;
-    return order('drink', 'cooler', d.vessel, `${fmt(mass)} g of mint syrup (ρ = ${fmt(rho)} g/mL), topped up with soda water to ${fmt(total)} mL.`,
-      { mass, rho, total }, [line(syrup, V), line(soda, total - V)], ['g', 'g/mL']);
+  // Cordial and Mint Cooler (density, Chapter 1): syrup measured by mass, so V = m ÷ ρ; then top up
+  // to a total. The cooler gives ρ in kg/m³ (1 g/mL = 1000 kg/m³).
+  cordial: densityOrder('cordial'),
+  cooler: densityOrder('cooler'),
+  licorice(rng, d) {
+    const unit = pickUnit(rng, d.units);
+    const amount = stepPick(rng, unit === 'in' ? d.inch : d.ft);
+    return order('snack', 'licorice', d.vessel, 'An old Earth recipe. The ruler is in cm.', { amount, unit },
+      [line('licorice rope', amount * BASE[unit], `${fmt(amount)} ${unit}`)], ['cm']);
   },
   // Herb Pizza (area): a square with the same area as a rectangular tray, so side = √(l × w).
   herbpizza(rng, d) {
@@ -98,18 +102,6 @@ const MAKERS = {
         { a, b, total, unit: 'cL' }, [line(conc, a * m * 10), line(water, b * m * 10)], ['cL']);
     }
   },
-  juice(rng, d) {
-    const cap = capOf(d.vessel);
-    for (;;) {
-      const n = rng.int(...d.strength), c = stepPick(rng, d.concML), V = n * c;
-      if (V > cap || V < d.minML) continue;
-      const unit = rng.chance(d.litreChance) ? 'L' : 'cL';
-      const shown = fmt(V / BASE[unit]);
-      const [conc, water] = INGREDIENTS.juice;
-      return order('drink', 'juice', d.vessel, `${n}× concentrate: 1 part makes ${n} parts of juice. Make ${shown} ${unit}.`,
-        { n, total: Number(shown), unit }, [line(conc, c), line(water, V - c)], [unit]);
-    }
-  },
   fizz(rng, d) {
     const syrup = rng.int(...d.syrupCL), soda = stepPick(rng, d.sodaML);
     const [s1, s2] = INGREDIENTS.fizz;
@@ -117,6 +109,16 @@ const MAKERS = {
       [line(s1, syrup * 10, `${syrup} cL`), line(s2, soda, `${fmt(soda)} mL`)]);
   },
 };
+function densityOrder(rid) {
+  return (rng, d) => {
+    const V = stepPick(rng, d.syrupML), rho = rng.pick(d.rho), total = stepPick(rng, d.totalML);
+    const gPerML = d.rhoUnit === 'kg/m³' ? rho / 1000 : rho;
+    const mass = Number((V * gPerML).toFixed(6));
+    const [syrup, top] = INGREDIENTS[rid];
+    return order('drink', rid, d.vessel, `${fmt(mass)} g of ${syrup} (ρ = ${fmt(rho)} ${d.rhoUnit}), topped up with ${top} to ${fmt(total)} mL.`,
+      { mass, rho, total }, [line(syrup, V), line(top, total - V)], ['g', d.rhoUnit]);
+  };
+}
 // units: { unit: weight }
 function pickUnit(rng, units) {
   const e = Object.entries(units), total = e.reduce((a, [, w]) => a + w, 0);

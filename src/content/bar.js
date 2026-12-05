@@ -1,19 +1,22 @@
 // Names, icons and colours for the Bar. Numbers live in B.recipes / B.stock / B.shop.
+// Icons are kept to emoji that Windows 10 shows (Emoji 11 or older, no new ZWJ sequences).
 export const RECIPES = {
   water: { name: 'Station Water', icon: '💧', blurb: 'Recycled, filtered, mostly fine. Read the glass.' },
   breadstick: { name: 'Breadstick', icon: '🥖', blurb: 'From the snack extruder, along a ruler in cm. Orders come in mm, cm or m.' },
-  pizza: { name: 'Sheet Pizza', icon: '🍕', blurb: 'A square pizza from the pizza press, ordered by area. Hold too long and it gets… large.' },
   coffee: { name: 'Instant Coffee', icon: '☕', blurb: 'Concentrate and hot water in parts: "1 to 4, 25 cL". The mug is marked in centilitres.' },
-  juice: { name: 'Synth Juice', icon: '🧃', blurb: 'Concentrate at so-many times strength, watered down to a size the customer names.' },
-  cooler: { name: 'Mint Cooler', icon: '🍹', blurb: 'Mint syrup measured by mass (with its density), topped up with soda. Better mint, better price.' },
-  herbpizza: { name: 'Herb Pizza', icon: '🌿', blurb: 'A square pizza with the same area as the tray the customer names. Better basil, better price.' },
+  pizza: { name: 'Sheet Pizza', icon: '🍕', blurb: 'A square pizza from the pizza press, ordered by area. Hold too long and it gets… large.' },
+  cordial: { name: 'Berry Cordial', icon: '🍷', blurb: 'The syrup is measured by mass: use its density to find the volume, then top up with water.' },
+  licorice: { name: 'Licorice Rope', icon: '🍬', blurb: 'An old Earth recipe in inches and feet. The extruder\'s ruler is in cm.' },
   fizz: { name: 'Ration Fizz', icon: '🥤', blurb: 'A metric recipe, poured into an old Earth tumbler marked in fluid ounces.' },
+  herbpizza: { name: 'Herb Pizza', icon: '🌿', blurb: 'A square pizza with the same area as the tray the customer names. Better basil, better price.' },
+  cooler: { name: 'Mint Cooler', icon: '🍹', blurb: 'Mint syrup by mass, its density in kg/m³ this time, topped up with soda. Better mint, better price.' },
 };
 // Ingredients of each recipe, in pouring order.
 export const INGREDIENTS = {
-  water: ['water'], breadstick: ['breadstick'], pizza: ['pizza'], coffee: ['coffee concentrate', 'hot water'], juice: ['juice concentrate', 'water'], fizz: ['ration syrup', 'soda water'], cooler: ['mint syrup', 'soda water'], herbpizza: ['herb pizza'],
+  water: ['water'], breadstick: ['breadstick'], pizza: ['pizza'], coffee: ['coffee concentrate', 'hot water'], cordial: ['cordial syrup', 'water'],
+  licorice: ['licorice rope'], fizz: ['soda syrup', 'soda water'], cooler: ['mint syrup', 'soda water'], herbpizza: ['herb pizza'],
 };
-export const RECIPE_ORDER = ['water', 'breadstick', 'pizza', 'coffee', 'juice', 'fizz', 'cooler', 'herbpizza'];
+export const RECIPE_ORDER = ['water', 'breadstick', 'coffee', 'pizza', 'cordial', 'licorice', 'fizz', 'herbpizza', 'cooler'];
 // What each station is called on screen.
 export const STATIONS = { glass: 'glass', mug: 'mug', tumbler: 'tumbler', ruler: 'snack extruder', board: 'pizza press' };
 // The pizza press, overdone: [side in cm, what it's become].
@@ -21,19 +24,19 @@ export const PRESS_SIZES = [[60, 'It no longer fits on the board.'], [100, "That
   [350, "That's a rug for the cargo bay."], [550, 'The press has jammed. Someone call Cargo.']];
 
 export const COLOURS = {
-  water: '#9fd8ff', 'hot water': '#d8eef8', 'coffee concentrate': '#5a3418', 'juice concentrate': '#ff9a3c',
-  'ration syrup': '#d03a7a', 'soda water': '#cfeeff', breadstick: '#e2b36b', pizza: '#e8a33c', 'mint syrup': '#3fd18a', 'herb pizza': '#e8a33c',
+  water: '#9fd8ff', 'hot water': '#d8eef8', 'coffee concentrate': '#5a3418', 'cordial syrup': '#8a1f4a', 'licorice rope': '#3a1020',
+  'soda syrup': '#d03a7a', 'soda water': '#cfeeff', breadstick: '#e2b36b', pizza: '#e8a33c', 'mint syrup': '#3fd18a', 'herb pizza': '#e8a33c',
 };
 
 export const SHOP = {
   hydroponics: { name: 'Hydroponics bay', icon: '🌱', blurb: 'Dark since the accident. Fresh mint and basil need it.' },
-  glasses: { name: 'Real glasses', icon: '🥛', blurb: 'Paper cups are fine for water. Anything else needs a glass.' },
-  slot3: { name: 'Counter extension', icon: '🪑', blurb: 'Room for a third drink on the menu.' },
-  slot4: { name: 'Second counter', icon: '🪑', blurb: 'Room for a fourth drink on the menu.' },
+  slot3: { name: 'Counter extension', icon: '🔧', blurb: 'Room for a third machine on the menu.' },
+  slot4: { name: 'Second counter', icon: '🔧', blurb: 'Room for a fourth machine on the menu.' },
 };
 
 export const MACHINES = {
-  water: 'Water dispenser', breadstick: 'Auto-extruder', pizza: 'Pizza robot', coffee: 'Coffee maker', cooler: 'Cooler tap', herbpizza: 'Herb press', juice: 'Juice mixer', fizz: 'Fizz fountain',
+  water: 'Water dispenser', breadstick: 'Auto-extruder', pizza: 'Pizza robot', coffee: 'Coffee maker', cordial: 'Cordial doser', licorice: 'Rope extruder',
+  fizz: 'Fizz fountain', cooler: 'Cooler tap', herbpizza: 'Herb press',
 };
 
 // Customers at the counter. Purely flavour.
@@ -66,9 +69,9 @@ export const REACTIONS = {
 
 // Customer types (numbers in B.customers). hint: what the card says about them.
 export const CUSTOMER_TYPES = {
-  crew: { name: 'Crew', icon: '🧑‍🚀', hint: 'a regular' },
+  crew: { name: 'Crew', icon: '👷', hint: 'a regular' },
   cadet: { name: 'Cadet', icon: '🧒', hint: 'very patient, small budget' },
-  engineer: { name: 'Engineer', icon: '🛠️', hint: 'tips ×3' },
+  engineer: { name: 'Engineer', icon: '🔧', hint: 'tips ×3' },
   tourist: { name: 'Tourist', icon: '📸', hint: 'pays well' },
   officer: { name: 'Officer', icon: '🎖️', hint: 'needs 90%' },
 };
