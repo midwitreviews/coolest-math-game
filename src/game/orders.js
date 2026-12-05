@@ -84,6 +84,13 @@ const MAKERS = {
     return order('snack', 'firestick', d.vessel, 'Written in scientific notation.', { cm, unit },
       [line('fire stick', cm, `${sci(cm / BASE[unit])} ${unit}`)], ['cm']);
   },
+  tonic(rng, d) {
+    let r, t;
+    do { r = stepPick(rng, d.rate); t = stepPick(rng, d.sec); } while (r * t > d.maxML);
+    const cL = rng.chance(d.cLChance);
+    return order('drink', 'tonic', d.vessel, `The tonic tap runs at ${cL ? fmt(r / 10) : fmt(r)} ${cL ? 'cL/s' : 'mL/s'}. Pour for ${fmt(t)} s.`, { r, t, cL },
+      [line('tonic', r * t)], cL ? ['cL'] : []);
+  },
   tea(rng, d) {
     const V = stepPick(rng, d.extractML), total = stepPick(rng, d.totalML);
     const vu = rng.pick(['m³', 'cm³']), tu = vu === 'cm³' ? 'dm³' : rng.pick(['dm³', 'cm³']);

@@ -118,7 +118,7 @@ test('recipe paths: one per machine, each recipe after the one before, paid by t
   assert.ok(!unlockOpen(s, 'licorice'), 'licorice is paid in basil');
   for (const p of ['basil', 'berry', 'chili', 'tea']) assert.ok(buyPlant(s, p), p);
   for (const p of ['mint', 'basil', 'berry', 'chili', 'tea']) s.produce[p] = 1000;
-  learn(s, 'licorice', 'herbpizza', 'firestick', 'cordial', 'cooler', 'tea');
+  learn(s, 'licorice', 'herbpizza', 'firestick', 'cordial', 'cooler', 'tea', 'tonic');
   assert.ok(RECIPE_ORDER.every(r => s.recipes[r].unlocked));
 });
 

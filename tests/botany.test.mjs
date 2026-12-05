@@ -45,6 +45,9 @@ function tagAnswer(text) {
     assert.ok(H > h1 && H < h2, `harvest on the second piece: ${text}`);
     return { H, t: t1 + (H - h1) * (t2 - t1) / (h2 - h1) };
   }
+  // a pod: seeds fired sideways fall like dropped ones, t = √(2h/g); or sideways, t = d ÷ v
+  m = /^Its pod is ([\d.]+) cm up and fires seeds sideways at ([\d.]+) cm\/s\. (?:Spin gravity here is ([\d.]+) cm\/s²|They land ([\d.]+) cm away)\. Catch them when they land\.$/.exec(text);
+  if (m) return { H: 0, t: m[3] ? Math.sqrt(2 * m[1] / m[3]) : m[4] / m[2] };
   assert.fail(`tag text: ${text}`);
 }
 
@@ -58,7 +61,7 @@ test('harvest tags: the timer answer matches what the tag says', () => {
     close(heightAt(t, t.answer), want.H, `the plant reaches the line at the answer (${t.text})`);
     assert.ok(want.H <= 50, 'fits the tray ruler');
   }
-  assert.deepEqual([...kinds].sort(), ['accel', 'avg', 'graph', 'steady', 'vine']);
+  assert.deepEqual([...kinds].sort(), ['accel', 'avg', 'graph', 'pod', 'steady', 'vine']);
 });
 
 test('fertilized plants speed up; graph plants change rate at the kink', () => {
@@ -168,8 +171,8 @@ test('customer types: pay, pass mark and patience come from the balance table', 
 test('repair job: pays to start, keeps progress, opens Botany when done', () => {
   const s = newState(), rng = new RNG(14);
   s.money = 1e6;
-  assert.ok(!startJob(s, 'hydroponics'), 'needs the Fizz (density) learned first');
-  unlockRecipe(s, 'coffee'); unlockRecipe(s, 'fizz');
+  assert.ok(!startJob(s, 'hydroponics'), 'needs Cargo\'s drift launches first (the exam is on vectors)');
+  s.cargo.open = true; s.cargo.twists.relay = true; s.cargo.twists.drift = true;
   s.money = B.restore.hydroponics.cost - 1;
   assert.ok(!startJob(s, 'hydroponics'), 'needs the money');
   s.money = B.restore.hydroponics.cost;
@@ -178,7 +181,7 @@ test('repair job: pays to start, keeps progress, opens Botany when done', () => 
   const p0 = jobProblem(s, 'hydroponics', rng);
   const miss = answerStep(s, 'hydroponics', p0, String(p0.answer * 1.5));
   assert.ok(!miss.pass); assert.equal(s.restore.hydroponics.step, 0);
-  for (let k = 0; k < 3; k++) {
+  for (let k = 0; k < 6; k++) {
     const p = jobProblem(s, 'hydroponics', rng);
     assert.ok(Number.isFinite(p.answer) && p.answer > 0 && p.prompt && p.steps.length);
     const r = answerStep(s, 'hydroponics', p, String(p.answer));

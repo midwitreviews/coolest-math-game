@@ -49,8 +49,10 @@ export function itemValue(s, rid) {
 export const ownsPlant = (s, pid) => !!s.botany.plants[pid].owned;
 export const ownedPlants = s => PLANT_ORDER.filter(p => ownsPlant(s, p));
 export const nextPlant = s => PLANT_ORDER.find(p => !ownsPlant(s, p)) ?? null;
+// Chapter 4 plants need the launch tower restored.
+export const plantLocked = (s, pid) => B.botany.ch4Plants.includes(pid) && !s.cargo?.ch4;
 export const plantCost = pid => B.botany.plantCost[pid] ?? 0;
-export function canBuyPlant(s, pid) { return s.botany.open && nextPlant(s) === pid && s.money >= plantCost(pid); }
+export function canBuyPlant(s, pid) { return s.botany.open && nextPlant(s) === pid && !plantLocked(s, pid) && s.money >= plantCost(pid); }
 export function buyPlant(s, pid) {
   if (!canBuyPlant(s, pid)) return false;
   s.money -= plantCost(pid); s.botany.plants[pid].owned = true;
@@ -58,12 +60,13 @@ export function buyPlant(s, pid) {
 }
 
 // ---- the harvest ---------------------------------------------------------------------
-// Five kinds of plant (B.plants[*].kind), each a Chapter 2–3 move:
+// Six kinds of plant (B.plants[*].kind), each a Chapter 2–4 move:
 //   steady (default) — constant rate in its own unit:   t = Δh ÷ v
 //   avg    — two readings dt apart:                      v = rise ÷ dt, then t = (H − now) ÷ v
 //   vine   — climbs a slanted trellis at v:              upward rate v·sin(angle from floor)
 //   accel  — fertilized, constant acceleration:          h0 + v0·t + ½·a·t² = H
 //   graph  — two straight pieces on an x–t graph:        t = t1 + (H − h1) ÷ slope₂
+//   pod    — seeds fired sideways from height h (Ch4):   t = √(2h ÷ g), or t = d ÷ v
 // Every task has .text (what the tag says) and .answer (seconds). Heights are in cm.
 const MAKE_TASK = {
   steady(pid, d, rng) {
@@ -98,6 +101,17 @@ const MAKE_TASK = {
       return { kind: 'vine', pid, v, angle, upright, h0, H, rate, answer,
         text: `Climbs its trellis at ${fmt(v)} mm/s; the trellis leans ${angle}° from ${upright ? 'upright' : 'the floor'}. It's ${fmt(h0)} cm tall. Harvest it at ${fmt(H)} cm.` };
     }
+  },
+  pod(pid, d, rng) {
+    const h = stepPick(rng, d.h), v = stepPick(rng, d.v);
+    if (rng.chance(d.distChance)) {
+      const dist = stepPick(rng, d.d), answer = dist / v;
+      return { kind: 'pod', pid, h0: h, H: 0, g: 2 * h / answer ** 2, answer,
+        text: `Its pod is ${fmt(h)} cm up and fires seeds sideways at ${fmt(v)} cm/s. They land ${fmt(dist)} cm away. Catch them when they land.` };
+    }
+    const g = stepPick(rng, d.g), answer = Math.sqrt(2 * h / g);
+    return { kind: 'pod', pid, h0: h, H: 0, g, answer,
+      text: `Its pod is ${fmt(h)} cm up and fires seeds sideways at ${fmt(v)} cm/s. Spin gravity here is ${fmt(g)} cm/s². Catch them when they land.` };
   },
   accel(pid, d, rng) {
     for (;;) {
@@ -140,6 +154,7 @@ export function heightAt(task, t) {
     const [[, h0], [t1, h1], [t2, h2]] = task.pts;
     return t <= t1 ? h0 + (h1 - h0) / t1 * t : h1 + (h2 - h1) / (t2 - t1) * (t - t1);
   }
+  if (task.kind === 'pod') return Math.max(0, task.h0 - 0.5 * task.g * t * t); // the seeds' height as they fall
   if (task.kind === 'avg' || task.kind === 'vine') return task.h0 + task.rate * t;
   return task.h0 + task.rate * RATE_CM_S[task.rateUnit] * t;
 }

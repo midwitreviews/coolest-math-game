@@ -233,6 +233,22 @@ function scheduleCrisis(s, rng) {
   s.nextCrisisAt = s.time + gap;
 }
 
+// ---- the pantry ----------------------------------------------------------------------
+// Once Cargo is open, a machine on the menu with no customer to serve packs its dish for Cargo's
+// orders (DESIGN.md §9.1), at rate orders/second, up to B.cargo.pantryCap. Packing uses stock.
+// Fractions carry over in s.cargo.packProg, so one long step equals many short ones.
+export function packDishes(s, rid, dt, rate) {
+  const c = s.cargo;
+  if (!c?.open || !running(s, rid) || rate <= 0) return 0;
+  const have = c.pantry[rid] ?? 0;
+  if (have >= B.cargo.pantryCap) { c.packProg[rid] = 0; return 0; }
+  let prog = (c.packProg[rid] ?? 0) + dt * rate;
+  const n = Math.min(Math.floor(prog + 1e-9), Math.floor(stockLeft(s, rid)), B.cargo.pantryCap - have);
+  if (n > 0) { useStock(s, rid, n); c.pantry[rid] = have + n; prog -= n; }
+  c.packProg[rid] = Math.min(prog, 1);
+  return n;
+}
+
 // ---- simulation --------------------------------------------------------------------
 // Away from the counter (page hidden or closed), machines serve the customers who order their
 // recipe at awayRate. Fractions carry over in s.progress, so one long step equals many short ones.
@@ -240,6 +256,7 @@ function serveAway(s, dt) {
   for (const rid of RECIPE_ORDER) {
     const rate = awayRate(s, rid);
     if (!rate) continue;
+    if (!running(s, rid)) continue;
     let prog = (s.progress[rid] ?? 0) + dt * rate;
     const n = Math.min(Math.floor(prog + 1e-9), Math.floor(stockLeft(s, rid)));
     if (n > 0) {
@@ -250,6 +267,7 @@ function serveAway(s, dt) {
       prog -= n;
     }
     s.progress[rid] = Math.min(prog, 1);
+    packDishes(s, rid, dt, 1 / machinePeriod(s, rid) - rate); // spare machine time packs dishes
   }
 }
 

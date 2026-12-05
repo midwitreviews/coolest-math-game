@@ -1,18 +1,21 @@
-// Cargo's rules (DESIGN.md §9): orders that take saving up, the launch minigame (Chapter 2:
-// vectors), crates of materials and Bar ingredients, autopilot launchers, launch twists, and the
+// Cargo's rules (DESIGN.md §9): orders that take saving up (packed Bar dishes, plants, money), the
+// launch minigame (Chapter 2: vectors; Chapter 4: motion in 2D, after the launch tower), crates of materials and Bar ingredients, autopilot launchers, launch twists, and the
 // Cargo shop's upgrades. Pure functions of (state, rng); no DOM.
 //
 // The launch: the receiving ship sits at an (east, north) offset in km; the player types the launch
 // angle, measured from east toward north: θ = atan(north ÷ east). Twists change how the offset is
-// found: a relay route adds two displacement vectors; drift subtracts the station's own motion.
+// found: a relay route adds two displacement vectors; drift subtracts the station's own motion; a
+// moving ship is aimed at where it will be (x + uT); against a sideways current the heading has
+// sin θ = w ÷ v, so the package's actual path runs straight to the ship.
 // tests/cargo.test.mjs rechecks every launch by reading the numbers back out of its text.
 import { B } from '../balance.js';
 import { PLANT_ORDER } from '../content/botany.js';
 import { clamp } from '../lib/grading.js';
 import { ownedPlants, MAX_GRADE } from './botany.js';
+import { RECIPE_ORDER } from '../content/bar.js';
 
 export const MATERIALS = ['scrap', 'wire', 'gears', 'circuits'];
-export const TWISTS = ['fixed', 'relay', 'drift'];
+export const TWISTS = ['fixed', 'relay', 'drift', 'moving', 'current'];
 const f = x => String(Number(x.toFixed(6)));
 const P = (rng, [lo, hi, step]) => Number((lo + step * rng.int(0, Math.round((hi - lo) / step))).toFixed(6));
 const deg = r => r * 180 / Math.PI;
@@ -20,25 +23,31 @@ const deg = r => r * 180 / Math.PI;
 export function newCargo() {
   const launchers = {};
   for (const t of TWISTS) launchers[t] = { owned: false, made: 0, recent: [], quality: 0 };
-  return { open: false, orders: [], filled: 0, pending: [], materials: Object.fromEntries(MATERIALS.map(m => [m, 0])),
-    twists: { fixed: true, relay: false, drift: false }, launchers, crates: 0 };
+  return { open: false, ch4: false, orders: [], filled: 0, pending: [], materials: Object.fromEntries(MATERIALS.map(m => [m, 0])),
+    twists: Object.fromEntries(TWISTS.map(t => [t, t === 'fixed'])), launchers, crates: 0,
+    pantry: {}, packProg: {} }; // dishes packed by idle Bar machines, by recipe (see bar.js packDishes)
 }
 
 // ---- orders --------------------------------------------------------------------------
 export const twistsOpen = s => TWISTS.filter(t => s.cargo.twists[t]);
 export function makeCargoOrder(s, rng) {
   const c = s.cargo, twist = rng.pick(twistsOpen(s)), size = Math.pow(B.cargo.orderGrowth, c.filled) * B.cargo.twists[twist].mult;
-  const own = ownedPlants(s), kinds = Math.min(own.length, rng.chance(0.5) ? 2 : 1);
-  const plants = {};
-  for (const p of [...own].sort(() => rng.float(-1, 1)).slice(0, kinds)) plants[p] = Math.ceil(rng.int(...B.cargo.orderPlants) * size);
+  const shuffle = a => a.map(x => [rng.float(0, 1), x]).sort((p, q) => p[0] - q[0]).map(([, x]) => x);
+  // Dishes from machines that pack (calibrated, bought); plants once the bay grows them.
+  const packers = RECIPE_ORDER.filter(r => s.recipes[r].machine && s.recipes[r].made >= B.bar.calibrateRuns), own = ownedPlants(s);
+  const dishes = {}, plants = {};
+  const nDish = Math.min(packers.length, own.length ? 1 : rng.chance(0.5) ? 2 : 1), nPlant = Math.min(own.length, packers.length ? 1 : rng.chance(0.5) ? 2 : 1);
+  for (const r of shuffle(packers).slice(0, nDish)) dishes[r] = Math.ceil(rng.int(...B.cargo.orderDishes) * size);
+  for (const p of shuffle(own).slice(0, nPlant)) plants[p] = Math.ceil(rng.int(...B.cargo.orderPlants) * size);
   const money = Math.ceil(rng.int(...B.cargo.orderMoney) * size / 5) * 5;
-  return { id: ++s.orderSeq, twist, plants, money };
+  return { id: ++s.orderSeq, twist, dishes, plants, money };
 }
 export function refillOrders(s, rng) {
   const c = s.cargo;
   while (c.orders.length < B.cargo.orders) c.orders.push(makeCargoOrder(s, rng));
 }
-export const canFill = (s, o) => s.money >= o.money && Object.entries(o.plants).every(([p, n]) => s.produce[p] >= n);
+export const canFill = (s, o) => s.money >= o.money && Object.entries(o.plants).every(([p, n]) => s.produce[p] >= n)
+  && Object.entries(o.dishes ?? {}).every(([r, n]) => (s.cargo.pantry[r] ?? 0) >= n);
 // Filling an order pays for it now; the crate comes after the launch. The plants' average grade
 // (as a share of ω) goes with it and improves the crate.
 export function fillOrder(s, id, rng) {
@@ -48,6 +57,7 @@ export function fillOrder(s, id, rng) {
   s.money -= o.money;
   let n = 0, g = 0;
   for (const [p, k] of Object.entries(o.plants)) { s.produce[p] -= k; n += k; g += k * s.botany.plants[p].grade; }
+  for (const [r, k] of Object.entries(o.dishes ?? {})) s.cargo.pantry[r] -= k;
   const launch = { id: o.id, twist: o.twist, gradeShare: n ? g / n / MAX_GRADE : 0 };
   c.orders.splice(i, 1);
   c.filled++;
@@ -78,6 +88,23 @@ const MAKE_LAUNCH = {
       if (x < 60 || y < 40) continue;
       return { x, y, ship: [X, Y], drift: [dx, dy],
         text: `The ship is ${f(X)} km east and ${f(Y)} km north. During the flight the station drifts ${f(dx)} km east and ${f(dy)} km north, and the package keeps that drift.` };
+    }
+  },
+  moving(rng) {
+    const x0 = P(rng, B.cargo.ship.x), y0 = P(rng, B.cargo.ship.y), u = P(rng, B.cargo.moving.u), T = P(rng, B.cargo.moving.T), east = rng.chance(0.5);
+    const x = east ? x0 + u * T : x0, y = east ? y0 : y0 + u * T;
+    return { x, y, ship: [x0, y0], vel: east ? [u, 0] : [0, u], T,
+      text: `The ship is ${f(x0)} km east and ${f(y0)} km north, flying ${east ? 'east' : 'north'} at ${f(u)} km/s. The package takes ${f(T)} s to get there: aim at where the ship will be.` };
+  },
+  current(rng) {
+    for (;;) {
+      const D = P(rng, B.cargo.current.D), v = P(rng, B.cargo.current.v), w = P(rng, B.cargo.current.w);
+      if (w / v > 0.6) continue;
+      // Heading north of east with sin θ = w/v cancels the station's southward drift: the actual
+      // velocity points due east at √(v² − w²), so the flight takes T = D ÷ √(v² − w²).
+      const T = D / Math.sqrt(v * v - w * w);
+      return { x: D, y: w * T, ship: [D, 0], drift: [0, -w * T], v, w, D,
+        text: `The ship is ${f(D)} km due east. The package flies at ${f(v)} km/s relative to the station, and the station is drifting south at ${f(w)} km/s, carrying the package with it. Aim north of east so it goes straight to the ship.` };
     }
   },
 };
@@ -151,16 +178,24 @@ export function autoLaunch(s, rng) {
 }
 
 // ---- twists and the Cargo shop ------------------------------------------------------------
-// Twists are bought with plants in the Hydroponics shop: relay after fixed, drift after relay.
+// Twists come in order. Chapter 2 twists cost money (the Bar shop); Chapter 4 twists cost plants
+// (the Hydroponics shop) and need the launch tower restored.
+export const twistSoldIn = t => (B.cargo.twists[t].unlock?.plant ? 'hydro' : 'bar');
 export function twistOpen(s, t) {
-  const u = B.cargo.twists[t].unlock, i = TWISTS.indexOf(t);
-  return s.cargo.open && !s.cargo.twists[t] && !!u && s.cargo.twists[TWISTS[i - 1]] && s.botany.plants[u.plant].owned;
+  const d = B.cargo.twists[t], u = d.unlock, i = TWISTS.indexOf(t);
+  if (!s.cargo.open || s.cargo.twists[t] || !u || !s.cargo.twists[TWISTS[i - 1]]) return false;
+  if (d.ch >= 4 && !s.cargo.ch4) return false;
+  return !u.plant || !!s.botany.plants[u.plant].owned;
 }
-export const canUnlockTwist = (s, t) => twistOpen(s, t) && s.produce[B.cargo.twists[t].unlock.plant] >= B.cargo.twists[t].unlock.n;
+export const canUnlockTwist = (s, t) => {
+  const u = B.cargo.twists[t].unlock;
+  return twistOpen(s, t) && (u.plant ? s.produce[u.plant] >= u.n : s.money >= u.money);
+};
 export function unlockTwist(s, t) {
   if (!canUnlockTwist(s, t)) return false;
   const u = B.cargo.twists[t].unlock;
-  s.produce[u.plant] -= u.n; s.cargo.twists[t] = true;
+  if (u.plant) s.produce[u.plant] -= u.n; else s.money -= u.money;
+  s.cargo.twists[t] = true;
   return true;
 }
 export const upgradeOwned = (s, id) => !!s.owned[id];

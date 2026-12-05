@@ -88,6 +88,8 @@ export const B = {
       cm: [12, 48, 0.5], units: { m: 3, mm: 3, cm: 1 } },
     tea: { value: 8, plant: 'tea', machine: 300, vessel: 'glass', // cubic units: cm³, dm³, m³
       extractML: [20, 60, 5], totalML: [180, 250, 10] },
+    // Chapter 3 at the bar: a tap pours at a steady rate; volume = rate × time. rate in mL/s.
+    tonic: { value: 9, machine: 350, vessel: 'glass', rate: [10, 40, 2.5], sec: [2, 8, 0.5], maxML: 280, cLChance: 0.4 },
     cooler: { value: 6, plant: 'mint', machine: 150, vessel: 'glass', // density again, ρ in kg/m³
       syrupML: [20, 60, 5], rho: [1200, 1250, 1300, 1350, 1400], rhoUnit: 'kg/m³', totalML: [180, 250, 10] },
   },
@@ -96,7 +98,7 @@ export const B = {
   // Bar's own shop only for the first few (before any other department is open); `plant`/`n` is paid
   // in plants in the Hydroponics shop. A produce recipe also needs its plant growing.
   paths: {
-    drink: ['water', 'coffee', 'fizz', 'cordial', 'cooler', 'tea'],
+    drink: ['water', 'coffee', 'fizz', 'cordial', 'cooler', 'tea', 'tonic'],
     snack: ['breadstick', 'pizza', 'licorice', 'herbpizza', 'firestick'],
   },
   unlocks: {
@@ -110,6 +112,7 @@ export const B = {
     cordial: { plant: 'berry', n: 12 },
     cooler: { plant: 'mint', n: 25 },
     tea: { plant: 'tea', n: 20 },
+    tonic: { plant: 'tea', n: 30 },     // Chapter 3's recipe, sold by Botany
   },
   // Ingredient stock: what an order uses up (water is free; produce comes from Botany). pack:
   // servings per purchase, cost: $, starter: free servings that come with learning the recipe.
@@ -131,7 +134,8 @@ export const B = {
   botany: {
     trays: [0, 150, 400, 900], // $ for each tray (the first is free with the bay), bought in the Bar's shop
     // New plants, bought with money in the Bar's shop, each after the one before (mint comes with the bay).
-    plantCost: { basil: 150, berry: 300, chili: 700, tea: 1500 },
+    plantCost: { basil: 150, berry: 300, chili: 700, tea: 1500, puffball: 4000 },
+    ch4Plants: ['puffball'],   // these need the launch tower restored (Chapter 4)
     harvestTol: 0.1,           // relative timer error at which a harvest's accuracy reaches 0
     perfectErr: 0.02,          // within this, a perfect harvest
     growAnimSec: 3,            // a manual grow plays out in this many real seconds, whatever the timer
@@ -159,16 +163,19 @@ export const B = {
       h0: [2, 5, 1], height: [15, 45] },
     // Growth graph (Chapter 3, reading x–t graphs): two straight pieces; the lamps change at the kink.
     // v1, v2 in cm/s; t1 (the kink) and the graph's end, in s.
+    // Chapter 4 (projectiles): the pod fires seeds sideways from height h; they land after
+    // t = √(2h ÷ g) whatever their sideways speed; or, given where they land, t = d ÷ v.
+    puffball: { kind: 'pod', yield: 4, growSec: 90, harvester: 250, h: [20, 45, 1], g: [20, 120, 10], v: [5, 30, 5], distChance: 0.4, d: [10, 40, 1] },
     tea: { kind: 'graph', yield: 4, growSec: 70, harvester: 150, v1: [1, 4, 0.5], v2: [0.5, 4, 0.5], t1: [3, 8], span: [4, 10],
       h0: [2, 6, 1], height: [15, 45] },
   },
 
   // ---- Restoration (DESIGN.md §11) ------------------------------------
   restore: {
-    hydroponics: { cost: 30, passErr: 0.02, needs: 'fizz' }, // $ to start the repair job; a step passes within
-                               // this relative error; the doser is dosed by mass, so it needs the Fizz (density) first
-    // The cargo hold tests what Botany taught (Chapters 2–3), so it needs every plant met: Tea is the last.
-    cargo: { cost: 2000, passErr: 0.02, needsPlant: 'tea' },
+    // cost: $ to start; a step passes within passErr (relative). Each job tests what came before it.
+    cargo: { cost: 120, passErr: 0.02, needs: 'fizz' },         // Chapter 1; the fuel is mixed by mass, so the Fizz (density) first
+    hydroponics: { cost: 600, passErr: 0.02, needsTwist: 'drift' }, // Chapter 2: halfway through Cargo, once both Chapter 2 twists are met
+    tower: { cost: 3000, passErr: 0.02, needsPlant: 'tea' },     // Chapter 3: once every plant is growing (Tea is the last)
   },
 
   // ---- Cargo (DESIGN.md §9) --------------------------------------------
@@ -184,15 +191,24 @@ export const B = {
     drift: [20, 140, 5],       // how far the station drifts during the flight, per axis
     launchTolDeg: 4,           // angle error at which a launch's accuracy reaches 0 (a miss still delivers)
     perfectDeg: 0.3,
-    // Twists: bigger orders and better crates. relay and drift are bought in the Hydroponics shop.
+    // Twists: new ways to launch, each with bigger orders and better crates (DESIGN.md §9.1).
+    // Chapter 2 twists are bought with money in the Bar shop; Chapter 4 twists (after the launch
+    // tower repair) with plants in the Hydroponics shop.
     twists: {
-      fixed: { mult: 1 },
-      relay: { mult: 1.5, unlock: { plant: 'berry', n: 40 } },
-      drift: { mult: 2, unlock: { plant: 'chili', n: 40 } },
+      fixed: { mult: 1, ch: 2 },
+      relay: { mult: 1.5, ch: 2, unlock: { money: 300 } },
+      drift: { mult: 2, ch: 2, unlock: { money: 900 } },
+      moving: { mult: 2.6, ch: 4, unlock: { plant: 'berry', n: 60 } },
+      current: { mult: 3.2, ch: 4, unlock: { plant: 'puffball', n: 40 } },
     },
+    moving: { u: [5, 30, 1], T: [8, 30, 1] },      // the ship's speed (km/s) and the flight time (s)
+    current: { D: [300, 900, 10], v: [10, 25, 1], w: [2, 9, 1] }, // ship due east (km); package and station speeds (km/s)
+    // Orders: Bar dishes packed by idle machines (the pantry), plants once the bay is open, and money.
+    orderDishes: [8, 16],      // of each dish, for the first order
+    pantryCap: 300,            // a machine stops packing its dish once the pantry holds this many
     // Autopilot launchers: Cargo's machines, one per twist, bought in the Bar shop. Calibrated by
     // calibrateRuns good hand launches; then they launch that twist's filled orders on their own.
-    autopilot: { fixed: 500, relay: 1200, drift: 2500 },
+    autopilot: { fixed: 250, relay: 700, drift: 1500, moving: 4000, current: 8000 },
     // Crates. rarity: from launch accuracy and the plants' grades; each rarity multiplies contents.
     rarity: [
       { at: 0, mult: 1 },      // common

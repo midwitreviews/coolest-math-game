@@ -49,6 +49,11 @@ function expected(o) {
       const V = +m[1] / gPerML;
       return [V, +m[6] - V];
     }
+    case 'tonic': {
+      const m = /^The tonic tap runs at ([\d.]+) (mL\/s|cL\/s)\. Pour for ([\d.]+) s\.$/.exec(t);
+      assert.ok(m, `tonic text: ${t}`);
+      return [+m[1] * (m[2] === 'cL/s' ? 10 : 1) * +m[3]];
+    }
     case 'herbpizza': {
       const m = /^A square herb pizza with the same area as a ([\d.]+) (mm|cm) × ([\d.]+) (mm|cm) tray\.$/.exec(t);
       assert.ok(m, `herbpizza text: ${t}`);

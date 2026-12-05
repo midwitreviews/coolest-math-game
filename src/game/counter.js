@@ -8,7 +8,8 @@
 // a reload.
 import { B } from '../balance.js';
 import { CUSTOMERS } from '../content/bar.js';
-import { hasStock, settleHand, running, machinePeriod, machineValue, useStock, recipeWeights } from './bar.js';
+import { hasStock, settleHand, running, machinePeriod, machineValue, useStock, recipeWeights, packDishes } from './bar.js';
+import { RECIPE_ORDER } from '../content/bar.js';
 import { makeOrder, gradeOrder } from './orders.js';
 
 export const streakMult = streak => Math.min(B.counter.streakMax, 1 + B.counter.streakStep * streak);
@@ -90,6 +91,8 @@ export function tickCounter(s, dt, rng, busyId = null, offTab = false) {
     o.machine = { left: machinePeriod(s, o.rid), total: machinePeriod(s, o.rid) };
     ev.push({ type: 'start', order: o });
   }
+  // Machines with nobody to serve pack their dish for Cargo (once the hold is open).
+  for (const rid of RECIPE_ORDER) if (running(s, rid) && !making(s, rid)) packDishes(s, rid, dt, 1 / machinePeriod(s, rid));
   if (c.t >= c.nextArrival) {
     const free = c.seats.indexOf(null);
     if (free >= 0) {

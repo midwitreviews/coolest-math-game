@@ -172,7 +172,7 @@ function trayCard(tr, i) {
     input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go(); } });
     controls = h('div.row', input, h('span.unit', 's'), btn('Start timer', go, 'primary'));
   }
-  const kind = { accel: ' · fertilized', vine: ' · on a trellis', avg: ' · two readings', graph: ' · growth graph' }[task.kind] ?? '';
+  const kind = { accel: ' · fertilized', vine: ' · on a trellis', avg: ' · two readings', graph: ' · growth graph', pod: ' · seed pod' }[task.kind] ?? '';
   const graph = task.kind === 'graph';
   return h('div.tray' + (graph ? '.wide' : ''), h('div.tray-head', h('b', `Tray ${i + 1}`), select),
     h('div.tray-body', tank, h('div.tray-side',
