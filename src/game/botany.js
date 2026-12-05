@@ -187,17 +187,20 @@ export function buyHarvester(s, pid) {
   return true;
 }
 // Produce per second from automated trays.
-export const producePerSec = (s, pid) => s.botany.trays.filter(tr => tr.plant === pid && harvesterRuns(s, pid)).length * B.plants[pid].yield / B.plants[pid].growSec;
+// Cargo's upgrades (DESIGN.md §9.1): reflector foil speeds automated trays; bigger hoppers add to each automatic harvest.
+const autoSec = (s, pid) => B.plants[pid].growSec * (s.owned.foil ? B.cargoShop.foil.growSpeed : 1);
+const autoYield = (s, pid) => B.plants[pid].yield + (s.owned.hopper ? B.cargoShop.hopper.autoYield : 0);
+export const producePerSec = (s, pid) => s.botany.trays.filter(tr => tr.plant === pid && harvesterRuns(s, pid)).length * autoYield(s, pid) / autoSec(s, pid);
 
 // Idle growth: each tray whose plant has a running auto-harvester harvests every growSec, at the
 // plant's normal yield. Runs offline too (it's part of simulate).
 export function growTrays(s, dt) {
   for (const tr of s.botany.trays) {
     if (!harvesterRuns(s, tr.plant)) continue;
-    const per = B.plants[tr.plant].growSec;
+    const per = autoSec(s, tr.plant);
     tr.prog += dt;
     const n = Math.floor(tr.prog / per);
-    if (n > 0) { s.produce[tr.plant] += n * B.plants[tr.plant].yield; tr.prog -= n * per; }
+    if (n > 0) { s.produce[tr.plant] += n * autoYield(s, tr.plant); tr.prog -= n * per; }
   }
 }
 

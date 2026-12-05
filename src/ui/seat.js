@@ -272,9 +272,10 @@ function makeArea(o) {
   const missing = blockedBy(o);
   if (missing) {
     return [title, card, h('div.panel.warnbox', h('p', `Out of ${missing}.`),
-      buyable(o.rid)
+      buyable(o.rid, G.s)
         ? btn(`Buy ${B.stock[o.rid].pack} ${missing} · ${cash(B.stock[o.rid].cost)}`, () => act(st => buyStock(st, o.rid)), 'primary', { 'data-cost': B.stock[o.rid].cost })
-        : btn(`Harvest ${missing} in the hydroponics bay`, () => showTab('hydro'), 'primary'))];
+        : B.stock[o.rid] ? btn(`Fill a Cargo order for more ${missing}`, () => showTab('cargo'), 'primary')
+          : btn(`Harvest ${missing} in the hydroponics bay`, () => showTab('hydro'), 'primary'))];
   }
   const view = VIEWS[v.kind](o), readout = h('div.readout'), total = h('div.small.dim');
   const [fast, slow] = LABELS[v.kind];

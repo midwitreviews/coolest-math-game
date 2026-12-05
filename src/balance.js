@@ -1,7 +1,7 @@
 // Every tunable number lives here. No magic numbers in game code.
 // Game numbers are first guesses for the milestone 2 prototype: tune them by playing.
 export const B = {
-  save: { key: 'station-save-v9', everySec: 5 },
+  save: { key: 'station-save-v10', everySec: 5 },
   tickMs: 250,                 // live simulation step
 
   // ---- The Bar (DESIGN.md §7) ----------------------------------------
@@ -167,6 +167,51 @@ export const B = {
   restore: {
     hydroponics: { cost: 30, passErr: 0.02, needs: 'fizz' }, // $ to start the repair job; a step passes within
                                // this relative error; the doser is dosed by mass, so it needs the Fizz (density) first
+    // The cargo hold tests what Botany taught (Chapters 2–3), so it needs every plant met: Tea is the last.
+    cargo: { cost: 2000, passErr: 0.02, needsPlant: 'tea' },
+  },
+
+  // ---- Cargo (DESIGN.md §9) --------------------------------------------
+  cargo: {
+    orders: 3,                 // orders on offer at once; they never expire
+    // An order asks for plants (1–2 kinds the bay grows) and money. Sizes grow with every order filled.
+    orderPlants: [12, 20],     // of each plant, for the first order
+    orderMoney: [60, 140],
+    orderGrowth: 1.2,          // each filled order makes later ones this many times bigger
+    // The launch (Chapter 2): set the angle, measured from east toward north. km offsets.
+    ship: { x: [150, 900, 10], y: [80, 800, 10] },
+    relayLeg: [80, 450, 10],   // each leg of a relay route, per axis
+    drift: [20, 140, 5],       // how far the station drifts during the flight, per axis
+    launchTolDeg: 4,           // angle error at which a launch's accuracy reaches 0 (a miss still delivers)
+    perfectDeg: 0.3,
+    // Twists: bigger orders and better crates. relay and drift are bought in the Hydroponics shop.
+    twists: {
+      fixed: { mult: 1 },
+      relay: { mult: 1.5, unlock: { plant: 'berry', n: 40 } },
+      drift: { mult: 2, unlock: { plant: 'chili', n: 40 } },
+    },
+    // Autopilot launchers: Cargo's machines, one per twist, bought in the Bar shop. Calibrated by
+    // calibrateRuns good hand launches; then they launch that twist's filled orders on their own.
+    autopilot: { fixed: 500, relay: 1200, drift: 2500 },
+    // Crates. rarity: from launch accuracy and the plants' grades; each rarity multiplies contents.
+    rarity: [
+      { at: 0, mult: 1 },      // common
+      { at: 0.45, mult: 1.5 }, // uncommon
+      { at: 0.68, mult: 2.2 }, // rare: a perfect launch of ungraded plants
+      { at: 0.9, mult: 3.5 },  // epic: needs good launches and well-graded plants
+    ],
+    gradeWeight: 0.3,          // rarity score = (1 − gradeWeight) × accuracy + gradeWeight × average grade share
+    // Bar ingredients in every crate (× rarity × twist). Once Cargo is open the Bar stops buying them.
+    crateStock: { 'snack dough': 30, 'coffee concentrate': 20, 'soda syrup': 20 },
+    crateMaterials: [3, 6],    // materials per crate (× rarity × twist)
+    circuitsFrom: 2,           // circuit boards only turn up in crates of this rarity or better
+  },
+  // Cargo's shop (materials): mechanical upgrades that make other departments better (DESIGN.md §9.1).
+  cargoShop: {
+    servos: { cost: { scrap: 8, gears: 4 }, machineSpeed: 0.8 },   // Bar machines take this × as long per order
+    coldtap: { cost: { wire: 6, circuits: 2 }, qualityFloor: 0.15 }, // + to the machine quality floor
+    foil: { cost: { scrap: 6, wire: 6 }, growSpeed: 0.8 },          // auto-harvested trays grow this × as long
+    hopper: { cost: { gears: 6, circuits: 2 }, autoYield: 1 },      // + plants per automatic harvest
   },
 
   // ---- Crises (DESIGN.md §6.3, CRISES.md) -----------------------------

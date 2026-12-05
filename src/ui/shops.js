@@ -15,6 +15,8 @@ import {
 import { h, btn } from './dom.js';
 import { act, costBtn } from './app.js';
 import { gradeBadge, gradedName, boost } from './hydro.js';
+import { TWISTS, canBuyLauncher, buyLauncher, twistOpen, canUnlockTwist, unlockTwist } from '../game/cargo.js';
+import { TWIST_INFO, AUTOPILOT_FLAVOR } from '../content/cargo.js';
 
 const MACHINE_NAMES = { drink: '🥤 Drink machine', snack: '🥖 Snack machine' };
 
@@ -42,7 +44,18 @@ const plantPrice = pr => `${pr.n} ${PLANTS[pr.plant].icon} ${PLANTS[pr.plant].na
 export function barShopSig() {
   const s = G.s;
   return JSON.stringify([Object.values(s.recipes).map(r => r.unlocked), s.owned, s.botany.open, s.botany.trays.length,
-    PLANT_ORDER.map(p => [s.botany.plants[p].owned, s.botany.plants[p].harvester])]);
+    PLANT_ORDER.map(p => [s.botany.plants[p].owned, s.botany.plants[p].harvester]), s.cargo.open, s.cargo.twists, TWISTS.map(t => s.cargo.launchers[t].owned)]);
+}
+// Cargo's autopilot launchers, one per twist the hold knows.
+function autopilots() {
+  const s = G.s;
+  if (!s.cargo.open) return [mystery('The cargo hold is dark. Restore it on its tab.', '📦')];
+  const list = TWISTS.filter(t => s.cargo.twists[t] && !s.cargo.launchers[t].owned).map(t => h('div.shopitem',
+    h('div', h('b', `🤖 Autopilot: ${TWIST_INFO[t].name.toLowerCase()}`), h('div.small.dim', `Launches ${TWIST_INFO[t].name.toLowerCase()} orders on its own once calibrated (${B.bar.calibrateRuns} good launches by hand).`),
+      h('div.small.dim.flavor', AUTOPILOT_FLAVOR)),
+    costBtn('Buy', B.cargo.autopilot[t], st => buyLauncher(st, t), '', !canBuyLauncher({ ...s, money: Infinity }, t))));
+  if (TWISTS.some(t => !s.cargo.twists[t])) list.push(mystery('More autopilots come with new launch twists.', '🤖'));
+  return list.length ? list : [h('div.small.ok', '✓ Every autopilot bought')];
 }
 export function barShop() {
   const s = G.s;
@@ -80,18 +93,31 @@ export function barShop() {
   }
   return [shopHead('🛒 Bar shop', '💵 Pays in money', '· sells upgrades for every department'),
     h('div.shop-sec', h('h4.sec', '🍸 For the Bar'), machines, slots),
-    h('div.shop-sec', h('h4.sec', '🌱 For Hydroponics'), hydro)];
+    h('div.shop-sec', h('h4.sec', '🌱 For Hydroponics'), hydro),
+    s.botany.open ? h('div.shop-sec', h('h4.sec', '📦 For Cargo'), autopilots()) : null];
 }
 
 // ---- the Hydroponics shop (plants) -----------------------------------------------------------
 export function hydroShopSig() {
   const s = G.s;
-  return JSON.stringify([s.botany.open, Object.values(s.recipes).map(r => r.unlocked), PLANT_ORDER.map(p => [Math.floor(s.produce[p]), s.botany.plants[p].owned, s.botany.plants[p].grade])]);
+  return JSON.stringify([s.botany.open, Object.values(s.recipes).map(r => r.unlocked), PLANT_ORDER.map(p => [Math.floor(s.produce[p]), s.botany.plants[p].owned, s.botany.plants[p].grade]), s.cargo.open, s.cargo.twists]);
 }
 function plantBtn(label, ok, fn) {
   const b = btn(label, () => act(fn), 'primary');
   b.disabled = !ok;
   return b;
+}
+// Launch twists, paid in plants: bigger orders and better crates. Why plants? Cargo has reasons.
+function twistsFor() {
+  const s = G.s;
+  if (!s.cargo.open) return [mystery('The cargo hold is dark.', '📦')];
+  const next = TWISTS.find(t => !s.cargo.twists[t]);
+  if (!next) return [h('div.small.ok', '✓ Every launch twist bought')];
+  const u = B.cargo.twists[next].unlock, tw = TWIST_INFO[next];
+  if (!twistOpen(s, next)) return [mystery(`Needs a plant you don't grow yet.`, tw.icon)];
+  return [h('div.shopitem', h('div', h('b', `${tw.icon} ${tw.name}`), h('div.small', `${tw.blurb} Orders ×${B.cargo.twists[next].mult} bigger, crates too.`), h('div.small.dim.flavor', tw.flavor)),
+    plantBtn(`Buy · ${plantPrice(u)}`, canUnlockTwist(s, next), st => unlockTwist(st, next))),
+  TWISTS.indexOf(next) < TWISTS.length - 1 ? mystery(null, '🌀') : null];
 }
 export function hydroShop() {
   const s = G.s;
@@ -120,6 +146,7 @@ export function hydroShop() {
   });
   return [shopHead('🛒 Hydroponics shop', '🌿 Pays in plants', '· sells upgrades for every department'),
     h('div.shop-sec', h('h4.sec', '🍸 For the Bar: new recipes'), recipes),
+    h('div.shop-sec', h('h4.sec', '📦 For Cargo: launch twists'), twistsFor()),
     h('div.shop-sec', h('h4.sec', '🌿 For Hydroponics: grades'), h('p.small.dim', 'A grade costs the plant itself and raises the value of every dish made with it.'), grades,
       ownedPlants(s).length < PLANT_ORDER.length ? mystery(null, '🌱') : null)];
 }

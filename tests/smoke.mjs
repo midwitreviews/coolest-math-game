@@ -213,6 +213,32 @@ await step('mint cooler at the counter', async () => {
   await shot('7-cooler.png');
   await serveOne();
 });
+await step('restore the cargo hold, fill an order, launch it', async () => {
+  await page.click('text=+$10k');
+  await page.click('.tab:has-text("Cargo")');
+  await page.click('button:has-text("Start the repair")');
+  for (let k = 0; k < 6; k++) {
+    await page.waitForSelector('.job input.ans', { timeout: 3000 });
+    if (k === 3) await shot('8a-cargo-exam.png');
+    await page.click('text=Solve (cargo)');
+    await page.click('.job button:has-text("Fix it")');
+    await page.waitForTimeout(200);
+    if (await page.$('.job .steps')) throw new Error(`cargo step ${k + 1}: the solver's answer was marked wrong (${await page.textContent('.job')})`);
+  }
+  await page.waitForSelector('.order', { timeout: 3000 });
+  await page.click('text=+10 produce'); await page.click('text=+10 produce'); await page.click('text=+$10k');
+  await page.click('.order.ready button');
+  await page.waitForSelector('.launch input.ans', { timeout: 3000 });
+  await page.click('text=Solve (cargo)');
+  await page.click('.launch button:has-text("Launch")');
+  await page.waitForTimeout(600);
+  await shot('8b-launch.png');
+  await page.waitForSelector('#toasts .crate', { timeout: 4000 });
+  if (!/Caught/.test(await page.textContent('#toasts'))) errors.push('a solved launch was not caught');
+  await shot('8c-crate.png');
+  await page.click('.tab:has-text("Bar")');
+  if (/\+20 coffee concentrate/.test(await page.textContent('#playside'))) errors.push('the Bar still buys ingredients after Cargo opened');
+});
 await step('skip', () => page.click('text=Skip 10 min'));
 await page.waitForTimeout(300);
 await shot('5-skip.png');

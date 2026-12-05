@@ -33,6 +33,7 @@ export const UNITS = {
   'g/mL': { name: 'grams per millilitre', kind: 'density', what: 'Density: how many grams each millilitre weighs. Water is 1 g/mL.' },
   'g/cm³': { name: 'grams per cubic centimetre', kind: 'density', what: 'Density. Since 1 cm³ = 1 mL, 1 g/cm³ = 1 g/mL.' },
   'kg/m³': { name: 'kilograms per cubic metre', kind: 'density', what: 'The SI unit of density. Water is 1000 kg/m³, so 1 g/mL = 1000 kg/m³.' },
+  'cm/s': { name: 'centimetres per second', kind: 'speed', what: 'Speed: centimetres covered each second. 100 cm/s = 1 m/s.' },
   'm/s': { name: 'metres per second', kind: 'speed', what: 'Speed or velocity: metres covered each second. Walking is about 1.4 m/s.' },
   'km/h': { name: 'kilometres per hour', kind: 'speed', what: 'A road speed: 1 km/h = 1/3.6 m/s.' },
   'm/s²': { name: 'metres per second squared', kind: 'acceleration', what: 'Acceleration: how many m/s your speed changes by each second. Gravity on Earth is 9.8 m/s².' },

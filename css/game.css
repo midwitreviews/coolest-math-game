@@ -7,7 +7,7 @@ body.game { font-size: 17px; line-height: 1.5;
   background-attachment: fixed;
   grid-template-columns: 300px minmax(420px, 1.25fr) minmax(340px, 1fr); grid-template-rows: auto 1fr; align-items: start; gap: 18px; padding: 14px 20px 80px;
   grid-template-areas: "top top top" "tools seat mid"; }
-body.game #top { grid-area: top; } body.game #right { grid-area: tools; } body.game #play { grid-area: seat; display: flex; flex-direction: column; gap: 18px; min-width: 0; } body.game #playside .dept { display: none; } body[data-tab="bar"] #playside .dept-bar, body[data-tab="hydro"] #playside .dept-hydro { display: flex; flex-direction: column; gap: 14px; } body.game #middle { grid-area: mid; }
+body.game #top { grid-area: top; } body.game #right { grid-area: tools; } body.game #play { grid-area: seat; display: flex; flex-direction: column; gap: 18px; min-width: 0; } body.game #playside .dept { display: none; } body[data-tab="bar"] #playside .dept-bar, body[data-tab="hydro"] #playside .dept-hydro, body[data-tab="cargo"] #playside .dept-cargo { display: flex; flex-direction: column; gap: 14px; } body.game #middle { grid-area: mid; }
 @media (max-width: 1150px) { body.game { grid-template-columns: 290px 1fr; grid-template-areas: "top top" "tools seat" "mid mid"; } }
 @media (max-width: 780px) { body.game { grid-template-columns: 1fr; grid-template-areas: "top" "seat" "tools" "mid"; } }
 body.game h3 { font-size: 1.1rem; margin: 0 0 10px; letter-spacing: .01em; }
@@ -51,7 +51,7 @@ body[data-tab="hydro"] .tab.on { background: linear-gradient(180deg, #7ff0c0, #3
 
 /* departments: only the current one's side panels show */
 .dept { display: none; }
-body[data-tab="bar"] .dept-bar, body[data-tab="hydro"] .dept-hydro { display: block; }
+body[data-tab="bar"] .dept-bar, body[data-tab="hydro"] .dept-hydro, body[data-tab="cargo"] .dept-cargo { display: block; }
 
 /* the counter */
 .shift-head { display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; height: 34px; overflow: hidden; margin-bottom: 8px; font-size: 1.1rem; }
@@ -276,3 +276,28 @@ svg.growth .hlt { fill: var(--accent); font-size: 15px; font-weight: 700; }
 .chip .graded { font-weight: 800; }
 .chip .grade { font-size: .8em; margin-left: 2px; }
 .shop .shopitem > .btn { white-space: nowrap; flex: none; }
+
+/* ---- Cargo ---- */
+.cargo-hero { background: linear-gradient(160deg, #2a2210, #151a22 60%); border-color: #6b5520; }
+.cargo-hero.dark { background: linear-gradient(160deg, #141820, #0c0f14); border-color: var(--line); }
+.shop-cargo { background: linear-gradient(180deg, #1a1d24, #111318); border-color: #7a8494; box-shadow: 0 8px 24px #0006, inset 0 1px 0 #ffffff1a; }
+.shop-cargo .pays { color: #cfd6e0; }
+.flavor { font-style: italic; margin-top: 2px; }
+.launch .tag { margin-bottom: 10px; }
+.space-box { background: radial-gradient(ellipse at 70% 20%, #1a2340, #070910 70%); border: 1px solid #2a3350; border-radius: 10px; padding: 4px; margin-bottom: 10px; }
+svg.space { display: block; width: 100%; height: auto; }
+svg.space .gl { stroke: #1c2440; stroke-width: 1; }
+svg.space .ax { fill: #9fb0d8; font-size: 13px; }
+svg.space .emo { font-size: 24px; }
+svg.space .leg { fill: none; stroke: #6fb6ff; stroke-width: 2; stroke-dasharray: 6 5; }
+svg.space .drift { stroke: #ff9f43; stroke-width: 2.5; }
+svg.space .shot { stroke: #ffd96b; stroke-width: 2; stroke-dasharray: 3 4; opacity: .8; }
+.orders .order-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.order { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; background: #0b1018; }
+.order.ready { border-color: #ffd96b88; box-shadow: 0 0 12px #ffd96b22; }
+.order-needs { display: flex; flex-wrap: wrap; gap: 6px; font-weight: 700; font-size: 1.05rem; }
+.need { color: #ff8a8a; } .need.ok { color: #6fe0a8; }
+.mats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 8px; }
+.mat { display: flex; align-items: center; gap: 6px; } .mat-icon { font-size: 1.4rem; }
+.crate { margin-top: 6px; }
+.mat-chip { background: #1a1d24; border-color: #4a5260; color: #dfe5ee; }

@@ -5,8 +5,9 @@ import { newCounter, resetCounter } from './counter.js';
 import { newBotany } from './botany.js';
 import { newRestore } from './restore.js';
 import { PLANT_ORDER } from '../content/botany.js';
+import { newCargo } from './cargo.js';
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 export function newState(now = Date.now()) {
   const recipes = {};
@@ -30,6 +31,7 @@ export function newState(now = Date.now()) {
     produce: Object.fromEntries(PLANT_ORDER.map(p => [p, 0])), // plants harvested, by plant
     botany: newBotany(),           // trays, plant grades, auto-harvesters (see botany.js)
     restore: newRestore(),         // repair jobs (see restore.js)
+    cargo: newCargo(),             // orders, launches, crates, materials (see cargo.js)
     menu: Array(B.bar.startSlots).fill(null), // recipes whose machines serve customers
     progress: {},                  // away: fraction of the next order each machine has made, by recipe
     seat: { order: null },         // the crisis task, made at the counter like an order

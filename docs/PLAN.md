@@ -101,18 +101,19 @@ The component sandbox (problem generators, calculator) moved to `sandbox.html`.
   bought in order; shadowed ??? for locked things; basil (two readings) and berries (trellis)
   play differently; off the Bar tab only menu machines' customers come; graded produce chips;
   bigger tea graph
-- [ ] **Owner playtest 9**
 
 ## Milestone 4: Cargo
 
-- Cargo supplies snack dough and soda syrup (bought in the shop until then).
-
-- [ ] Orders (saving up produce and money), crates, crate materials
-- [ ] Launch minigame: Chapter 2 twists first (Chapters 2 and 4 generators)
-- [ ] Cargo's shop: mechanical upgrades ("better" things)
-- [ ] Cargo supplies Bar ingredients and new plants
-- [ ] Cargo hold repair job
-- [ ] Owner playtest
+- [x] Cargo hold repair job: a full exam on Botany's moves (six word problems: rate, average
+  velocity, components, acceleration, x = v₀t + ½at², x–t graph), needs Tea growing
+- [x] Orders (plants + money, never expire, grow as you fill them), launch minigame (type the
+  angle; fixed target, relay buoy, drift correction), crates with rarity, materials
+- [x] Crates bring the Bar's dough, coffee concentrate and soda syrup; the Bar stops buying them
+- [x] Bar shop sells autopilot launchers; Hydroponics shop sells launch twists (with flavor text)
+- [x] Cargo shop (materials): servos, cold-plated taps, reflector foil, bigger hoppers
+- [ ] Chapter 4 twists (moving target, thrust)
+- [ ] Cargo supplies new plants; Cargo crises (CRISES.md)
+- [ ] Owner playtest 9
 
 ## Milestone 5: Lawyer's office and repair jobs
 

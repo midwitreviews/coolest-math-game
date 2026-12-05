@@ -6,6 +6,7 @@ import { RECIPES, RECIPE_ORDER, MACHINES, CRISES } from '../content/bar.js';
 import { clamp } from '../lib/grading.js';
 import { firmwareOrder, puristOrder } from './orders.js';
 import { itemValue, growTrays, ownsPlant } from './botany.js';
+import { refillOrders, autoLaunch } from './cargo.js';
 
 // ---- small queries ---------------------------------------------------------------
 // What an item uses up per serving: a plant from Botany (s.produce) or a bought ingredient (s.stock).
@@ -14,22 +15,23 @@ const pool = (s, rid) => (B.recipes[rid].plant ? s.produce : s.stock);
 export const stockLeft = (s, rid) => { const it = stockItem(rid); return it ? pool(s, rid)[it] : Infinity; };
 export const hasStock = (s, rid) => stockLeft(s, rid) >= 1;
 export function useStock(s, rid, n = 1) { const it = stockItem(rid); if (it) pool(s, rid)[it] = Math.max(0, pool(s, rid)[it] - n); }
-export const buyable = rid => !!B.stock[rid];
+// Ingredients are bought here until Cargo opens; then they come in crates (DESIGN.md §9).
+export const buyable = (rid, s = null) => !!B.stock[rid] && !s?.cargo?.open;
 export const calibrated = (s, rid) => s.recipes[rid].made >= B.bar.calibrateRuns;
 export const automated = (s, rid) => s.recipes[rid].machine && calibrated(s, rid);
 export const blocked = (s, rid) => s.crisis?.rid === rid;
 export const onMenu = (s, rid) => s.menu.includes(rid);
 // This recipe's machine is on the menu and can serve customers who order it right now.
 export const running = (s, rid) => onMenu(s, rid) && automated(s, rid) && !blocked(s, rid) && hasStock(s, rid);
-export const machinePeriod = (s, rid) => B.bar.machineSec * s.recipes[rid].speed;
+export const machinePeriod = (s, rid) => B.bar.machineSec * s.recipes[rid].speed * (s.owned.servos ? B.cargoShop.servos.machineSpeed : 1);
 // Machine quality (DESIGN.md §6.2): a machine's drinks are worth as much as the hand-made runs it
 // learned from. quality = best average accuracy over N good runs in a row; this maps it to a share of
 // the drink's value, from qualityFloor (trained at the pass mark) to 1 (trained perfectly).
-export function qualityMult(q) {
-  const g = B.bar.goodPourAccuracy, f = B.bar.qualityFloor;
+export function qualityMult(q, s = null) {
+  const g = B.bar.goodPourAccuracy, f = B.bar.qualityFloor + (s?.owned?.coldtap ? B.cargoShop.coldtap.qualityFloor : 0);
   return f + (1 - f) * clamp((q - g) / (1 - g), 0, 1);
 }
-export const machineValue = (s, rid) => itemValue(s, rid) * qualityMult(s.recipes[rid].quality);
+export const machineValue = (s, rid) => itemValue(s, rid) * qualityMult(s.recipes[rid].quality, s);
 export { itemValue };
 
 // ---- who orders what -------------------------------------------------------------------
@@ -183,7 +185,7 @@ export function buyShop(s, id) {
   if (id === 'slot3' || id === 'slot4') s.menu.push(null);
   return true;
 }
-export function canBuyStock(s, rid) { return !!B.stock[rid] && s.recipes[rid].unlocked && s.money >= B.stock[rid].cost; }
+export function canBuyStock(s, rid) { return buyable(rid, s) && s.recipes[rid].unlocked && s.money >= B.stock[rid].cost; }
 export function buyStock(s, rid) {
   if (!canBuyStock(s, rid)) return false;
   const d = B.stock[rid];
@@ -267,6 +269,7 @@ export function simulate(s, dt, rng, away = true) {
     }
   }
   if (s.crisis && !s.seat.order) s.seat.order = crisisSeatOrder(s, rng);
+  if (s.cargo.open) { refillOrders(s, rng); autoLaunch(s, rng); }
 }
 
 export { RECIPE_ORDER };

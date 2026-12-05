@@ -10,6 +10,9 @@ import {
 } from '../game/bar.js';
 import { gradeBadge, gradeLine, gradedName } from './hydro.js';
 import { barShop, barShopSig, hydroShop, hydroShopSig } from './shops.js';
+import { cargoPanel, cargoSig, holdPanel, holdSig, cargoShop, cargoShopSig, cargoDebugSolve } from './cargo.js';
+import { MATERIALS } from '../game/cargo.js';
+import { MATERIAL_INFO } from '../content/cargo.js';
 import { ownsPlant, ownedPlants, nextPlant, buyPlant, plantCost } from '../game/botany.js';
 import { seated } from '../game/counter.js';
 import { PLANTS, PLANT_ORDER } from '../content/botany.js';
@@ -60,16 +63,21 @@ export function initApp() {
   const mute = btn(prefs.sound ? '🔊' : '🔇', () => { prefs.sound = !prefs.sound; savePrefs(); mute.textContent = prefs.sound ? '🔊' : '🔇'; }, 'small icon', { title: 'Sound on/off' });
   const barTab = h('button.tab', { type: 'button', on: { click: () => showTab('bar') } });
   const hydroTab = h('button.tab', { type: 'button', on: { click: () => showTab('hydro') } });
-  const lockedTab = h('button.tab.mystery-tab', { type: 'button', disabled: true, title: 'Another department, still dark' }, h('span.shadow', '📦'), ' ???');
-  const produce = h('div.produce');
+  const cargoTab = h('button.tab', { type: 'button', on: { click: () => showTab('cargo') } });
+  const lockedTab = h('button.tab.mystery-tab', { type: 'button', disabled: true, title: 'Another department, still dark' }, h('span.shadow', '⚖️'), ' ???');
+  const produce = h('div.produce'), mats = h('div.produce.mats-top');
   mount(top, h('div.brand', h('span.logo', '🛰️'), h('div', h('div.title', 'Derelict Station'), h('div.sub', 'one department at a time'))),
-    h('nav.tabs', barTab, hydroTab, lockedTab), h('div.cash', produce, h('div.money-box', money, rate), mute));
+    h('nav.tabs', barTab, hydroTab, cargoTab, lockedTab), h('div.cash', produce, mats, h('div.money-box', money, rate), mute));
   top.live = () => {
     const s = G.s, waiting = seated(s).length;
     money.textContent = cash(s.money); rate.textContent = `+${cash(incomePerSec(s))}/s while away`;
     mount(barTab, '🍸 Bar', waiting && ui.tab !== 'bar' ? h('span.badge', String(waiting)) : null);
     mount(hydroTab, s.botany.open ? '🌱 Hydroponics' : '🌑 Hydroponics', s.botany.open ? null : h('span.small.dim', ' dark'));
-    barTab.classList.toggle('on', ui.tab === 'bar'); hydroTab.classList.toggle('on', ui.tab === 'hydro');
+    // Cargo shows as ??? until the bay is open, then as a dark department until its repair.
+    if (!s.botany.open) { mount(cargoTab, h('span.shadow', '📦'), ' ???'); cargoTab.disabled = true; cargoTab.classList.add('mystery-tab'); }
+    else { mount(cargoTab, s.cargo.open ? '📦 Cargo' : '🌑 Cargo', s.cargo.open ? (s.cargo.pending.length ? h('span.badge', String(s.cargo.pending.length)) : null) : h('span.small.dim', ' dark')); cargoTab.disabled = false; cargoTab.classList.remove('mystery-tab'); }
+    barTab.classList.toggle('on', ui.tab === 'bar'); hydroTab.classList.toggle('on', ui.tab === 'hydro'); cargoTab.classList.toggle('on', ui.tab === 'cargo');
+    mount(mats, s.cargo.open ? MATERIALS.map(m => h('span.chip.mat-chip', { title: MATERIAL_INFO[m].name }, `${MATERIAL_INFO[m].icon} ${s.cargo.materials[m]}`)) : null);
     mount(produce, s.botany.open ? ownedPlants(s).map(p => {
       const n = s.botany.plants[p].grade;
       return h('span.chip', { title: `${PLANTS[p].name}, grade ${gradeName(n)}` }, `${PLANTS[p].icon} `, gradedName(p, n, String(Math.floor(s.produce[p]))), n ? [' ', gradeBadge(n)] : null);
@@ -81,9 +89,14 @@ export function initApp() {
   // upgrades window (right: its shop).
   const menuEl = h('div.panel'), recipesEl = h('div.panel'), logEl = h('div.panel.log'), barShopEl = h('div.shop.shop-bar');
   const plantsEl = h('div.panel'), log2El = h('div.panel.log'), hydroShopEl = h('div.shop.shop-hydro');
-  mount(side, h('div.dept.dept-bar', menuEl, recipesEl, logEl), h('div.dept.dept-hydro', plantsEl, log2El));
-  mount(mid, h('div.dept.dept-bar', barShopEl), h('div.dept.dept-hydro', hydroShopEl));
-  panel(seat, () => ui.tab + (ui.tab === 'bar' ? seatSig() : hydroSig()), () => (ui.tab === 'bar' ? seatPanel() : hydroPanel()));
+  const holdEl = h('div.panel'), log3El = h('div.panel.log'), cargoShopEl = h('div.shop.shop-cargo');
+  mount(side, h('div.dept.dept-bar', menuEl, recipesEl, logEl), h('div.dept.dept-hydro', plantsEl, log2El), h('div.dept.dept-cargo', holdEl, log3El));
+  mount(mid, h('div.dept.dept-bar', barShopEl), h('div.dept.dept-hydro', hydroShopEl), h('div.dept.dept-cargo', cargoShopEl));
+  const VIEW = { bar: [seatSig, seatPanel], hydro: [hydroSig, hydroPanel], cargo: [cargoSig, cargoPanel] };
+  panel(seat, () => ui.tab + VIEW[ui.tab][0](), () => VIEW[ui.tab][1]());
+  panel(holdEl, holdSig, holdPanel);
+  panel(cargoShopEl, cargoShopSig, cargoShop);
+  panel(log3El, () => G.s.log.length + ':' + (G.s.log[0]?.t ?? ''), logPanel);
   panel(menuEl, menuSig, menuPanel);
   panel(recipesEl, recipesSig, recipesPanel);
   panel(barShopEl, barShopSig, barShop);
@@ -118,7 +131,8 @@ function slotStatus(rid) {
   if (!rid) return h('span.dim', 'Empty slot');
   if (blocked(s, rid)) return h('span.bad', `⚠ Offline: ${CRISES[s.crisis.id].name}. Fix it at the counter.`);
   if (!calibrated(s, rid)) return h('span.warn', `Calibrating: ${s.recipes[rid].made}/${B.bar.calibrateRuns} good ones made by hand. Make it at the counter.`);
-  if (!hasStock(s, rid)) return h('span.warn', `Out of ${stockItem(rid)}. `, buyable(rid) ? stockBtn(rid) : btn('Harvest more in Hydroponics', () => showTab('hydro'), 'small'));
+  if (!hasStock(s, rid)) return h('span.warn', `Out of ${stockItem(rid)}. `, buyable(rid, s) ? stockBtn(rid)
+    : B.stock[rid] ? btn('Fill a Cargo order', () => showTab('cargo'), 'small') : btn('Harvest more in Hydroponics', () => showTab('hydro'), 'small'));
   const it = stockItem(rid);
   return h('span.small', h('span.ok', '✓ Serving customers who order it. '),
     h('span.dim', `${cash(machineValue(s, rid))} each (quality ${pct(s.recipes[rid].quality)}), one every ${fmtNum(machinePeriod(s, rid), 3)} s${it ? ` · ${Math.floor(stockLeft(s, rid))} ${it} left` : ''}`));
@@ -154,7 +168,7 @@ function recipesSig() {
 function recipeRow(rid) {
   const s = G.s, r = s.recipes[rid], d = B.recipes[rid], c = RECIPES[rid];
   const cal = Math.min(r.made, B.bar.calibrateRuns), q = calibrated(s, rid) ? pct(r.quality) : null;
-  const qline = q ? `quality ${q} (worth ${pct(qualityMult(r.quality))} of the price; your best ${B.bar.calibrateRuns} in a row)` : '';
+  const qline = q ? `quality ${q} (worth ${pct(qualityMult(r.quality, s))} of the price; your best ${B.bar.calibrateRuns} in a row)` : '';
   return h('div.recipe',
     h('div', h('b', `${c.icon} ${c.name}`), h('span.small.dim', ` · ${cash(itemValue(s, rid))} each`),
       d.plant ? gradeLine(s, d.plant) : null,
@@ -170,7 +184,8 @@ function recipesPanel() {
   const seen = new Set(), stocked = known.filter(r => B.stock[r] && !seen.has(B.stock[r].item) && seen.add(B.stock[r].item));
   return [h('h3', '🍸 Recipes & machines ', h('span.small.dim', '(new recipes are in the shops)')), known.map(recipeRow),
     stocked.length ? h('h4', 'Ingredients') : null,
-    stocked.map(r => h('div.shopitem', h('div', `${B.stock[r].item}: `, h('b', String(Math.floor(s.stock[B.stock[r].item])))), stockBtn(r)))];
+    stocked.length && s.cargo.open ? h('p.small.dim', 'Cargo\'s crates bring these now.') : null,
+    stocked.map(r => h('div.shopitem', h('div', `${B.stock[r].item}: `, h('b', String(Math.floor(s.stock[B.stock[r].item])))), buyable(r, s) ? stockBtn(r) : null))];
 }
 
 // ---- ingredients --------------------------------------------------------------------------
@@ -192,6 +207,7 @@ function initDebug() {
     btn('+$100', () => act(s => { s.money += 100; }), 'small'), btn('+$10k', () => act(s => { s.money += 1e4; }), 'small'),
     btn('Perfect pour', () => perfectPour(), 'small'),
     btn('Solve (hydro)', () => debugSolve(), 'small'),
+    btn('Solve (cargo)', () => cargoDebugSolve(), 'small'),
     btn('+10 produce', () => act(s => { for (const k of Object.keys(s.produce)) s.produce[k] += 10; }), 'small'),
     btn('Unlock all', () => act(s => {
       for (let k = 0; k < 20; k++) {

@@ -747,10 +747,29 @@ relay, drift…), like the Bar's drink machines (§6).
 **better**: faster drink machines, bigger yields, better lamps, more capacity. *(Decided)* It
 doesn't sell *more* of anything (seats, slots, trays, bays): those are permits (§10.5).
 
+**Decided (owner, milestone 4 start):**
+
+- **Ingredients come in every crate.** Each crate holds a batch of the Bar's snack dough, coffee
+  concentrate and soda syrup (more in better crates). Once the hold is open, the Bar stops buying
+  them with money.
+- **The angle is typed** (in degrees, from east toward north), like the harvest timer. The package
+  flies along the typed angle; a miss still arrives, with a worse crate.
+- **Other shops sell for Cargo:** the Bar shop (money) sells **autopilot launchers**, one per
+  launch twist, calibrated by three good hand launches. The Hydroponics shop (plants) sells the
+  **launch twists** (relay buoy, drift correction), which bring bigger orders and better crates.
+  Each comes with flavor text on why Cargo wants fruit for it.
+
+**Built (Proposed numbers):** three orders on offer, each 1–2 kinds of plant plus money, growing
+×1.2 with every order filled. Crate rarity (common, uncommon, rare, epic) comes from launch
+accuracy (70%) and the plants' average grade (30%): a perfect launch of ungraded plants gives a
+rare crate; epic needs graded plants too. Materials: scrap metal, wiring, gears, circuit boards
+(circuit boards only from rare crates and up). Cargo shop (materials): overclocked servos (Bar
+machines faster), cold-plated taps (higher machine quality floor), reflector foil (automated
+trays faster), bigger hoppers (+1 per automatic harvest). Autopilots launch their twist's filled
+orders; filling orders stays the player's call.
+
 **Open:**
 
-- How Cargo supplies Bar ingredients (decided that it does, see above): crate contents, or an
-  order reward?
 - Cargo's favorite drinks at the Bar, and what their boost does (bigger crates? more orders?).
 - Rarity tiers and what each contains.
 
@@ -938,11 +957,15 @@ from a spec in millimetres and inches. Grow lamps come on one tray at a time.
 job has to be a tutorial-sized one: two or three gentle steps that teach how repair jobs work.
 The walls get serious from the second one.
 
-**Restoring the cargo hold → Cargo (tests Chapter 3, plus Chapter 1).**
-The hold's conveyor and airlocks have been stuck since the station went dark. Time the conveyor
-(crates accelerating from rest to a set speed), cycle the airlock so a crate arriving at a known
-speed clears the doors, and work out where a crate dropped in the hold's spin gravity lands.
-The conveyor rumbles back to life, and the first (definitely stolen) crate slides in.
+**Restoring the cargo hold → Cargo (tests what Botany taught).**
+**Decided (owner):** a repair exam covers what the player already learned in the departments
+before it, not what the new department will teach. The cargo hold is a full exam on Botany's
+moves, one OpenStax-style word problem per system: constant rate (conveyor belt), average
+velocity from two readings (slide sensors), vector components (loading ramp), acceleration (belt
+motor), x = v₀t + ½at² (launch rail), extending a straight x–t graph (drone tracking). It needs
+Tea growing, so every plant's move has been met. Topics Botany didn't teach (free fall,
+instantaneous velocity from x(t)) are left out. The conveyor rumbles back to life, and the first
+(definitely stolen) crate slides in.
 
 **After Cargo → the next department (tests Chapters 2 and 4).**
 Realign the station's docking beacon and comms dish with vector problems, then guide a stranded
@@ -1177,6 +1200,7 @@ Grouped by what they block, most important first.
 | 2026-12-04 | Every proposal so far accepted as the working baseline. |
 | 2026-12-05 | Fertilized (constant acceleration) and growth-graph plants built: chili and tea, with tier 5 (Fire Stick, Station Tea) to use them. *(Proposed: the owner asked for the plants; the recipes are my addition so they have a use.)* |
 | 2026-12-05 | Playtest 7 (owner): machines serving customers make a sound and show a floating payout. Ration Fizz teaches density (soda syrup) at tier 2; Berry Cordial moves to the Hydroponics tier and uses berries, a third plant (mm/s). Plants start ungraded ("—"); grade benefit A × (n/24)^0.8. |
+| 2026-12-05 | Milestone 4 start (owner): Cargo crates bring the Bar's ingredients; launch angles are typed; the Bar shop sells autopilot launchers and the Hydroponics shop sells launch twists (with flavor text on why Cargo takes fruit). Repair exams test what earlier departments taught: the cargo hold is six word problems on Botany's moves (§11.3). |
 | 2026-12-05 | Playtest 8 (owner): each department has a play area and a separate upgrades window (its shop). Shops are paid in their own department's currency and sell upgrades for the others: money buys plants, trays and auto-harvesters; plants buy new Bar recipes (§5.2). The bar starts with the drink machine; the snack machine is bought and comes making Breadsticks; each machine learns recipes along its own path, only the first few for money (§7.2.1). Plants start locked and are bought in order with money (§8.4). Locked things show as shadowed "???". Mint, Basil and Berries play differently: rate, two readings (average velocity), trellis (vector components) (§8.5). Off the Bar tab, only customers a menu machine can serve sit down (§7.3). Produce chips show their grade. The tea graph is bigger. |
 | 2026-12-05 | After playtest 5 (owner): only water at the start, then recipe tiers of a snack and a drink (§7.2.1). Machines on the menu serve the customers at the counter instead of a separate idle loop (§7.3). Density is taught at the bar (Cordial) before the hydroponics repair asks about it. Cargo will supply snack and soda ingredients. Restorations are full chapter exams with OpenStax-style word problems (hydroponics excepted). Icons stick to emoji Windows 10 shows. Plant grades run red to violet (ω gold), the plant's name glows in its grade's colour, and the boost shows wherever the grade does. Counter sounds only play on the Bar tab. |
 | 2026-12-05 | Playtest 5: customer types (§7.6.2) with prices on their cards *(Proposed, built)*. Milestone 3 built as designed: hydroponics repair job, trays, harvest timer, grades, auto-harvesters, Mint Cooler and Herb Pizza. Grades count α = 0 to ω = 23, so ω gets exactly the full benefit A. Upgrades that only make a task easier are out; upgrades should add things or choices. |
