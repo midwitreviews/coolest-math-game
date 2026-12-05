@@ -16,7 +16,7 @@ const stepPick = (rng, [lo, hi, step]) => Number((lo + step * rng.int(0, Math.fl
 
 export function newBotany() {
   const plants = {};
-  for (const p of PLANT_ORDER) plants[p] = { grade: 0, made: 0, harvester: false };
+  for (const p of PLANT_ORDER) plants[p] = { owned: false, grade: 0, made: 0, harvester: false };
   return { open: false, trays: [], plants };
 }
 
@@ -29,7 +29,7 @@ export const gradeName = n => (n > 0 ? GRADES[n - 1] : '—');
 export const gradeCost = n => Math.ceil(B.botany.gradeBase * Math.pow(B.botany.gradeGrowth, n));
 export function canUpgradeGrade(s, pid) {
   const g = s.botany.plants[pid].grade;
-  return s.botany.open && g < MAX_GRADE && s.produce[pid] >= gradeCost(g);
+  return s.botany.open && ownsPlant(s, pid) && g < MAX_GRADE && s.produce[pid] >= gradeCost(g);
 }
 // Upgrading a plant's grade costs that same plant (DESIGN.md §8.2): reinvest or spend.
 export function upgradeGrade(s, pid) {
@@ -44,9 +44,24 @@ export function itemValue(s, rid) {
   return d.value * (d.plant ? gradeMult(s.botany.plants[d.plant].grade) : 1);
 }
 
+// ---- owning plants -------------------------------------------------------------------
+// Mint comes with the bay; the rest are bought with money in the Bar's shop, in order (DESIGN.md §5.4).
+export const ownsPlant = (s, pid) => !!s.botany.plants[pid].owned;
+export const ownedPlants = s => PLANT_ORDER.filter(p => ownsPlant(s, p));
+export const nextPlant = s => PLANT_ORDER.find(p => !ownsPlant(s, p)) ?? null;
+export const plantCost = pid => B.botany.plantCost[pid] ?? 0;
+export function canBuyPlant(s, pid) { return s.botany.open && nextPlant(s) === pid && s.money >= plantCost(pid); }
+export function buyPlant(s, pid) {
+  if (!canBuyPlant(s, pid)) return false;
+  s.money -= plantCost(pid); s.botany.plants[pid].owned = true;
+  return true;
+}
+
 // ---- the harvest ---------------------------------------------------------------------
-// Three kinds of plant (B.plants[*].kind), each a Chapter 3 move:
+// Five kinds of plant (B.plants[*].kind), each a Chapter 2–3 move:
 //   steady (default) — constant rate in its own unit:   t = Δh ÷ v
+//   avg    — two readings dt apart:                      v = rise ÷ dt, then t = (H − now) ÷ v
+//   vine   — climbs a slanted trellis at v:              upward rate v·sin(angle from floor)
 //   accel  — fertilized, constant acceleration:          h0 + v0·t + ½·a·t² = H
 //   graph  — two straight pieces on an x–t graph:        t = t1 + (H − h1) ÷ slope₂
 // Every task has .text (what the tag says) and .answer (seconds). Heights are in cm.
@@ -58,6 +73,30 @@ const MAKE_TASK = {
       const answer = (H - h0) / (rate * RATE_CM_S[d.rateUnit]);
       return { kind: 'steady', pid, rate, rateUnit: d.rateUnit, h0, H, answer,
         text: `Grows ${fmt(rate)} ${d.rateUnit}. It's ${fmt(h0)} cm tall now. Harvest it at ${fmt(H)} cm.` };
+    }
+  },
+  avg(pid, d, rng) {
+    for (;;) {
+      const a = stepPick(rng, d.a), rise = stepPick(rng, d.rise), more = rng.int(...d.more);
+      const min = rng.chance(d.minChance), dt = min ? rng.pick(d.dtMin) : rng.pick(d.dtSec), dtUnit = min ? 'min' : 's';
+      const h0 = a + rise, H = h0 + more;
+      if (H < d.height[0] || H > d.height[1]) continue;
+      const rate = rise / (dt * (min ? 60 : 1)); // cm/s
+      const answer = (H - h0) / rate;
+      return { kind: 'avg', pid, a, h0, H, dt, dtUnit, rate, answer,
+        text: `It was ${fmt(a)} cm tall ${fmt(dt)} ${dtUnit} ago and is ${fmt(h0)} cm now. Harvest it at ${fmt(H)} cm.` };
+    }
+  },
+  vine(pid, d, rng) {
+    for (;;) {
+      const v = stepPick(rng, d.v), angle = rng.pick(d.angle), upright = rng.chance(d.uprightChance);
+      const h0 = stepPick(rng, d.h0), H = stepPick(rng, d.height);
+      if (H - h0 < 8) continue;
+      const fromFloor = upright ? 90 - angle : angle;
+      const rate = v * 0.1 * Math.sin(fromFloor * Math.PI / 180); // cm/s, straight up
+      const answer = (H - h0) / rate;
+      return { kind: 'vine', pid, v, angle, upright, h0, H, rate, answer,
+        text: `Climbs its trellis at ${fmt(v)} mm/s; the trellis leans ${angle}° from ${upright ? 'upright' : 'the floor'}. It's ${fmt(h0)} cm tall. Harvest it at ${fmt(H)} cm.` };
     }
   },
   accel(pid, d, rng) {
@@ -101,6 +140,7 @@ export function heightAt(task, t) {
     const [[, h0], [t1, h1], [t2, h2]] = task.pts;
     return t <= t1 ? h0 + (h1 - h0) / t1 * t : h1 + (h2 - h1) / (t2 - t1) * (t - t1);
   }
+  if (task.kind === 'avg' || task.kind === 'vine') return task.h0 + task.rate * t;
   return task.h0 + task.rate * RATE_CM_S[task.rateUnit] * t;
 }
 
@@ -130,16 +170,17 @@ export function canBuyTray(s) { const c = trayCost(s); return s.botany.open && c
 export function buyTray(s) {
   if (!canBuyTray(s)) return false;
   s.money -= trayCost(s);
-  s.botany.trays.push({ plant: PLANT_ORDER[s.botany.trays.length % PLANT_ORDER.length], prog: 0 });
+  const own = ownedPlants(s);
+  s.botany.trays.push({ plant: own[s.botany.trays.length % own.length], prog: 0 });
   return true;
 }
 export function setTrayPlant(s, i, pid) {
   const tr = s.botany.trays[i];
-  if (!tr || !B.plants[pid]) return false;
+  if (!tr || !B.plants[pid] || !ownsPlant(s, pid)) return false;
   if (tr.plant !== pid) { tr.plant = pid; tr.prog = 0; }
   return true;
 }
-export function canBuyHarvester(s, pid) { return s.botany.open && !s.botany.plants[pid].harvester && s.money >= B.plants[pid].harvester; }
+export function canBuyHarvester(s, pid) { return s.botany.open && ownsPlant(s, pid) && !s.botany.plants[pid].harvester && s.money >= B.plants[pid].harvester; }
 export function buyHarvester(s, pid) {
   if (!canBuyHarvester(s, pid)) return false;
   s.money -= B.plants[pid].harvester; s.botany.plants[pid].harvester = true;
@@ -163,5 +204,6 @@ export function growTrays(s, dt) {
 // Opening the bay (the repair job's last step) gives the first tray, growing mint.
 export function openBotany(s) {
   s.botany.open = true;
+  s.botany.plants.mint.owned = true;
   if (!s.botany.trays.length) s.botany.trays.push({ plant: 'mint', prog: 0 });
 }

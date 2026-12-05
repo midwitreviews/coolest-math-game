@@ -1,11 +1,11 @@
-// The Bar's rules (DESIGN.md §6, §7): calibration and machine quality, serving, recipe tiers,
+// The Bar's rules (DESIGN.md §6, §7): calibration and machine quality, serving, recipe paths,
 // machines, crises, and the simulation step (including machines serving customers while you're away). The counter lives in counter.js, orders in orders.js.
 // Pure functions of (state, rng); no DOM. The UI calls these and re-renders.
 import { B } from '../balance.js';
 import { RECIPES, RECIPE_ORDER, MACHINES, CRISES } from '../content/bar.js';
 import { clamp } from '../lib/grading.js';
 import { firmwareOrder, puristOrder } from './orders.js';
-import { itemValue, growTrays } from './botany.js';
+import { itemValue, growTrays, ownsPlant } from './botany.js';
 
 // ---- small queries ---------------------------------------------------------------
 // What an item uses up per serving: a plant from Botany (s.produce) or a bought ingredient (s.stock).
@@ -33,12 +33,13 @@ export const machineValue = (s, rid) => itemValue(s, rid) * qualityMult(s.recipe
 export { itemValue };
 
 // ---- who orders what -------------------------------------------------------------------
-// Weight of each known recipe at the counter: the newest tier is newestWeight times as likely.
-export function recipeWeights(s) {
-  const known = RECIPE_ORDER.filter(r => s.recipes[r].unlocked);
-  const tier = r => B.tiers.findIndex(t => t.recipes.includes(r));
-  const newest = Math.max(...known.map(tier));
-  return known.map(r => [r, newest >= 0 && tier(r) === newest ? B.bar.newestWeight : 1]);
+// Weight of each known recipe at the counter: the two learned most recently are newestWeight times
+// as likely. onlyRunning: just the recipes a machine on the menu serves (while you're on another tab).
+export function recipeWeights(s, onlyRunning = false) {
+  const known = RECIPE_ORDER.filter(r => s.recipes[r].unlocked && (!onlyRunning || running(s, r)));
+  const newest = RECIPE_ORDER.filter(r => s.recipes[r].unlocked && s.recipes[r].learned > 0)
+    .sort((a, b) => s.recipes[b].learned - s.recipes[a].learned).slice(0, 2);
+  return known.map(r => [r, newest.includes(r) ? B.bar.newestWeight : 1]);
 }
 // Average pay multiplier over customer types, weighted by how often each turns up.
 export const avgPay = () => { const t = Object.values(B.customers); return t.reduce((a, c) => a + c.w * c.pay, 0) / t.reduce((a, c) => a + c.w, 0); };
@@ -132,23 +133,33 @@ function crisisSeatOrder(s, rng) {
 }
 
 // ---- buying ------------------------------------------------------------------------
-// Recipes come in tiers of two, a snack and a drink (DESIGN.md §7.2.1).
-export const tierOf = rid => B.tiers.findIndex(t => t.recipes.includes(rid));
-export const tierLearned = (s, i) => B.tiers[i].recipes.every(r => s.recipes[r].unlocked);
-export const nextTiers = s => B.tiers.map((t, i) => i).filter(i => !tierLearned(s, i));
-export function tierOpen(s, i) {
-  const t = B.tiers[i];
-  return (i === 0 || tierLearned(s, i - 1)) && (!t.needs || !!s.owned[t.needs]);
+// Recipes are learned along two paths, one per machine (DESIGN.md §7.2.1). Each recipe needs the one
+// before it on its path. The price is money (the Bar's shop, for the first few) or plants (the
+// Hydroponics shop); a produce recipe also needs its plant growing.
+export const pathOf = rid => Object.keys(B.paths).find(p => B.paths[p].includes(rid));
+export const prevInPath = rid => { const p = B.paths[pathOf(rid)]; return p[p.indexOf(rid) - 1] ?? null; };
+export const unlockPrice = rid => B.unlocks[rid] ?? null;
+// Which department's shop sells this recipe: 'bar' (money) or 'hydro' (plants).
+export const soldIn = rid => (unlockPrice(rid)?.plant ? 'hydro' : 'bar');
+export const hasSnackMachine = s => s.recipes.breadstick.unlocked;
+export function unlockOpen(s, rid) {
+  const r = s.recipes[rid], pr = unlockPrice(rid), prev = prevInPath(rid);
+  if (r.unlocked || !pr) return false;
+  if (prev && !s.recipes[prev].unlocked) return false;
+  if (pr.plant && !ownsPlant(s, pr.plant)) return false;
+  if (B.recipes[rid].plant && !ownsPlant(s, B.recipes[rid].plant)) return false;
+  return true;
 }
-export function canBuyTier(s, i) { return !tierLearned(s, i) && tierOpen(s, i) && s.money >= B.tiers[i].cost; }
-export function buyTier(s, i) {
-  if (!canBuyTier(s, i)) return false;
-  s.money -= B.tiers[i].cost;
-  for (const rid of B.tiers[i].recipes) {
-    s.recipes[rid].unlocked = true;
-    if (B.stock[rid]) s.stock[B.stock[rid].item] += B.stock[rid].starter;
-  }
-  log(s, `New recipes: ${B.tiers[i].recipes.map(r => RECIPES[r].name).join(' and ')}.`);
+const affords = (s, pr) => (pr.plant ? s.produce[pr.plant] >= pr.n : s.money >= pr.money);
+export const canUnlock = (s, rid) => unlockOpen(s, rid) && affords(s, unlockPrice(rid));
+export function unlockRecipe(s, rid) {
+  if (!canUnlock(s, rid)) return false;
+  const pr = unlockPrice(rid);
+  if (pr.plant) s.produce[pr.plant] -= pr.n; else s.money -= pr.money;
+  s.recipes[rid].unlocked = true;
+  s.recipes[rid].learned = ++s.learnSeq;
+  if (B.stock[rid]) s.stock[B.stock[rid].item] += B.stock[rid].starter;
+  log(s, rid === 'breadstick' ? 'Bought the snack machine: breadsticks are on.' : `New recipe: ${RECIPES[rid].name}.`);
   return true;
 }
 export function canBuyMachine(s, rid) {

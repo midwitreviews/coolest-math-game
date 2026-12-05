@@ -10,17 +10,28 @@ import {
   buyTray, trayCost, buyHarvester, harvesterRuns, growTrays, producePerSec, setTrayPlant,
 } from '../src/game/botany.js';
 import { startJob, jobProblem, answerStep } from '../src/game/restore.js';
-import { simulate, settleHand, buyTier, hasStock, stockLeft, priceFor, passFor } from '../src/game/bar.js';
+import { simulate, settleHand, unlockRecipe, hasStock, stockLeft, priceFor, passFor } from '../src/game/bar.js';
 import { PLANT_ORDER } from '../src/content/botany.js';
 
 const PER_SEC = { 'cm/s': 1, 'mm/s': 0.1, 'cm/min': 1 / 60 }; // independent of RATE_CM_S
 const close = (a, b, msg) => assert.ok(Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)), `${msg}: ${a} ≠ ${b}`);
-const opened = () => { const s = newState(); s.botany.open = true; s.botany.trays.push({ plant: 'mint', prog: 0 }); s.owned.hydroponics = true; return s; };
+const opened = () => { const s = newState(); s.botany.open = true; s.botany.trays.push({ plant: 'mint', prog: 0 }); s.owned.hydroponics = true; for (const p of PLANT_ORDER) s.botany.plants[p].owned = true; return s; };
 
 // Read the tag back, independently of botany.js, and work out the timer.
 function tagAnswer(text) {
   let m = /^Grows ([\d.]+) (cm\/s|mm\/s|cm\/min)\. It's ([\d.]+) cm tall now\. Harvest it at ([\d.]+) cm\.$/.exec(text);
   if (m) return { H: +m[4], t: (+m[4] - +m[3]) / (+m[1] * PER_SEC[m[2]]) };
+  m = /^It was ([\d.]+) cm tall ([\d.]+) (s|min) ago and is ([\d.]+) cm now\. Harvest it at ([\d.]+) cm\.$/.exec(text);
+  if (m) {
+    const v = (+m[4] - +m[1]) / (+m[2] * (m[3] === 'min' ? 60 : 1)); // average velocity, cm/s
+    return { H: +m[5], t: (+m[5] - +m[4]) / v };
+  }
+  m = /^Climbs its trellis at ([\d.]+) mm\/s; the trellis leans ([\d.]+)° from (upright|the floor)\. It's ([\d.]+) cm tall\. Harvest it at ([\d.]+) cm\.$/.exec(text);
+  if (m) {
+    // only the vertical component counts: from upright that's v·cos θ, from the floor v·sin θ
+    const th = +m[2] * Math.PI / 180, up = +m[1] / 10 * (m[3] === 'upright' ? Math.cos(th) : Math.sin(th));
+    return { H: +m[5], t: (+m[5] - +m[4]) / up };
+  }
   m = /^Fertilized: it (?:starts from rest|grows ([\d.]+) cm\/s now) and speeds up by ([\d.]+) cm\/s²\. It's ([\d.]+) cm tall\. Harvest it at ([\d.]+) cm\.$/.exec(text);
   if (m) {
     const v0 = m[1] ? +m[1] : 0, a = +m[2], dh = +m[4] - +m[3];
@@ -47,7 +58,7 @@ test('harvest tags: the timer answer matches what the tag says', () => {
     close(heightAt(t, t.answer), want.H, `the plant reaches the line at the answer (${t.text})`);
     assert.ok(want.H <= 50, 'fits the tray ruler');
   }
-  assert.deepEqual([...kinds].sort(), ['accel', 'graph', 'steady']);
+  assert.deepEqual([...kinds].sort(), ['accel', 'avg', 'graph', 'steady', 'vine']);
 });
 
 test('fertilized plants speed up; graph plants change rate at the kink', () => {
@@ -129,10 +140,11 @@ test('grades cost the plant itself, grow in cost, and raise item value with dimi
 test('produce recipes need the bay and use one plant per serving', () => {
   const s = newState();
   s.money = 1e6;
-  buyTier(s, 0); buyTier(s, 1); buyTier(s, 2);
-  assert.ok(!buyTier(s, 2) && !s.recipes.cooler.unlocked, 'locked until the bay is restored');
-  s.owned.hydroponics = true; s.botany.open = true;
-  assert.ok(buyTier(s, 2) && buyTier(s, 3));
+  for (const r of ['coffee', 'fizz']) assert.ok(unlockRecipe(s, r));
+  s.produce.berry = s.produce.mint = 1000;
+  assert.ok(!unlockRecipe(s, 'cordial') && !s.recipes.cordial.unlocked, 'locked until berries grow');
+  s.owned.hydroponics = true; s.botany.open = true; s.botany.plants.mint.owned = s.botany.plants.berry.owned = true;
+  assert.ok(unlockRecipe(s, 'cordial') && unlockRecipe(s, 'cooler'));
   s.produce.mint = 0;
   assert.ok(!hasStock(s, 'cooler'));
   s.produce.mint = 3;
@@ -157,7 +169,7 @@ test('repair job: pays to start, keeps progress, opens Botany when done', () => 
   const s = newState(), rng = new RNG(14);
   s.money = 1e6;
   assert.ok(!startJob(s, 'hydroponics'), 'needs the Fizz (density) learned first');
-  buyTier(s, 0); buyTier(s, 1);
+  unlockRecipe(s, 'coffee'); unlockRecipe(s, 'fizz');
   s.money = B.restore.hydroponics.cost - 1;
   assert.ok(!startJob(s, 'hydroponics'), 'needs the money');
   s.money = B.restore.hydroponics.cost;

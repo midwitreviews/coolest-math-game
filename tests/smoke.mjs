@@ -68,12 +68,15 @@ await step('automate water: the dispenser serves water customers at the counter'
   }
   await shot('3c-machine-serving.png');
 });
-await step('learn the first two tiers', async () => {
-  await page.click('text=+$100');
-  await page.click('.tier button:has-text("Learn both")');
+await step('Bar shop: the snack machine, then coffee and fizz on the drink machine', async () => {
+  for (const m of ['Snack machine', 'Drink machine', 'Drink machine']) {
+    await page.click('text=+$100');
+    await page.click(`.shop-bar .machine-path:has(h4:has-text("${m}")) .shopitem button`);
+    await page.waitForTimeout(200);
+  }
   await page.waitForSelector('.recipe:has-text("Breadstick") >> text=Good ones made by hand', { timeout: 3000 });
-  await page.click('.tier button:has-text("Learn both")');
   await page.waitForSelector('.recipe:has-text("Ration Fizz") >> text=Good ones made by hand', { timeout: 3000 });
+  if (!/\?\?\?/.test(await page.textContent('.shop-bar'))) errors.push('no locked ??? items in the Bar shop');
 });
 await step('click a number, then √', async () => {
   await page.waitForSelector('.pour-wrap .readout', { timeout: 15000 });
@@ -125,15 +128,6 @@ const pickCustomer = async name => {
   throw new Error(`no ${name} order turned up; counter over time: ${seen.slice(-15).join(' / ')}`);
 };
 const hold = async ms => { await page.mouse.click(10, 10); await page.keyboard.down('Space'); await page.waitForTimeout(ms); await page.keyboard.up('Space'); };
-await step('pizza press: hold too long and it becomes a carpet', async () => {
-  await pickCustomer('Sheet Pizza');
-  await page.waitForSelector('.press-frame', { timeout: 2000 });
-  await hold(8000);
-  const note = await page.textContent('.press .offnote');
-  if (!/carpet|rug|jammed/i.test(note)) errors.push(`no carpet after 8 s of pressing (note: "${note}")`);
-  await shot('3a-carpet.png');
-  await page.click('.pour-side button.good');
-});
 await step('snack extruder', async () => {
   await pickCustomer('Breadstick');
   await page.waitForSelector('.extruder', { timeout: 2000 });
@@ -186,19 +180,33 @@ await step('harvest a tray', async () => {
   if (after === before) errors.push(`harvest gave nothing (${before} → ${after})`);
   if (!/Perfect|✨/.test(await page.textContent('#toasts'))) errors.push('a solved harvest was not perfect');
   await shot('6d-harvested.png');
+  await page.click('.tab:has-text("Hydroponics")');
+  if (!/Sheet Pizza/.test(await page.textContent('.shop-hydro'))) errors.push('the Hydroponics shop does not sell Sheet Pizza');
+  await page.click('text=+$10k'); await page.click('text=+10 produce'); await page.click('text=Unlock all'); // every plant and recipe
+  await page.selectOption('select[aria-label="tray 1 plant"]', 'basil');
+  if (!/ago and is/.test(await page.textContent('.tray .tag'))) errors.push('basil tag has no two readings');
+  await page.selectOption('select[aria-label="tray 1 plant"]', 'berry');
+  if (!/trellis leans/.test(await page.textContent('.tray .tag'))) errors.push('berry tag has no trellis');
   await page.selectOption('select[aria-label="tray 1 plant"]', 'tea');
   await page.waitForSelector('.tray svg.growth polyline', { timeout: 2000 });
+  await shot('6e-tea-graph.png');
   await page.selectOption('select[aria-label="tray 1 plant"]', 'chili');
   if (!/speeds up by/.test(await page.textContent('.tray .tag'))) errors.push('chili tag has no acceleration');
   await page.selectOption('select[aria-label="tray 1 plant"]', 'mint');
   await page.click('.tab:has-text("Bar")');
   await page.waitForSelector('.counter', { timeout: 2000 });
 });
+await step('pizza press: hold too long and it becomes a carpet', async () => {
+  await pickCustomer('Sheet Pizza');
+  await page.waitForSelector('.press-frame', { timeout: 2000 });
+  await hold(8000);
+  const note = await page.textContent('.press .offnote');
+  if (!/carpet|rug|jammed/i.test(note)) errors.push(`no carpet after 8 s of pressing (note: "${note}")`);
+  await shot('3a-carpet.png');
+  await page.click('.pour-side button.good');
+});
 await step('mint cooler at the counter', async () => {
-  await page.click('text=+$10k');
-  await page.click('.tier:has-text("Berry Cordial") button:has-text("Learn both")');
-  await page.click('.tier:has-text("Mint Cooler") button:has-text("Learn both")');
-  await page.click('text=+10 produce'); // harvests alone may not have left enough mint and basil
+  await page.click('text=+10 produce'); // harvests alone may not have left enough mint
   await pickCustomer('Mint Cooler');
   await page.waitForSelector('.gauge', { timeout: 2000 });
   if (!/g of mint syrup/.test(await page.textContent('.order-text'))) errors.push('cooler order has no mass text');

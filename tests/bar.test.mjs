@@ -5,12 +5,15 @@ import { B } from '../src/balance.js';
 import { RNG } from '../src/lib/rng.js';
 import { newState, save, load } from '../src/game/state.js';
 import {
-  simulate, buyMachine, buyTier, canBuyTier, buyShop, buyStock, setMenu, running, calibrated, automated, startCrisis,
+  simulate, buyMachine, unlockRecipe, canUnlock, unlockOpen, soldIn, buyShop, buyStock, setMenu, running, calibrated, automated, startCrisis,
   tipFor, incomePerSec, hasStock, settleHand, serveCrisis, recordRun, qualityMult, machineValue, awayRate, avgPay, arrivalsPerSec, machinePeriod,
 } from '../src/game/bar.js';
 import { tickCounter, serveCustomer, pickRecipe, streakMult, machinePay } from '../src/game/counter.js';
+import { openBotany, buyPlant } from '../src/game/botany.js';
+import { RECIPE_ORDER } from '../src/content/bar.js';
 
 const rich = (s, m = 1e6) => { s.money = m; return s; };
+const learn = (s, ...rids) => { for (const r of rids) assert.ok(unlockRecipe(s, r), `learn ${r}`); };
 const pourAll = o => { for (const l of o.lines) l.poured = l.target; };
 const calibrate = (s, rid, acc = 1) => { while (!calibrated(s, rid)) settleHand(s, rid, { accuracy: acc }); };
 // Run the counter for a while; serve every order perfectly unless told otherwise. Returns all events.
@@ -67,12 +70,12 @@ test('calibration: runs before buying the machine count; a bought machine waits 
 
 test('away: machines on the menu serve their share of customers while stocked, and stall when out', () => {
   const s = rich(newState()), rng = new RNG(4);
-  buyTier(s, 0); buyMachine(s, 'coffee');
+  learn(s, 'breadstick', 'coffee'); buyMachine(s, 'coffee');
   calibrate(s, 'coffee', 0.85);
   s.nextCrisisAt = 1e12;
   buyStock(s, 'coffee');
   const pack = s.stock['coffee concentrate'], start = s.money;
-  // coffee's share of arrivals: the newest tier is twice as likely (water 1, breadstick 2, coffee 2)
+  // coffee's share of arrivals: the two newest recipes are twice as likely (water 1, breadstick 2, coffee 2)
   const rate = Math.min(arrivalsPerSec() * 2 / 5, 1 / machinePeriod(s, 'coffee'));
   assert.ok(Math.abs(awayRate(s, 'coffee') - rate) < 1e-12);
   simulate(s, pack / rate * 2, rng);
@@ -97,17 +100,45 @@ test('menu: only recipes with a machine, each at most once; slots from the shop'
   buyShop(s, 'slot3'); assert.equal(s.menu.length, B.bar.startSlots + 1);
 });
 
-test('recipes come in tiers: a snack and a drink, each tier after the last', () => {
+test('recipe paths: one per machine, each recipe after the one before, paid by the right department', () => {
   const s = rich(newState());
-  assert.deepEqual(Object.keys(s.recipes).filter(r => s.recipes[r].unlocked), ['water'], 'only water at the start');
-  for (const t of B.tiers) assert.equal(t.recipes.map(r => B.vessels[B.recipes[r].vessel].kind === 'pour').sort().join(), 'false,true', 'a snack and a drink');
-  assert.ok(!canBuyTier(s, 1), 'tier 2 needs tier 1');
-  assert.ok(buyTier(s, 0) && buyTier(s, 1));
-  assert.ok(!canBuyTier(s, 2), 'berry cordial needs the hydroponics bay');
-  s.owned.hydroponics = true;
-  assert.ok(!canBuyTier(s, 3), 'still one tier at a time');
-  assert.ok(buyTier(s, 2) && buyTier(s, 3) && buyTier(s, 4));
-  assert.ok(Object.values(s.recipes).every(r => r.unlocked));
+  assert.deepEqual(RECIPE_ORDER.filter(r => s.recipes[r].unlocked), ['water'], 'only water at the start');
+  for (const [p, list] of Object.entries(B.paths)) for (const r of list) {
+    const pour = B.vessels[B.recipes[r].vessel].kind === 'pour';
+    assert.equal(pour, p === 'drink', `${r} is on the ${p} path`);
+  }
+  assert.deepEqual(RECIPE_ORDER.filter(r => soldIn(r) === 'bar' && B.unlocks[r]).sort(), ['breadstick', 'coffee', 'fizz'], 'only the first few cost money');
+  assert.ok(!canUnlock(s, 'fizz'), 'fizz comes after coffee');
+  learn(s, 'coffee', 'fizz', 'breadstick');
+  assert.ok(!unlockOpen(s, 'pizza'), 'pizza is paid in mint: needs the bay');
+  openBotany(s);
+  assert.ok(unlockOpen(s, 'pizza') && !canUnlock(s, 'pizza'), 'open, but no mint yet');
+  s.produce.mint = B.unlocks.pizza.n; learn(s, 'pizza'); assert.equal(s.produce.mint, 0);
+  assert.ok(!unlockOpen(s, 'cordial'), 'berry cordial needs berries growing');
+  assert.ok(!unlockOpen(s, 'licorice'), 'licorice is paid in basil');
+  for (const p of ['basil', 'berry', 'chili', 'tea']) assert.ok(buyPlant(s, p), p);
+  for (const p of ['mint', 'basil', 'berry', 'chili', 'tea']) s.produce[p] = 1000;
+  learn(s, 'licorice', 'herbpizza', 'firestick', 'cordial', 'cooler', 'tea');
+  assert.ok(RECIPE_ORDER.every(r => s.recipes[r].unlocked));
+});
+
+test('plants are bought in order with money, after the bay opens', () => {
+  const s = rich(newState());
+  assert.ok(!buyPlant(s, 'basil'), 'no bay yet');
+  openBotany(s);
+  assert.ok(s.botany.plants.mint.owned, 'mint comes with the bay');
+  assert.ok(!buyPlant(s, 'berry'), 'basil first');
+  const m = s.money; assert.ok(buyPlant(s, 'basil')); assert.equal(m - s.money, B.botany.plantCost.basil);
+});
+
+test('off the Bar tab, only customers a machine on the menu can serve sit down', () => {
+  const s = rich(newState()), rng = new RNG(21);
+  learn(s, 'breadstick', 'coffee'); s.nextCrisisAt = 1e12;
+  for (let t = 0; t < 120; t += 0.25) assert.ok(!tickCounter(s, 0.25, rng, null, true).some(e => e.type === 'arrive'), 'no machines: nobody comes');
+  calibrate(s, 'water'); buyMachine(s, 'water');
+  let n = 0;
+  for (let t = 0; t < 300; t += 0.25) for (const e of tickCounter(s, 0.25, rng, null, true)) if (e.type === 'arrive') { n++; assert.equal(e.order.rid, 'water'); }
+  assert.ok(n > 10);
 });
 
 test('simulation: one long step equals many short ones (offline progress)', () => {
@@ -121,7 +152,7 @@ test('simulation: one long step equals many short ones (offline progress)', () =
 
 test('counter: a machine on the menu serves the customers who order its recipe, one at a time', () => {
   const s = rich(newState()), rng = new RNG(15);
-  buyTier(s, 0); calibrate(s, 'water'); buyMachine(s, 'water'); s.nextCrisisAt = 1e12;
+  learn(s, 'breadstick', 'coffee'); calibrate(s, 'water'); buyMachine(s, 'water'); s.nextCrisisAt = 1e12;
   const m0 = s.money;
   let served = 0, paid = 0, walk = 0;
   for (let t = 0; t < 600; t += 0.25) {
@@ -198,11 +229,11 @@ test('counter: good hand-made orders keep training machines', () => {
 
 test('counter: orders mix every known recipe, newest more often, never the same twice in a row', () => {
   const s = rich(newState()), rng = new RNG(11);
-  buyTier(s, 0); buyTier(s, 1);
-  const n = { water: 0, breadstick: 0, coffee: 0, pizza: 0, fizz: 0 };
+  learn(s, 'breadstick', 'coffee', 'fizz');
+  const n = { water: 0, breadstick: 0, coffee: 0, fizz: 0 };
   let last = null;
   for (let i = 0; i < 4000; i++) { const r = pickRecipe(s, rng, last); assert.notEqual(r, last); n[r]++; last = r; }
-  assert.ok(n.pizza > n.coffee && n.fizz > n.water && n.water > 300, JSON.stringify(n));
+  assert.ok(n.fizz > n.breadstick && n.coffee > n.water && n.water > 300, JSON.stringify(n));
 });
 
 test('crises: start after a machine runs, block it, and resolve at the seat with a reward', () => {

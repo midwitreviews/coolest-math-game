@@ -9,7 +9,7 @@ import { RECIPES, RECIPE_ORDER } from '../content/bar.js';
 import { startJob, canStartJob, jobProblem, answerStep, jobReady, JOBS } from '../game/restore.js';
 import {
   harvestTask, harvest, heightAt, harvesterRuns, calibratedPlant, setTrayPlant, trayCost, buyTray, canBuyHarvester, buyHarvester,
-  gradeMult, gradeCost, gradeName, canUpgradeGrade, upgradeGrade, MAX_GRADE, producePerSec,
+  gradeMult, gradeName, MAX_GRADE, producePerSec, ownsPlant, ownedPlants, nextPlant,
 } from '../game/botany.js';
 import { h, btn } from './dom.js';
 import { answerBox, stepsList } from './answer.js';
@@ -29,7 +29,7 @@ const growing = {};        // tray index → { task, t, start, els }
 // n: 0 = no grade (grey), 1 = α (red) … 23 = ψ (violet), 24 = ω (gold).
 const gradeStyle = n => (n >= MAX_GRADE ? {} : n === 0 ? { '--hue': '0', '--sat': '0%', '--glow': '0px' }
   : { '--hue': String(Math.round((n - 1) / (MAX_GRADE - 2) * 275)), '--sat': '90%', '--glow': `${(2 + n * 0.7).toFixed(1)}px` });
-const boost = n => `+${Math.round((gradeMult(n) - 1) * 100)}%`;
+export const boost = n => `+${Math.round((gradeMult(n) - 1) * 100)}%`;
 export function gradeBadge(n) {
   const omega = n >= MAX_GRADE;
   return h('span.grade' + (omega ? '.omega' : ''), { title: n ? `Grade ${gradeName(n)} (${n} of ${MAX_GRADE}): ${boost(n)} value` : 'No grade yet', style: gradeStyle(n) }, gradeName(n));
@@ -95,7 +95,7 @@ function repairView() {
         toast(h('div', h('b', `✓ ${sys.system} online`), h('div.small', sys.done)), 'good', 4000);
         if (r.done) {
           toast(h('div.result-card', h('div.big', '🌱 Hydroponics bay restored!'), h('div', 'Repair grade ', gradeBadge(GRADES.indexOf(s.restore.hydroponics.grade) + 1)),
-            h('div.small', 'Mint is growing in tray 1. New recipes can be learned at the bar: Licorice Rope and Berry Cordial, then Herb Pizza and Mint Cooler.')), 'good', 7000);
+            h('div.small', 'Mint is growing in tray 1. Harvest it to buy new Bar recipes in the Hydroponics shop; new plants and trays are in the Bar shop.')), 'good', 7000);
         }
         job = null;
       } else { sfx('bad'); job.missed = true; }
@@ -111,7 +111,7 @@ function repairView() {
 function botanyView() {
   const s = G.s, j = s.restore.hydroponics;
   const head = h('div.dept-hero', h('h2', '🌱 Hydroponics bay ', h('span.small.dim', 'restored · grade '), gradeBadge(GRADES.indexOf(j.grade) + 1)),
-    h('p.small', 'Each tag says how fast its plant grows. Set the timer so it is harvested right at the line: time = height to grow ÷ growth rate. A harvest never fails; a good timer adds a bonus bunch.'));
+    h('p.small', 'Each tag tells you how its plant grows. Set the timer so it is harvested right at the line. A harvest never fails; a good timer adds a bonus bunch.'));
   return [head, h('div.trays', s.botany.trays.map((tr, i) => trayCard(tr, i)))];
 }
 
@@ -124,19 +124,19 @@ function rulerTicks() {
 // A tea plant's x–t growth graph: two straight pieces with their corner points labelled, the
 // harvest line dashed. (SVG, so it scales; built as markup because h() makes HTML elements.)
 function growthGraph(task) {
-  const W = 300, H = 180, L = 34, R = 12, T = 18, Bm = 34;
+  const W = 460, H = 280, L = 46, R = 26, T = 26, Bm = 44;
   const [, , [t2, h2]] = task.pts, tmax = Math.ceil((t2 + 2) / 2) * 2, hmax = 50;
   const X = t => L + t / tmax * (W - L - R), Y = x => H - Bm - x / hmax * (H - T - Bm);
   let g = '';
-  for (let t = 0; t <= tmax; t += 2) g += `<line x1="${X(t)}" y1="${Y(0)}" x2="${X(t)}" y2="${Y(hmax)}" class="gl"/>` + (t % 4 === 0 ? `<text x="${X(t)}" y="${H - 20}" class="ax" text-anchor="middle">${t}</text>` : '');
-  for (let x = 0; x <= hmax; x += 10) g += `<line x1="${X(0)}" y1="${Y(x)}" x2="${X(tmax)}" y2="${Y(x)}" class="gl"/><text x="${L - 5}" y="${Y(x) + 4}" class="ax" text-anchor="end">${x}</text>`;
+  for (let t = 0; t <= tmax; t += 2) g += `<line x1="${X(t)}" y1="${Y(0)}" x2="${X(t)}" y2="${Y(hmax)}" class="gl"/>` + `<text x="${X(t)}" y="${H - 24}" class="ax" text-anchor="middle">${t}</text>`;
+  for (let x = 0; x <= hmax; x += 10) g += `<line x1="${X(0)}" y1="${Y(x)}" x2="${X(tmax)}" y2="${Y(x)}" class="gl"/><text x="${L - 6}" y="${Y(x) + 5}" class="ax" text-anchor="end">${x}</text>`;
   const slope = (h2 - task.pts[1][1]) / (t2 - task.pts[1][0]), tEnd = Math.min(tmax, t2 + (hmax - h2) / slope);
   const line = task.pts.map(([t, x]) => `${X(t)},${Y(x)}`).join(' ');
-  const dots = task.pts.map(([t, x], k) => `<circle cx="${X(t)}" cy="${Y(x)}" r="3.5" class="pt"/><text x="${X(t) + (k === 2 ? -6 : 6)}" y="${Y(x) - 7}" class="lbl" text-anchor="${k === 2 ? 'end' : 'start'}">(${t} s, ${x} cm)</text>`).join('');
+  const dots = task.pts.map(([t, x], k) => `<circle cx="${X(t)}" cy="${Y(x)}"  r="5" class="pt"/><text x="${X(t) + (k === 2 ? -8 : 8)}" y="${k === 2 ? Y(x) - 10 : Math.min(Y(x) + 22, Y(0) - 8)}" class="lbl" text-anchor="${k === 2 ? 'end' : 'start'}">(${t} s, ${x} cm)</text>`).join('');
   const svg = `<svg viewBox="0 0 ${W} ${H}" class="growth" role="img" aria-label="${task.text}">${g}
-    <line x1="${X(0)}" y1="${Y(task.H)}" x2="${X(tmax)}" y2="${Y(task.H)}" class="hl"/><text x="${X(tmax) - 2}" y="${Y(task.H) + 12}" class="hlt" text-anchor="end">harvest ${task.H} cm</text>
+    <line x1="${X(0)}" y1="${Y(task.H)}" x2="${X(tmax)}" y2="${Y(task.H)}" class="hl"/><text x="${X(tmax) - 2}" y="${Y(task.H) + 18}" class="hlt" text-anchor="end">harvest ${task.H} cm</text>
     <polyline points="${line}" class="gr"/><line x1="${X(t2)}" y1="${Y(h2)}" x2="${X(tEnd)}" y2="${Y(h2 + slope * (tEnd - t2))}" class="gr dash"/>${dots}
-    <text x="${(L + W - R) / 2}" y="${H - 4}" class="ax" text-anchor="middle">time (s)</text><text x="2" y="${T - 7}" class="ax">height (cm)</text></svg>`;
+    <text x="${(L + W - R) / 2}" y="${H - 5}" class="ax" text-anchor="middle">time (s)</text><text x="4" y="${T - 10}" class="ax">height (cm)</text></svg>`;
   return h('div.graph-box', { html: svg });
 }
 
@@ -151,7 +151,7 @@ function trayCard(tr, i) {
   const setHeight = cm => { plant.style.height = (Math.min(cm, TANK_CM * 1.05) / TANK_CM * 100) + '%'; };
   setHeight(task.h0);
   const select = h('select', { 'aria-label': `tray ${i + 1} plant`, disabled: !!g, on: { change: e => act(st => setTrayPlant(st, i, e.target.value)) } },
-    PLANT_ORDER.map(p => h('option', { value: p, selected: p === tr.plant }, `${PLANTS[p].icon} ${PLANTS[p].name}`)));
+    ownedPlants(s).map(p => h('option', { value: p, selected: p === tr.plant }, `${PLANTS[p].icon} ${PLANTS[p].name}`)));
   const auto = harvesterRuns(s, tr.plant);
   const autoBar = h('div.prog', h('i')), autoRow = auto ? h('div.small.dim', { 'data-live': '1' }, `Auto-harvester: +${B.plants[tr.plant].yield} every ${B.plants[tr.plant].growSec} s`, autoBar) : null;
   if (autoRow) autoRow.live = () => { autoBar.firstChild.style.width = Math.min(100, tr.prog / B.plants[tr.plant].growSec * 100) + '%'; };
@@ -172,10 +172,12 @@ function trayCard(tr, i) {
     input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go(); } });
     controls = h('div.row', input, h('span.unit', 's'), btn('Start timer', go, 'primary'));
   }
-  return h('div.tray', h('div.tray-head', h('b', `Tray ${i + 1}`), select),
+  const kind = { accel: ' · fertilized', vine: ' · on a trellis', avg: ' · two readings', graph: ' · growth graph' }[task.kind] ?? '';
+  const graph = task.kind === 'graph';
+  return h('div.tray' + (graph ? '.wide' : ''), h('div.tray-head', h('b', `Tray ${i + 1}`), select),
     h('div.tray-body', tank, h('div.tray-side',
-      h('div.tag', h('div.small.dim', `${P.icon} ${P.name} · tag${task.kind === 'accel' ? ' · fertilized' : ''}`), h('div', nums(task.kind === 'graph' ? `Read its growth graph. Harvest it at ${task.H} cm.` : task.text))),
-      task.kind === 'graph' ? growthGraph(task) : null,
+      h('div.tag', h('div.small.dim', `${P.icon} ${P.name} · tag${kind}`), h('div', nums(graph ? `Read its growth graph. Harvest it at ${task.H} cm.` : task.text))),
+      graph ? growthGraph(task) : null,
       clock, controls, autoRow)));
 }
 
@@ -220,32 +222,24 @@ export function plantsSig() {
 }
 export function plantsPanel() {
   const s = G.s;
-  if (!s.botany.open) return [h('h3', '🌑 Plants'), h('p.small.dim', 'Nothing grows in the dark. Restore the bay to start growing mint and basil.')];
-  return [h('h3', '🌿 Plants ', h('span.small.dim', '(grades cost the plant itself: reinvest or sell)')),
-    PLANT_ORDER.map(pid => {
-      const P = PLANTS[pid], p = s.botany.plants[pid], d = B.plants[pid];
+  if (!s.botany.open) return [h('h3', '🌑 Plants'), h('p.small.dim', 'Nothing grows in the dark. Restore the bay first.')];
+  const np = nextPlant(s);
+  return [h('h3', '🌿 Plants ', h('span.small.dim', '(spend them in the Hydroponics shop)')),
+    ownedPlants(s).map(pid => {
+      const P = PLANTS[pid], p = s.botany.plants[pid];
       const uses = RECIPE_ORDER.filter(r => B.recipes[r].plant === pid);
-      const next = p.grade < MAX_GRADE ? gradeCost(p.grade) : null;
-      const up = btn(next === null ? 'ω: the best there is' : `Upgrade to ${gradeName(p.grade + 1)} (${boost(p.grade + 1)}) · ${next} ${P.name.toLowerCase()}`, () => act(st => upgradeGrade(st, pid)), 'small');
-      up.disabled = !canUpgradeGrade(s, pid);
       const trays = s.botany.trays.filter(t => t.plant === pid).length;
-      const harvester = !p.harvester
-        ? costBtn('Buy auto-harvester', d.harvester, st => buyHarvester(st, pid), 'small', !canBuyHarvester({ ...s, money: Infinity }, pid))
+      const harvester = !p.harvester ? h('span.small.dim', 'No auto-harvester (the Bar shop sells them)')
         : !calibratedPlant(s, pid)
           ? h('span.small.warn', `Auto-harvester calibrating: ${p.made}/${B.bar.calibrateRuns} good harvests by hand`)
           : h('span.small.ok', `✓ Auto-harvester: +${fmtNum(producePerSec(s, pid) * 60, 3)}/min from ${trays} tray${trays === 1 ? '' : 's'}`);
       return h('div.plant-row',
         h('div.plant-name', h('span.plant-icon', P.icon), h('div', h('b', gradedName(pid, p.grade)), ' ', gradeBadge(p.grade), p.grade ? h('b.boost', ` ${boost(p.grade)} value`) : h('span.small.dim', ' ungraded'),
-          h('div.small.dim', `${Math.floor(s.produce[pid])} in stock · ${uses.map(r => `${RECIPES[r].name}: ${cash(B.recipes[r].value)} → ${cash(B.recipes[r].value * gradeMult(p.grade))}`).join(', ')}`))),
-        h('div.row', up, harvester));
-    })];
-}
-export function traysSig() { return JSON.stringify([G.s.botany.open, G.s.botany.trays.length]); }
-export function traysPanel() {
-  const s = G.s, c = trayCost(s);
-  if (!s.botany.open) return null;
-  return [h('h3', '🌱 Trays'), h('div.shopitem', h('div', `${s.botany.trays.length} tray${s.botany.trays.length === 1 ? '' : 's'}`, h('div.small.dim', 'Each tray grows one plant. Automated trays harvest on their own, even while you\'re away.')),
-    c === null ? h('span.small.dim', 'All trays installed') : costBtn('Install a tray', c, st => buyTray(st), 'primary'))];
+          h('div.small.dim', `${Math.floor(s.produce[pid])} in stock${uses.length ? ` · ${uses.map(r => `${RECIPES[r].name}: ${cash(B.recipes[r].value)} → ${cash(B.recipes[r].value * gradeMult(p.grade))}`).join(', ')}` : ''}`),
+          h('div.small.dim', P.blurb))),
+        harvester);
+    }),
+    np ? h('div.plant-row.mystery', h('div.plant-name', h('span.plant-icon.shadow', PLANTS[np].icon), h('div', h('b', '???'), h('div.small.dim', 'A new plant. Seedlings are sold in the Bar shop.')))) : null];
 }
 
 // Debug panel: type the right answers into the repair step and every idle tray timer.

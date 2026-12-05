@@ -1,7 +1,7 @@
 // Every tunable number lives here. No magic numbers in game code.
 // Game numbers are first guesses for the milestone 2 prototype: tune them by playing.
 export const B = {
-  save: { key: 'station-save-v8', everySec: 5 },
+  save: { key: 'station-save-v9', everySec: 5 },
   tickMs: 250,                 // live simulation step
 
   // ---- The Bar (DESIGN.md §7) ----------------------------------------
@@ -64,7 +64,7 @@ export const B = {
   // Recipes (DESIGN.md §7.2). value: $ per order (hand-made orders add a tip); machine: $ for its
   // machine. Each recipe teaches its own move; the ranges below shape its orders (see
   // src/game/orders.js). Names live in src/content/bar.js. Only water is known at the start; the rest
-  // come in tiers.
+  // come along the machines' paths (B.paths).
   recipes: {
     water: { value: 1, machine: 8, vessel: 'glass',
       ml: [120, 250, 10], fractionChance: 0.5, fractions: [[1, 3], [1, 2], [2, 3], [3, 4]] },
@@ -91,15 +91,26 @@ export const B = {
     cooler: { value: 6, plant: 'mint', machine: 150, vessel: 'glass', // density again, ρ in kg/m³
       syrupML: [20, 60, 5], rho: [1200, 1250, 1300, 1350, 1400], rhoUnit: 'kg/m³', totalML: [180, 250, 10] },
   },
-  // Recipe tiers: learned two at a time, a snack and a drink. Each needs the tier before it, and
-  // `needs` (a restored department) if given. cost: $.
-  tiers: [
-    { recipes: ['breadstick', 'coffee'], cost: 10 },
-    { recipes: ['pizza', 'fizz'], cost: 40 },
-    { recipes: ['licorice', 'cordial'], cost: 120, needs: 'hydroponics' },
-    { recipes: ['herbpizza', 'cooler'], cost: 250, needs: 'hydroponics' },
-    { recipes: ['firestick', 'tea'], cost: 600, needs: 'hydroponics' },
-  ],
+  // Recipe paths (DESIGN.md §7.2.1): the drink machine and the snack machine each learn their
+  // recipes in this order. Unlocks come from other departments' shops (§5.4): `money` is paid in the
+  // Bar's own shop only for the first few (before any other department is open); `plant`/`n` is paid
+  // in plants in the Hydroponics shop. A produce recipe also needs its plant growing.
+  paths: {
+    drink: ['water', 'coffee', 'fizz', 'cordial', 'cooler', 'tea'],
+    snack: ['breadstick', 'pizza', 'licorice', 'herbpizza', 'firestick'],
+  },
+  unlocks: {
+    breadstick: { money: 15 },          // the snack machine itself, which comes making breadsticks
+    coffee: { money: 10 },
+    fizz: { money: 40 },                // density, before the hydroponics repair needs it
+    pizza: { plant: 'mint', n: 10 },
+    licorice: { plant: 'basil', n: 12 },
+    herbpizza: { plant: 'basil', n: 25 },
+    firestick: { plant: 'chili', n: 20 },
+    cordial: { plant: 'berry', n: 12 },
+    cooler: { plant: 'mint', n: 25 },
+    tea: { plant: 'tea', n: 20 },
+  },
   // Ingredient stock: what an order uses up (water is free; produce comes from Botany). pack:
   // servings per purchase, cost: $, starter: free servings that come with learning the recipe.
   // Snack dough and soda syrup will come from Cargo (DESIGN.md §9); bought here until then.
@@ -118,7 +129,9 @@ export const B = {
 
   // ---- Botany (DESIGN.md §8) ------------------------------------------
   botany: {
-    trays: [0, 150],           // $ for each tray (the first is free with the bay)
+    trays: [0, 150, 400, 900], // $ for each tray (the first is free with the bay), bought in the Bar's shop
+    // New plants, bought with money in the Bar's shop, each after the one before (mint comes with the bay).
+    plantCost: { basil: 150, berry: 300, chili: 700, tea: 1500 },
     harvestTol: 0.1,           // relative timer error at which a harvest's accuracy reaches 0
     perfectErr: 0.02,          // within this, a perfect harvest
     growAnimSec: 3,            // a manual grow plays out in this many real seconds, whatever the timer
@@ -132,8 +145,13 @@ export const B = {
   // rate [lo, hi, step] in rateUnit, start height h0 and harvest height in heightUnit.
   plants: {
     mint: { yield: 4, growSec: 30, harvester: 40, rate: [0.5, 3, 0.5], rateUnit: 'cm/s', h0: [2, 6, 1], height: [15, 40, 1], heightUnit: 'cm' },
-    basil: { yield: 4, growSec: 40, harvester: 60, rate: [2, 9, 1], rateUnit: 'cm/min', h0: [3, 8, 1], height: [20, 45, 1], heightUnit: 'cm' },
-    berry: { yield: 4, growSec: 50, harvester: 80, rate: [4, 20, 2], rateUnit: 'mm/s', h0: [2, 6, 1], height: [18, 42, 1], heightUnit: 'cm' },
+    // Two readings (average velocity): it was `a` cm tall dt ago and `a + rise` cm now. dt in s or min.
+    basil: { kind: 'avg', yield: 4, growSec: 40, harvester: 60, a: [2, 8, 1], rise: [3, 12, 1], dtSec: [10, 15, 20, 30], dtMin: [1, 2, 3],
+      minChance: 0.4, more: [6, 25], height: [15, 45] },
+    // Climbs a slanted trellis (Chapter 2, vector components): v along the vine, at an angle from the
+    // floor or from upright; only the upward part counts. v in mm/s.
+    berry: { kind: 'vine', yield: 4, growSec: 50, harvester: 80, v: [10, 40, 5], angle: [30, 40, 45, 50, 60, 70], uprightChance: 0.5,
+      h0: [2, 6, 1], height: [18, 42, 1] },
     // Fertilized (Chapter 3, constant acceleration): h = h0 + v0·t + ½·a·t². fromRest: share of tags
     // that start from rest (then t = √(2Δh/a)). t: the harvest time in whole seconds, from which the
     // harvest height is worked out, so answers come out clean.

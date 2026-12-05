@@ -96,7 +96,12 @@ The component sandbox (problem generators, calculator) moved to `sandbox.html`.
   uses berries from Botany; grades start blank with a gentler curve
 - [x] Fertilized plant (chili: constant acceleration) and growth-graph plant (tea: two-piece x–t
   graph); tier 5 recipes use them (Fire Stick: scientific notation; Station Tea: cubic units)
-- [ ] **Owner playtest 8**
+- [x] Owner playtest 8 → play area and upgrades window in each department; shops paid in their
+  own currency sell upgrades for the other departments; drink and snack machine paths; plants
+  bought in order; shadowed ??? for locked things; basil (two readings) and berries (trellis)
+  play differently; off the Bar tab only menu machines' customers come; graded produce chips;
+  bigger tea graph
+- [ ] **Owner playtest 9**
 
 ## Milestone 4: Cargo
 

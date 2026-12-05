@@ -6,12 +6,13 @@ import { newBotany } from './botany.js';
 import { newRestore } from './restore.js';
 import { PLANT_ORDER } from '../content/botany.js';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 export function newState(now = Date.now()) {
   const recipes = {};
   for (const id of RECIPE_ORDER) recipes[id] = {
-    unlocked: id === 'water', machine: false, speed: 1, // the rest come in tiers (B.tiers)
+    unlocked: id === 'water', machine: false, speed: 1, // the rest are unlocked along B.paths
+    learned: 0,      // order it was learned in (0: from the start), for which recipes are newest
     made: 0,         // good hand-made runs
     recent: [],      // accuracy of the last N good runs
     quality: 0,      // best average accuracy over N runs in a row: sets the machine's value
@@ -33,6 +34,7 @@ export function newState(now = Date.now()) {
     progress: {},                  // away: fraction of the next order each machine has made, by recipe
     seat: { order: null },         // the crisis task, made at the counter like an order
     counter: newCounter(),         // customers at the counter (see counter.js); emptied on reload
+    learnSeq: 0,                   // recipes learned so far (see recipes[*].learned)
     orderSeq: 0,                   // id of the last order, so the UI can tell orders apart
     crisis: null,                  // { id, rid } while a crisis is on
     crisisCount: 0,

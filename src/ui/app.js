@@ -5,20 +5,23 @@ import { G } from '../game/context.js';
 import { save, clearSave, newState } from '../game/state.js';
 import {
   incomePerSec, running, automated, calibrated, blocked, hasStock, stockItem, stockLeft, buyable, machinePeriod, setMenu, awayRate, avgPay,
-  canBuyTier, buyTier, tierLearned, tierOpen, canBuyMachine, buyMachine, canBuyShop, buyShop, canBuyStock, buyStock,
+  unlockOpen, unlockRecipe, unlockPrice, canBuyMachine, buyMachine, canBuyStock, buyStock,
   startCrisis, simulate, machineValue, qualityMult, itemValue, RECIPE_ORDER,
 } from '../game/bar.js';
-import { gradeBadge, gradeLine } from './hydro.js';
+import { gradeBadge, gradeLine, gradedName } from './hydro.js';
+import { barShop, barShopSig, hydroShop, hydroShopSig } from './shops.js';
+import { ownsPlant, ownedPlants, nextPlant, buyPlant, plantCost } from '../game/botany.js';
 import { seated } from '../game/counter.js';
 import { PLANTS, PLANT_ORDER } from '../content/botany.js';
-import { debugSolve, hydroPanel, hydroSig, plantsPanel, plantsSig, traysPanel, traysSig } from './hydro.js';
+import { debugSolve, hydroPanel, hydroSig, plantsPanel, plantsSig } from './hydro.js';
 import { prefs, savePrefs } from './prefs.js';
-import { RECIPES, MACHINES, SHOP, CRISES } from '../content/bar.js';
+import { RECIPES, MACHINES, CRISES } from '../content/bar.js';
 import { h, mount, btn } from './dom.js';
 import { initTools } from './tools.js';
 import { seatPanel, seatSig, seatKeys, perfectPour, stopHold } from './seat.js';
 import { pct } from '../lib/format.js';
 import { fmtNum, fmtTime } from '../lib/format.js';
+import { gradeName } from '../game/botany.js';
 
 export const cash = x => (Math.abs(x) < 1000 ? `$${x.toFixed(2)}` : `$${fmtNum(x, 4)}`);
 const panels = [];
@@ -51,35 +54,42 @@ export function awayNote(sec, earned, drinks) { pendingNote = { sec, earned, dri
 function panel(el, sig, render) { panels.push({ el, sig, render, last: null }); }
 
 export function initApp() {
-  const top = document.getElementById('top'), seat = document.getElementById('seat'), mid = document.getElementById('middle');
+  const top = document.getElementById('top'), seat = document.getElementById('seat'), side = document.getElementById('playside'), mid = document.getElementById('middle');
   initTools();
   const money = h('b.money'), rate = h('span.rate');
   const mute = btn(prefs.sound ? '🔊' : '🔇', () => { prefs.sound = !prefs.sound; savePrefs(); mute.textContent = prefs.sound ? '🔊' : '🔇'; }, 'small icon', { title: 'Sound on/off' });
   const barTab = h('button.tab', { type: 'button', on: { click: () => showTab('bar') } });
   const hydroTab = h('button.tab', { type: 'button', on: { click: () => showTab('hydro') } });
+  const lockedTab = h('button.tab.mystery-tab', { type: 'button', disabled: true, title: 'Another department, still dark' }, h('span.shadow', '📦'), ' ???');
   const produce = h('div.produce');
   mount(top, h('div.brand', h('span.logo', '🛰️'), h('div', h('div.title', 'Derelict Station'), h('div.sub', 'one department at a time'))),
-    h('nav.tabs', barTab, hydroTab), h('div.cash', produce, h('div.money-box', money, rate), mute));
+    h('nav.tabs', barTab, hydroTab, lockedTab), h('div.cash', produce, h('div.money-box', money, rate), mute));
   top.live = () => {
     const s = G.s, waiting = seated(s).length;
     money.textContent = cash(s.money); rate.textContent = `+${cash(incomePerSec(s))}/s while away`;
     mount(barTab, '🍸 Bar', waiting && ui.tab !== 'bar' ? h('span.badge', String(waiting)) : null);
     mount(hydroTab, s.botany.open ? '🌱 Hydroponics' : '🌑 Hydroponics', s.botany.open ? null : h('span.small.dim', ' dark'));
     barTab.classList.toggle('on', ui.tab === 'bar'); hydroTab.classList.toggle('on', ui.tab === 'hydro');
-    mount(produce, s.botany.open ? PLANT_ORDER.map(p => h('span.chip', { title: PLANTS[p].name }, `${PLANTS[p].icon} ${Math.floor(s.produce[p])}`)) : null);
+    mount(produce, s.botany.open ? ownedPlants(s).map(p => {
+      const n = s.botany.plants[p].grade;
+      return h('span.chip', { title: `${PLANTS[p].name}, grade ${gradeName(n)}` }, `${PLANTS[p].icon} `, gradedName(p, n, String(Math.floor(s.produce[p]))), n ? [' ', gradeBadge(n)] : null);
+    }) : null);
   };
   document.body.dataset.tab = ui.tab;
 
-  const menuEl = h('div.panel'), recipesEl = h('div.panel'), shopEl = h('div.panel'), logEl = h('div.panel.log');
-  const plantsEl = h('div.panel'), traysEl = h('div.panel'), log2El = h('div.panel.log');
-  mount(mid, h('div.dept.dept-bar', menuEl, recipesEl, shopEl, logEl), h('div.dept.dept-hydro', plantsEl, traysEl, log2El));
+  // Each department: a play area (left: the counter or the trays, then its working panels) and an
+  // upgrades window (right: its shop).
+  const menuEl = h('div.panel'), recipesEl = h('div.panel'), logEl = h('div.panel.log'), barShopEl = h('div.shop.shop-bar');
+  const plantsEl = h('div.panel'), log2El = h('div.panel.log'), hydroShopEl = h('div.shop.shop-hydro');
+  mount(side, h('div.dept.dept-bar', menuEl, recipesEl, logEl), h('div.dept.dept-hydro', plantsEl, log2El));
+  mount(mid, h('div.dept.dept-bar', barShopEl), h('div.dept.dept-hydro', hydroShopEl));
   panel(seat, () => ui.tab + (ui.tab === 'bar' ? seatSig() : hydroSig()), () => (ui.tab === 'bar' ? seatPanel() : hydroPanel()));
   panel(menuEl, menuSig, menuPanel);
   panel(recipesEl, recipesSig, recipesPanel);
-  panel(shopEl, shopSig, shopPanel);
+  panel(barShopEl, barShopSig, barShop);
+  panel(hydroShopEl, hydroShopSig, hydroShop);
   panel(logEl, () => G.s.log.length + ':' + (G.s.log[0]?.t ?? ''), logPanel);
   panel(plantsEl, plantsSig, plantsPanel);
-  panel(traysEl, traysSig, traysPanel);
   panel(log2El, () => G.s.log.length + ':' + (G.s.log[0]?.t ?? ''), logPanel);
   initDebug();
   document.addEventListener('keydown', e => { if (ui.tab === 'bar') seatKeys(e); });
@@ -139,7 +149,7 @@ export function costBtn(label, cost, fn, cls = '', locked = false) {
 }
 function recipesSig() {
   const s = G.s;
-  return JSON.stringify([RECIPE_ORDER.map(r => [s.recipes[r].unlocked, s.recipes[r].machine, s.recipes[r].made, s.recipes[r].quality, itemValue(s, r)]), s.owned, s.botany.plants]);
+  return JSON.stringify([RECIPE_ORDER.map(r => [s.recipes[r].unlocked, s.recipes[r].machine, s.recipes[r].made, s.recipes[r].quality, itemValue(s, r)]), s.owned, s.botany.plants, Object.values(s.stock).map(Math.floor)]);
 }
 function recipeRow(rid) {
   const s = G.s, r = s.recipes[rid], d = B.recipes[rid], c = RECIPES[rid];
@@ -157,36 +167,16 @@ function recipeRow(rid) {
 function recipesPanel() {
   const s = G.s;
   const known = RECIPE_ORDER.filter(r => s.recipes[r].unlocked);
-  const tiers = B.tiers.map((t, i) => i).filter(i => !tierLearned(s, i));
-  return [h('h3', '🍸 Recipes & machines'), known.map(recipeRow),
-    tiers.length ? h('h4', 'New recipes') : null,
-    tiers.map(i => {
-      const t = B.tiers[i], open = tierOpen(s, i);
-      const why = open ? null : t.needs ? `Restore the ${SHOP[t.needs].name.toLowerCase()} first.` : 'Learn the recipes above first.';
-      return h('div.recipe.locked.tier', h('div', t.recipes.map(rid => h('div', h('b', `${RECIPES[rid].icon} ${RECIPES[rid].name}`), h('div.small.dim', RECIPES[rid].blurb)))),
-        why ? h('span.small.dim', why) : costBtn('Learn both', t.cost, st => buyTier(st, i), 'primary'));
-    })];
+  const seen = new Set(), stocked = known.filter(r => B.stock[r] && !seen.has(B.stock[r].item) && seen.add(B.stock[r].item));
+  return [h('h3', '🍸 Recipes & machines ', h('span.small.dim', '(new recipes are in the shops)')), known.map(recipeRow),
+    stocked.length ? h('h4', 'Ingredients') : null,
+    stocked.map(r => h('div.shopitem', h('div', `${B.stock[r].item}: `, h('b', String(Math.floor(s.stock[B.stock[r].item])))), stockBtn(r)))];
 }
 
-// ---- shop -------------------------------------------------------------------------------
+// ---- ingredients --------------------------------------------------------------------------
 function stockBtn(rid) {
   const d = B.stock[rid];
   return costBtn(`+${d.pack} ${d.item}`, d.cost, st => buyStock(st, rid), 'small');
-}
-function shopSig() {
-  const s = G.s;
-  return JSON.stringify([s.owned, RECIPE_ORDER.map(r => s.recipes[r].unlocked), Object.values(s.stock).map(Math.floor)]);
-}
-function shopPanel() {
-  const s = G.s;
-  const items = Object.keys(B.shop).filter(id => !s.owned[id] && (!B.shop[id].needs || s.owned[B.shop[id].needs]));
-  const seen = new Set(), stocked = RECIPE_ORDER.filter(r => B.stock[r] && s.recipes[r].unlocked && !seen.has(B.stock[r].item) && seen.add(B.stock[r].item));
-  return [h('h3', '🛒 Shop'),
-    items.map(id => h('div.shopitem', h('div', h('b', `${SHOP[id].icon} ${SHOP[id].name}`), h('div.small.dim', SHOP[id].blurb)),
-      costBtn('Buy', B.shop[id].cost, st => buyShop(st, id)))),
-    stocked.length ? h('h4', 'Ingredients') : null,
-    stocked.map(r => h('div.shopitem', h('div', `${B.stock[r].item}: `, h('b', String(Math.floor(s.stock[B.stock[r].item])))), stockBtn(r))),
-    items.length || stocked.length ? null : h('p.small.dim', 'Nothing for sale right now.')];
 }
 
 function logPanel() {
@@ -203,7 +193,13 @@ function initDebug() {
     btn('Perfect pour', () => perfectPour(), 'small'),
     btn('Solve (hydro)', () => debugSolve(), 'small'),
     btn('+10 produce', () => act(s => { for (const k of Object.keys(s.produce)) s.produce[k] += 10; }), 'small'),
-    btn('Learn all tiers', () => act(s => { for (const [i] of B.tiers.entries()) { if (!tierOpen(s, i)) continue; s.money += B.tiers[i].cost; buyTier(s, i); } }), 'small'),
+    btn('Unlock all', () => act(s => {
+      for (let k = 0; k < 20; k++) {
+        const np = s.botany.open && nextPlant(s);
+        if (np) { s.money += plantCost(np); buyPlant(s, np); }
+        for (const r of RECIPE_ORDER) if (unlockOpen(s, r)) { const pr = unlockPrice(r); if (pr.plant) s.produce[pr.plant] += pr.n; else s.money += pr.money; unlockRecipe(s, r); }
+      }
+    }), 'small'),
     btn('Calibrate all (90%)', () => act(s => { for (const r of RECIPE_ORDER) if (s.recipes[r].unlocked) { s.recipes[r].made = Math.max(s.recipes[r].made, B.bar.calibrateRuns); s.recipes[r].quality = Math.max(s.recipes[r].quality, 0.9); } }), 'small'),
     btn('Trigger crisis', () => act(s => { if (!startCrisis(s, G.rng)) toast('Needs an automated drink on the menu.'); }), 'small'),
     btn('Reset game', () => { if (confirm('Delete the save and start over?')) { clearSave(); G.s = newState(); simulate(G.s, 0, G.rng); save(G.s); location.reload(); } }, 'small danger'));

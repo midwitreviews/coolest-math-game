@@ -20,10 +20,12 @@ export function newCounter(seats = B.counter.seats) {
 // After a reload the counter starts empty; the best streak is kept.
 export function resetCounter(s) { s.counter = { ...newCounter(), best: s.counter?.best ?? 0 }; }
 
-// What the next customer orders: anything you know, the newest tier more likely, not the same as
-// the last customer's when there's a choice.
-export function pickRecipe(s, rng, last = null) {
-  const all = recipeWeights(s);
+// What the next customer orders: anything you know, the newest recipes more likely, not the same as
+// the last customer's when there's a choice. onlyRunning: while you're on another tab, only what a
+// machine on the menu serves (null when there's nothing).
+export function pickRecipe(s, rng, last = null, onlyRunning = false) {
+  const all = recipeWeights(s, onlyRunning);
+  if (!all.length) return null;
   const c = all.length > 1 ? all.filter(([r]) => r !== last) : all;
   let x = rng.float(0, c.reduce((a, [, w]) => a + w, 0));
   for (const [r, w] of c) { x -= w; if (x < 0) return r; }
@@ -38,8 +40,9 @@ export function pickType(rng) {
   return e.at(-1)[0];
 }
 
-function seatCustomer(s, rng, i) {
-  const c = s.counter, rid = pickRecipe(s, rng, c.lastRid);
+function seatCustomer(s, rng, i, onlyRunning) {
+  const c = s.counter, rid = pickRecipe(s, rng, c.lastRid, onlyRunning);
+  if (!rid) return null;
   const o = makeOrder(rid, rng), type = pickType(rng);
   Object.assign(o, {
     id: ++s.orderSeq, who: rng.pick(CUSTOMERS), type, waited: 0, machine: null,
@@ -57,8 +60,9 @@ export const machinePay = (s, o) => machineValue(s, o.rid) * B.customers[o.type]
 
 // Advance the counter by dt seconds. busyId: the order the player has started making by hand (a
 // machine leaves it alone). Returns events for the UI: {type: 'arrive'|'walkout'|'start'|'machine', order}
-// ('start': a machine took an order; 'machine': it served it, with .pay).
-export function tickCounter(s, dt, rng, busyId = null) {
+// ('start': a machine took an order; 'machine': it served it, with .pay). offTab: the player is on
+// another department's tab, so only customers a machine on the menu can serve sit down.
+export function tickCounter(s, dt, rng, busyId = null, offTab = false) {
   const c = s.counter, ev = [];
   c.t += dt;
   for (const [i, o] of c.seats.entries()) {
@@ -89,7 +93,8 @@ export function tickCounter(s, dt, rng, busyId = null) {
   if (c.t >= c.nextArrival) {
     const free = c.seats.indexOf(null);
     if (free >= 0) {
-      ev.push({ type: 'arrive', order: seatCustomer(s, rng, free) });
+      const o = seatCustomer(s, rng, free, offTab);
+      if (o) ev.push({ type: 'arrive', order: o });
       c.nextArrival = c.t + rng.float(...B.counter.arriveSec);
     }
   }

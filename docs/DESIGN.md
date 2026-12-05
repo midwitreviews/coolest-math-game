@@ -156,13 +156,29 @@ costs**, whatever department the upgrade improves.
 
 So each shop answers one question: *what do I do with this resource?*
 
+**Decided (owner, playtest 8).** Each department's screen has two distinct windows: the **play
+area** (the counter, the trays, and the panels you work with) and the **upgrades window** (that
+department's shop). Unlocks in one department come from progress in another:
+
+- **Bar shop (money):** new plants (seedlings, in order), trays and auto-harvesters for
+  Hydroponics. Also the Bar's own first recipes, before any other department is open: the snack
+  machine (it comes making Breadsticks), Instant Coffee, and Ration Fizz (the density lesson the
+  hydroponics repair needs).
+- **Hydroponics shop (plants):** every later Bar recipe, paid in plants (Berry Cordial in
+  berries, Mint Cooler in mint, ...). Plant grades are here too, since a grade costs the plant
+  itself (§8.2).
+
+**Built, Proposed:** the Bar's machines, menu slots and ingredients still cost money in the Bar
+itself (see Open questions).
+
 ### 5.3 Short, curated lists
 
 **Decided.** Each shop shows only what's relevant right now. New tiers open at station landmarks
 (§11). That keeps the number of choices small even with many shops.
 
 **Decided.** Show the next locked tier as silhouettes ("??? requires Engine Room restored"), so
-players have something to aim for.
+players have something to aim for. **Built (playtest 8):** locked recipes, plants, shops and the
+next department's tab are shadowed icons with "???" and a hint.
 
 **Decided.** No universal upgrade shop. Restoration (§11) is the station-wide layer.
 
@@ -352,28 +368,35 @@ income = throughput × value per drink
 **Open:** does the money track end with a hard cap, or taper into late purchases that also need
 goods (a renovation costing money *and* materials)? Recommendation: taper.
 
-### 7.2.1 Recipe tiers
+### 7.2.1 Recipe paths
 
-**Decided (owner, after playtest 5).** Only Station Water is known at the start. New recipes come
-**two at a time, a snack and a drink**, each tier after the last:
+**Decided (owner, playtest 8; replaces the snack-and-drink tiers of playtest 5).** The bar starts
+with the **drink machine** making Station Water. The **snack machine** is bought and comes making
+Breadsticks. After that, each machine learns new recipes along **its own path**, each recipe
+after the one before it. New recipes are not bought with money, apart from the first few (below):
+they come from progress in other departments, through their shops (§5.2).
 
-| Tier | Snack | Drink | Teaches |
-|---|---|---|---|
-| start | — | Station Water | reading a scale, fractions |
-| 1 | Breadstick | Instant Coffee | metric prefixes; parts |
-| 2 | Sheet Pizza | Ration Fizz | area; density (soda syrup, g/mL) |
-| 3 (needs Hydroponics) | Licorice Rope | Berry Cordial (berries) | imperial length; imperial volume |
-| 4 (needs Hydroponics) | Herb Pizza (basil) | Mint Cooler (mint) | equal areas, √(l × w); density in kg/m³ |
-| 5 (needs Hydroponics) | Fire Stick (chili) | Station Tea (tea) | scientific notation; cubic units |
+| Machine | Path (price) | Teaches |
+|---|---|---|
+| Drink | Station Water (start) → Instant Coffee ($) → Ration Fizz ($) → Berry Cordial (berries) → Mint Cooler (mint) → Station Tea (tea) | scales and fractions; parts; density in g/mL; imperial volume; density in kg/m³; cubic units |
+| Snack | Breadstick (the snack machine, $) → Sheet Pizza (mint) → Licorice Rope (basil) → Herb Pizza (basil) → Fire Stick (chili) | prefixes; area; imperial length; equal areas; scientific notation |
+
+A produce recipe also needs its plant growing. The two most recently learned recipes are ordered
+twice as often.
 
 **Decided.** A concept is met at the bar before a repair job asks about it: the hydroponics
-repair has a density step, so it can't start until the Fizz (tier 2) is learned. Synth Juice
-(strength) was dropped: Coffee already teaches ratios.
+repair has a density step, so it can't start until the Fizz is learned. That is why Fizz is still
+bought with money: nothing else is open yet. Synth Juice (strength) was dropped: Coffee already
+teaches ratios.
 
 **Decided.** Snack ingredients (dough) and soda ingredients will be supplied by **Cargo** (§9).
 Until Cargo exists they are bought in the shop.
 
 ### 7.3 The menu
+
+**Decided (owner, playtest 8).** While the player is on another department's tab, only customers
+who order something a machine on the menu serves sit down. Back on the Bar tab, customers order
+anything the bar knows again.
 
 **Decided.** The player sets a menu. The menu decides which ingredients get drained. Draining
 an ingredient Botany isn't replenishing needs action.
@@ -608,8 +631,10 @@ leave, harvest when you're back. "What will I serve tomorrow?" becomes "what do 
 
 **Decided.** Botany starts with **one tray**. More trays are an upgrade.
 
-**Decided.** New plants are unlocked through **Cargo** (orders and crates), and some through
-**crises** (space kudzu, a mystery seedling; see [CRISES.md](CRISES.md)).
+**Decided (owner, playtest 8; replaces "through Cargo").** Plants start locked (shown as "???").
+Mint comes with the restored bay; Basil, Berries, Chili and Tea are bought in order as seedlings
+in the **Bar shop** with money. Later plants may still come from Cargo and from **crises** (space
+kudzu, a mystery seedling; see [CRISES.md](CRISES.md)).
 
 **Open:** compost from the Bar feeding Botany back.
 
@@ -634,11 +659,13 @@ loop like the Bar's pours.
 - New plants bring new twists: unit mixes, then fertilizer (acceleration), then plants whose rate
   changes partway (a growth graph).
 
-**Built (playtest 8, Proposed):** three kinds of plant so far, each its own Chapter 3 move:
+**Decided (owner, playtest 8):** every plant plays differently, one move each:
 
 | Plant | Kind | Tag | The move |
 |---|---|---|---|
-| Mint, Basil, Berries | steady | "Grows 1.5 cm/s" (cm/min, mm/s) | t = Δh ÷ v, converting the rate |
+| Mint | steady | "Grows 1.5 cm/s" | t = Δh ÷ v |
+| Basil | two readings | "It was 6 cm tall 30 s ago and is 9 cm now" (s or min) | average velocity v = Δh ÷ Δt first, then t = Δh ÷ v |
+| Berries | trellis | "Climbs its trellis at 25 mm/s; the trellis leans 60° from upright" (or from the floor) | Chapter 2 vector components: only v·cos θ (from upright) or v·sin θ (from the floor) is upward |
 | Chili | fertilized | "grows 1 cm/s now and speeds up by 0.4 cm/s²", or "starts from rest" | h₀ + v₀t + ½at² = H (from rest, t = √(2Δh/a)) |
 | Tea | graph | a height–time graph of two straight pieces, corner points labelled | slope of the second piece, then t = t₁ + (H − h₁) ÷ slope |
 
@@ -1082,6 +1109,9 @@ Grouped by what they block, most important first.
 7. How Cargo delivers Bar ingredients and snack food: crates or order rewards? (§9.1)
 8. Crate rarity tiers and contents; Cargo's favorite drinks. (§9.1)
 9. Plant tiers: self-cost only, or tier breakpoints that need another department? (§8.2)
+16. The Bar's machines, menu slots and ingredients still cost money in the Bar's own shop. Should
+    some move to other departments' shops (slots for plants, say), as §5.2 suggests? (§5.2)
+17. Once Cargo opens, should Fizz (and its soda syrup) come from Cargo instead of money? (§7.2.1)
 
 **Balancing**
 
@@ -1147,6 +1177,7 @@ Grouped by what they block, most important first.
 | 2026-12-04 | Every proposal so far accepted as the working baseline. |
 | 2026-12-05 | Fertilized (constant acceleration) and growth-graph plants built: chili and tea, with tier 5 (Fire Stick, Station Tea) to use them. *(Proposed: the owner asked for the plants; the recipes are my addition so they have a use.)* |
 | 2026-12-05 | Playtest 7 (owner): machines serving customers make a sound and show a floating payout. Ration Fizz teaches density (soda syrup) at tier 2; Berry Cordial moves to the Hydroponics tier and uses berries, a third plant (mm/s). Plants start ungraded ("—"); grade benefit A × (n/24)^0.8. |
+| 2026-12-05 | Playtest 8 (owner): each department has a play area and a separate upgrades window (its shop). Shops are paid in their own department's currency and sell upgrades for the others: money buys plants, trays and auto-harvesters; plants buy new Bar recipes (§5.2). The bar starts with the drink machine; the snack machine is bought and comes making Breadsticks; each machine learns recipes along its own path, only the first few for money (§7.2.1). Plants start locked and are bought in order with money (§8.4). Locked things show as shadowed "???". Mint, Basil and Berries play differently: rate, two readings (average velocity), trellis (vector components) (§8.5). Off the Bar tab, only customers a menu machine can serve sit down (§7.3). Produce chips show their grade. The tea graph is bigger. |
 | 2026-12-05 | After playtest 5 (owner): only water at the start, then recipe tiers of a snack and a drink (§7.2.1). Machines on the menu serve the customers at the counter instead of a separate idle loop (§7.3). Density is taught at the bar (Cordial) before the hydroponics repair asks about it. Cargo will supply snack and soda ingredients. Restorations are full chapter exams with OpenStax-style word problems (hydroponics excepted). Icons stick to emoji Windows 10 shows. Plant grades run red to violet (ω gold), the plant's name glows in its grade's colour, and the boost shows wherever the grade does. Counter sounds only play on the Bar tab. |
 | 2026-12-05 | Playtest 5: customer types (§7.6.2) with prices on their cards *(Proposed, built)*. Milestone 3 built as designed: hydroponics repair job, trays, harvest timer, grades, auto-harvesters, Mint Cooler and Herb Pizza. Grades count α = 0 to ω = 23, so ω gets exactly the full benefit A. Upgrades that only make a task easier are out; upgrades should add things or choices. |
 | 2026-12-05 | Playtest 4: no shifts; customers keep coming and wander off if ignored. Streak resets on a lost customer or a botched order. Numbers in orders are clickable into the calculator; √ and x² act on the entry. |
