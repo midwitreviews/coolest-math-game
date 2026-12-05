@@ -102,6 +102,8 @@ const pickCustomer = async name => {
   while (Date.now() < end) {
     const c = page.locator(`.cust:has-text("${name}")`).first();
     if (await c.count()) { await c.click(); return; }
+    const restock = await page.$('.warnbox button[data-cost]'); // out of an ingredient: buy more
+    if (restock) { await page.click('text=+$100'); await restock.click(); continue; }
     if (await page.$('.pour-wrap .readout')) await serveOne(); // keep the counter moving
     else await page.waitForTimeout(300);
   }

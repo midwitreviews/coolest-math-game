@@ -256,7 +256,7 @@ function makeArea(o) {
       h('span.swatch-dot', { style: { background: colour(l.ing) } }),
       i === o.cur ? '▶ ' : i < o.cur ? '✓ ' : '· ', nums(lineText(l)),
       i < o.cur ? h('span.small.dim', ` (${showIn(l.poured, o)})`) : null)),
-    h('div.small.dim', `${stationNote(o)} Below ${pct(o.type ? passFor(o.type) : B.bar.goodPourAccuracy)} accuracy it's sent back.`));
+    h('div.small.dim', nums(stationNote(o)), ` Below ${pct(o.type ? passFor(o.type) : B.bar.goodPourAccuracy)} accuracy it's sent back.`));
   const missing = blockedBy(o);
   if (missing) {
     return [title, card, h('div.panel.warnbox', h('p', `Out of ${missing}.`),
