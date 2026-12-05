@@ -678,7 +678,7 @@ sped up.
 
 ### 8.6 Problems
 
-**Open:** there are no Chapter 3 problem generators yet (see §15.1 for where problems come from).
+**Open:** there are no Chapter 3 problem generators yet (see §15.3 for where problems come from).
 Candidates: time to reach a target height at constant rate; with constant acceleration; reading
 growth graphs; average vs instantaneous rate. Whichever act Botany ends up with, these problems
 should be its mechanic, the way unit conversion is the Bar's.
@@ -875,6 +875,24 @@ The office follows the same lifecycle as every department (§6):
 **Decided.** The office opens **after the first crisis**. The first crisis that goes badly for
 someone (The Purist, most likely) ends in a lawsuit, and the derelict legal office has to be
 reopened to answer it.
+
+### 10.8.1 The office as the balance lever (**Proposed**, from the balance test §15.2)
+
+The office's rewards line up with the problems the balance test found, so it can fix them without
+touching the departments' own minigames:
+
+| Problem (§15.2) | Office fix |
+|---|---|
+| Flat income: throughput capped by seats and arrivals | **Permits** buy "more": a fourth and fifth seat, a busier concourse (customers arrive faster), menu slots (replacing the Bar's money slots), trays, a second launch rail. These are the multipliers the game lacks; their prices set the snowball. |
+| Stages lengthen too fast | **Precedent** (the office's automation) makes permits idly, so the multiplier keeps growing while away. Mandatory restoration permits (§10.9) let the office pace each wall. |
+| Materials have nothing to buy once Cargo's four upgrades are owned | **Defending Cargo's crew** pays in permits for materials (cases that eat crates), and permits for a second launch bay make crates matter again. |
+| Orders drain the money the gates need | **Settlements** pay out money or produce; a Cargo dispute can settle an order outright. |
+| Struggling players can't pass the pour mark | **Waivers**: a health-code waiver lets customers accept a looser pour (say 60%) for a while. Cases are short and generous, so a struggling player can always earn one. That keeps pillar 0 without lowering the bar for everyone. |
+| A particular plant is the bottleneck (40 Puffball for the cross-current) | **Seized goods**: evidence crates with the produce at the center of the dispute. |
+| Crises only cost time | **Crises spawn lawsuits** (§10.3): the crisis becomes a case worth permits, so it pays back. |
+
+The office opens after the first crisis (about 6 minutes in for the average player), so it's there
+for the whole Cargo stretch, where it's needed most.
 
 ### 10.9 Mandatory cases
 
@@ -1086,8 +1104,8 @@ doesn't fit.
 |---|---|---|---|
 | Ch 1 (start) | water, coffee, fizz, breadstick; pizza and licorice (sold by Cargo, for materials) | (the hold's exam) | — |
 | Ch 2 (Cargo open) | (orders take packed Bar dishes) | point-to-point, relay buoy, drift correction (Bar shop, money) | (the bay's exam) |
-| Ch 3 (bay open) | berry cordial, mint cooler, herb pizza, fire stick, tea (Hydroponics shop, plants) | — | mint, basil, berry, chili, tea (Bar shop, money) |
-| Ch 4 (tower restored) | Tap Tonic: volume = rate × time (Hydroponics shop, tea) | moving ship (aim at x + uT), cross-current (sin θ = w ÷ v) (Hydroponics shop, plants) | Puffball: seeds fired sideways land after √(2h ÷ g), or d ÷ v (Bar shop, money) |
+| Ch 3 (bay open) | berry cordial, mint cooler, herb pizza, fire stick, tea, Tap Tonic: volume = rate × time (Hydroponics shop, plants) | — | mint, basil, berry, chili, tea (Bar shop, money) |
+| Ch 4 (tower restored) | — (no Bar recipe fits yet) | moving ship (aim at x + uT), cross-current (sin θ = w ÷ v) (Hydroponics shop, plants) | Puffball: seeds fired sideways land after √(2h ÷ g), or d ÷ v (Bar shop, money) |
 
 **Decided (owner):** early Cargo orders take Bar dishes. Machines on the menu pack a spare dish
 into Cargo's **pantry** whenever no customer is waiting for them (capped per dish); orders take
@@ -1123,7 +1141,61 @@ since automation is bought with money and a rough answer still delivers.
    department is added.
 4. Tune with the simulation, then confirm by playing.
 
-### 15.1 Where problems come from
+### 15.1 The balance test (Milestone 6)
+
+`tests/balance/player.mjs` is a simulated player that plays the real rules: every pour, harvest,
+launch, exam step and purchase goes through the same functions the UI calls. It has a time model
+(seconds to make an order, work out a harvest or a launch, sit an exam step) and an accuracy model
+(pour, harvest and angle error, blunders, exam pass rate), in three profiles (strong, average,
+struggling) and two session shapes (continuous, or 20 min on / 60 min away). Its policy: buy the
+cheapest useful thing, fix crises, work the current exam, launch, fill orders, harvest what's
+needed, otherwise serve the counter. All its numbers are in `B.sim`.
+
+- `node tests/balance.mjs [--casual]` prints the median time to every landmark per profile and
+  checks the average player against `B.sim.targets`.
+- `node tests/balance.mjs --trace average` prints one run's purchases and landmarks.
+- `tests/balance.test.mjs` (part of `node --test`) only checks the simulation never gets stuck.
+
+### 15.2 First results (2026-12-05, before tuning)
+
+Median active minutes, 5 seeds, continuous play (— = not reached in 8 hours):
+
+| Landmark | Strong | Average | Struggling | Target (average) |
+|---|---|---|---|---|
+| Cargo open | 26 | 62 | 204 | 5–12 |
+| Hydroponics open | 173 | 339 (3 of 5 seeds) | — | 30–50 |
+| Launch tower | 358 | — | — | 60–110 |
+| Everything | 414 | — | — | 110–200 |
+
+In sessions (20 min on, 60 off) the average player gets everything after about 17 hours of
+wall-clock time; the struggling player after about 28.
+
+Found and fixed along the way:
+
+1. **Soft-lock after Cargo opens.** The Bar stops buying ingredients, orders asked for dishes made
+   from them, and with no stock nothing could be packed, so no order, no crate, no stock. Orders
+   now only ask for dishes the pantry can keep making, and stuck orders are replaced.
+2. **The Bar starved after Cargo opened.** Crates brought minutes of ingredients while an order
+   cost 20–30 minutes of income. Crates now bring 5× more; the first orders cost less.
+3. **Order growth compounded too fast** (×1.2 per order is ×1500 by order 40). Now ×1.06.
+
+What the numbers say (**Open**, for the owner):
+
+- **Income is flat.** 80% of active time is serving the counter, and idle income goes from
+  $0.04/s to only $0.46/s in four hours. Income is capped by customer arrivals (one every 4–9 s,
+  three seats) × recipe value ($1–9), while prices climb about 300× ($10 to $3,000–4,000). Nothing
+  multiplies throughput, so every stage is longer than the last by far more than §3.3's 1.3–1.5×.
+- **The Cargo stretch is the wall** (62 → 339 min for the average player). Once the four Cargo
+  upgrades are bought, materials have nothing to buy, and orders cost money that the gates
+  (relay $300, drift $900, the bay's repair $600) also need.
+- **The struggling player can't progress by playing.** At 7% pour error most of their drinks are
+  sent back (the pass mark is about 4.5%). That breaks pillar 0's promise that progress never needs
+  a perfect answer.
+- What-if runs (one change each): customers arriving twice as fast brings the bay to 243 min with
+  every seed getting there, the best single lever; cutting Cargo-stretch prices by 3 brings Cargo to 44
+  min but the bay stays past 4 hours; a 55% pass mark gets the struggling player to the bay.
+
+### 15.3 Where problems come from
 
 **Decided.** Problem generators for each chapter are lightly adapted from the **Problems** section
 of that OpenStax University Physics chapter. OpenStax publishes under CC BY 4.0, which allows

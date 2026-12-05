@@ -13,6 +13,7 @@ import { PLANT_ORDER } from '../content/botany.js';
 import { clamp } from '../lib/grading.js';
 import { ownedPlants, MAX_GRADE } from './botany.js';
 import { RECIPE_ORDER } from '../content/bar.js';
+import { hasStock } from './bar.js';
 
 export const MATERIALS = ['scrap', 'wire', 'gears', 'circuits'];
 export const TWISTS = ['fixed', 'relay', 'drift', 'moving', 'current'];
@@ -33,8 +34,12 @@ export const twistsOpen = s => TWISTS.filter(t => s.cargo.twists[t]);
 export function makeCargoOrder(s, rng) {
   const c = s.cargo, twist = rng.pick(twistsOpen(s)), size = Math.pow(B.cargo.orderGrowth, c.filled) * B.cargo.twists[twist].mult;
   const shuffle = a => a.map(x => [rng.float(0, 1), x]).sort((p, q) => p[0] - q[0]).map(([, x]) => x);
-  // Dishes from machines that pack (calibrated, bought); plants once the bay grows them.
-  const packers = RECIPE_ORDER.filter(r => s.recipes[r].machine && s.recipes[r].made >= B.bar.calibrateRuns), own = ownedPlants(s);
+  // Dishes from machines that pack (calibrated, bought) and can keep packing: their ingredient is in
+  // stock or free (water), or the pantry already holds some. Otherwise, once the Bar stops buying
+  // ingredients, an order could need a dish nobody can make, and with no crates coming in to restock
+  // it the game would be stuck. Plants once the bay grows them.
+  const packers = RECIPE_ORDER.filter(r => s.recipes[r].machine && s.recipes[r].made >= B.bar.calibrateRuns
+    && (hasStock(s, r) || (c.pantry[r] ?? 0) >= B.cargo.orderDishes[0])), own = ownedPlants(s);
   const dishes = {}, plants = {};
   const nDish = Math.min(packers.length, own.length ? 1 : rng.chance(0.5) ? 2 : 1), nPlant = Math.min(own.length, packers.length ? 1 : rng.chance(0.5) ? 2 : 1);
   for (const r of shuffle(packers).slice(0, nDish)) dishes[r] = Math.ceil(rng.int(...B.cargo.orderDishes) * size);
@@ -42,8 +47,11 @@ export function makeCargoOrder(s, rng) {
   const money = Math.ceil(rng.int(...B.cargo.orderMoney) * size / 5) * 5;
   return { id: ++s.orderSeq, twist, dishes, plants, money };
 }
+// An order is stuck if it needs more of a dish than the pantry holds and nothing can make more.
+export const orderStuck = (s, o) => Object.entries(o.dishes ?? {}).some(([r, n]) => (s.cargo.pantry[r] ?? 0) < n && !hasStock(s, r));
 export function refillOrders(s, rng) {
   const c = s.cargo;
+  c.orders = c.orders.filter(o => !orderStuck(s, o)); // replaced, so there's always a way to the next crate
   while (c.orders.length < B.cargo.orders) c.orders.push(makeCargoOrder(s, rng));
 }
 export const canFill = (s, o) => s.money >= o.money && Object.entries(o.plants).every(([p, n]) => s.produce[p] >= n)

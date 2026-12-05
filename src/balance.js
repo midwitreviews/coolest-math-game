@@ -163,11 +163,11 @@ export const B = {
       h0: [2, 5, 1], height: [15, 45] },
     // Growth graph (Chapter 3, reading x–t graphs): two straight pieces; the lamps change at the kink.
     // v1, v2 in cm/s; t1 (the kink) and the graph's end, in s.
+    tea: { kind: 'graph', yield: 4, growSec: 70, harvester: 150, v1: [1, 4, 0.5], v2: [0.5, 4, 0.5], t1: [3, 8], span: [4, 10],
+      h0: [2, 6, 1], height: [15, 45] },
     // Chapter 4 (projectiles): the pod fires seeds sideways from height h; they land after
     // t = √(2h ÷ g) whatever their sideways speed; or, given where they land, t = d ÷ v.
     puffball: { kind: 'pod', yield: 4, growSec: 90, harvester: 250, h: [20, 45, 1], g: [20, 120, 10], v: [5, 30, 5], distChance: 0.4, d: [10, 40, 1] },
-    tea: { kind: 'graph', yield: 4, growSec: 70, harvester: 150, v1: [1, 4, 0.5], v2: [0.5, 4, 0.5], t1: [3, 8], span: [4, 10],
-      h0: [2, 6, 1], height: [15, 45] },
   },
 
   // ---- Restoration (DESIGN.md §11) ------------------------------------
@@ -183,8 +183,8 @@ export const B = {
     orders: 3,                 // orders on offer at once; they never expire
     // An order asks for plants (1–2 kinds the bay grows) and money. Sizes grow with every order filled.
     orderPlants: [12, 20],     // of each plant, for the first order
-    orderMoney: [60, 140],
-    orderGrowth: 1.2,          // each filled order makes later ones this many times bigger
+    orderMoney: [15, 40],      // the first order's money: a few minutes of early Bar income (balance test)
+    orderGrowth: 1.06,         // each filled order makes later ones this many times bigger (1.2 compounded to ×1500 by order 40)
     // The launch (Chapter 2): set the angle, measured from east toward north. km offsets.
     ship: { x: [150, 900, 10], y: [80, 800, 10] },
     relayLeg: [80, 450, 10],   // each leg of a relay route, per axis
@@ -218,7 +218,7 @@ export const B = {
     ],
     gradeWeight: 0.3,          // rarity score = (1 − gradeWeight) × accuracy + gradeWeight × average grade share
     // Bar ingredients in every crate (× rarity × twist). Once Cargo is open the Bar stops buying them.
-    crateStock: { 'snack dough': 30, 'coffee concentrate': 20, 'soda syrup': 20 },
+    crateStock: { 'snack dough': 150, 'coffee concentrate': 100, 'soda syrup': 100 }, // enough to keep the Bar running until the next crate
     crateMaterials: [3, 6],    // materials per crate (× rarity × twist)
     circuitsFrom: 2,           // circuit boards only turn up in crates of this rarity or better
   },
@@ -261,5 +261,37 @@ export const B = {
     },
     fermiAccuracyScale: 1.0,   // Fermi: accuracy = clamp(1 − |log10(guess/ref)| / this)
     scaleUnc: [[30, 1], [100, 2], [Infinity, 5]], // a scale's ± (g) for readings up to that many g
+  },
+
+  // ---- The balance test (DESIGN.md §3, §15; tests/balance/) ----------------
+  // A simulated player plays the real rules. Times are seconds of the player's attention.
+  sim: {
+    act: {
+      serveBase: 8, servePerLine: 7, // making a counter order by hand: reading + holding the pour
+      crisis: 25,
+      examStep: 110, examMiss: 50,  // one repair-job word problem; reading the worked solution after a miss
+      harvest: 30, launch: 35,      // working out a harvest timer / a launch angle (plus their animations)
+      fill: 3, buy: 2, idle: 1,
+    },
+    // Player profiles. think: multiplies every working-out time. pour/harvest: relative error (sd);
+    // launchDeg: angle error (sd); blunder: chance of a badly wrong answer; exam: chance a step passes.
+    profiles: {
+      strong: { think: 0.7, pour: 0.02, harvest: 0.02, launchDeg: 0.4, blunder: 0.03, exam: 0.9 },
+      average: { think: 1, pour: 0.04, harvest: 0.04, launchDeg: 1, blunder: 0.08, exam: 0.7 },
+      struggling: { think: 1.5, pour: 0.07, harvest: 0.07, launchDeg: 2, blunder: 0.15, exam: 0.45 },
+    },
+    // Session shapes: continuous active play, or on/off (minutes away are offline catch-up).
+    sessions: { active: null, casual: { on: 20 * 60, off: 60 * 60 } },
+    maxSec: 8 * 3600,        // give up after this much active play
+    // Target windows in active minutes for the average player playing continuously (DESIGN.md §3.3,
+    // placeholder numbers until the owner sets them). Each stage ≈ 1.3–1.5 × the one before.
+    targets: {
+      cargo: [5, 12],        // the opening: Bar → the cargo hold
+      hydroponics: [30, 50], // stage 1: halfway through Cargo, the bay
+      tower: [60, 110],      // stage 2: every plant growing, the launch tower (Chapter 4)
+      everything: [110, 200],// stage 3: every recipe, plant and launch twist so far
+    },
+    // Reserved for the Lawyer's office (Milestone 7): active minutes it may add before 'tower'.
+    lawyerBudget: 15,
   },
 };

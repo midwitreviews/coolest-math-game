@@ -67,7 +67,7 @@ const JOB_NEEDS = {
 };
 const JOB_DONE = {
   cargo: () => h('div.result-card', h('div.big', '📦 Cargo hold restored!'), h('div.small', 'Orders are waiting: Bar dishes your idle machines pack, plus money. Fill one, launch it, and open the crate. Cargo now supplies the Bar\'s dough, coffee and syrup.')),
-  tower: () => h('div.result-card', h('div.big', '🗼 Launch tower restored!'), h('div.small', 'Chapter 4 launches are for sale in the Hydroponics shop: moving ships and cross-currents. Puffball seedlings are in the Bar shop, and the tonic tap is waiting.')),
+  tower: () => h('div.result-card', h('div.big', '🗼 Launch tower restored!'), h('div.small', 'Chapter 4 launches are for sale in the Hydroponics shop: moving ships and cross-currents. Puffball seedlings are in the Bar shop.')),
 };
 
 function repairView(id) {

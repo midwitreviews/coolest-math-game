@@ -228,3 +228,16 @@ test('cargo state survives a save', () => {
   save(s, storage);
   assert.deepEqual(load(storage).cargo, s.cargo);
 });
+
+test('no soft-lock: when an ingredient runs out, orders stop asking for its dish and stuck ones are replaced', () => {
+  const s = newState(), rng = new RNG(40);
+  s.money = 1e6; unlockRecipe(s, 'coffee'); unlockRecipe(s, 'breadstick');
+  for (const r of ['water', 'coffee', 'breadstick']) { s.recipes[r].machine = true; s.recipes[r].made = B.bar.calibrateRuns; }
+  openCargo(s); refillOrders(s, rng);
+  s.stock['coffee concentrate'] = 0; s.stock['snack dough'] = 0; s.cargo.pantry = {};
+  simulate(s, 1, rng);
+  for (let i = 0; i < 200; i++) {
+    for (const o of s.cargo.orders) for (const r of Object.keys(o.dishes)) assert.equal(r, 'water', `only water can still be made: ${JSON.stringify(o)}`);
+    s.cargo.orders.shift(); refillOrders(s, rng);
+  }
+});

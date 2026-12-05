@@ -130,11 +130,14 @@ The component sandbox (problem generators, calculator) moved to `sandbox.html`.
 
 ## Milestone 6: Balance test
 
-- [ ] Headless simulated player (DESIGN.md §15) that plays the whole order with a set accuracy,
-  reporting time to each landmark: Cargo open, bay open, tower, Chapter 4, every recipe/plant
-- [ ] Reserve a slot for the Lawyer's office: its permits and mandatory cases will change pacing,
-  so the targets leave room for it (time budget and where it unlocks)
-- [ ] Tune unlock prices, order sizes, pantry rate and cap, crate yields against the targets
+- [x] Headless simulated player (DESIGN.md §15.1): real rules, three profiles, two session
+  shapes, landmark times; `node tests/balance.mjs`; regression test in `node --test`
+- [x] First results (DESIGN.md §15.2); fixed a soft-lock after Cargo opens, Bar starvation, and
+  runaway order growth
+- [x] Lawyer's office as the balance lever (DESIGN.md §10.8.1); `B.sim.lawyerBudget` reserves time
+- [ ] Owner: confirm the target windows (B.sim.targets) and which levers to pull
+- [ ] Tune against the targets (prices, arrivals, order sizes, crate yields), leaving room for
+  the office's permits
 - [ ] Owner playtest
 
 ## Milestone 7: Lawyer's office
