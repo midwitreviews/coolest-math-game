@@ -30,6 +30,18 @@ export function nums(text) {
     ? h('span.num', { title: 'Click to put it in the calculator', on: { click: () => document.dispatchEvent(new CustomEvent('calc-insert', { detail: part })) } }, part)
     : part));
 }
+// The same for rendered maths (repair-job problems and worked solutions): every number in the
+// MathML becomes clickable.
+export function clickableMath(el) {
+  for (const n of el.querySelectorAll('mn')) {
+    const v = n.textContent.replace(/[\s,\u2009\u202f]/g, '');
+    if (!/^\d+(\.\d+)?$/.test(v)) continue;
+    n.classList.add('num');
+    n.setAttribute('title', 'Click to put it in the calculator');
+    n.addEventListener('click', () => document.dispatchEvent(new CustomEvent('calc-insert', { detail: v })));
+  }
+  return el;
+}
 const pressSays = side => [...PRESS_SIZES].reverse().find(([cm]) => side >= cm)?.[1] ?? null;
 
 // The order being made: the selected customer or crisis task (by default the customer who has

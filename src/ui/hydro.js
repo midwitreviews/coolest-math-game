@@ -14,7 +14,7 @@ import {
 import { h, btn } from './dom.js';
 import { answerBox, stepsList } from './answer.js';
 import { act, cash, toast, costBtn } from './app.js';
-import { nums } from './seat.js';
+import { nums, clickableMath } from './seat.js';
 import { sfx } from './sfx.js';
 import { pct, fmtNum } from '../lib/format.js';
 
@@ -84,7 +84,7 @@ function repairView() {
   const p = job.problem, sys = HYDRO_JOB.steps[j.step];
   let body;
   if (job.missed) {
-    body = [h('p.bad', 'Not quite. Here is how it goes:'), stepsList(p.steps),
+    body = [h('p.bad', 'Not quite. Here is how it goes:'), clickableMath(stepsList(p.steps)),
       btn('Try again with new numbers', () => { job = null; act(() => {}); }, 'primary')];
   } else {
     const box = answerBox(p, v => {
@@ -102,7 +102,7 @@ function repairView() {
       act(() => {});
     }, { label: 'Fix it' });
     box.focus();
-    body = [h('div.prompt', p.prompt), box];
+    body = [clickableMath(h('div.prompt', p.prompt)), box];
   }
   return [hero, h('div.panel.job', h('h3', `Step ${j.step + 1} of ${HYDRO_JOB.steps.length}: ${sys.system}`), body)];
 }
