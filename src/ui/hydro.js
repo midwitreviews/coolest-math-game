@@ -45,9 +45,22 @@ export function gradeLine(s, pid) {
     h('span', n ? ` ${boost(n)} value` : ' (upgrade it in Hydroponics)'));
 }
 
+// The current repair step's problem. Made before the signature is read, so drawing the view never
+// changes the signature (which would redraw it a tick later and wipe a typed answer).
+function ensureJob(s) {
+  const j = s.restore.hydroponics;
+  if (j.paid && !j.done && (!job || job.step !== j.step)) job = { step: j.step, problem: jobProblem(s, 'hydroponics', G.rng), missed: false };
+}
+
+// Likewise each tray's tag (a new one after every harvest, or when the plant changes).
+function ensureTasks(s) {
+  s.botany.trays.forEach((tr, i) => { if (!tasks[i] || tasks[i].pid !== tr.plant) tasks[i] = harvestTask(tr.plant, G.rng); });
+}
+
 export function hydroSig() {
   const s = G.s, j = s.restore.hydroponics;
-  return JSON.stringify([j, jobReady(s, 'hydroponics'), job?.step, job?.missed, s.botany.open, s.botany.trays.map(t => t.plant), Object.keys(tasks), Object.keys(growing),
+  ensureJob(s); ensureTasks(s);
+  return JSON.stringify([j, jobReady(s, 'hydroponics'), job?.step, job?.missed, s.botany.open, s.botany.trays.map(t => t.plant), Object.values(tasks).map(t => t.text), Object.keys(growing),
     PLANT_ORDER.map(p => [harvesterRuns(s, p), s.botany.plants[p].made])]);
 }
 
@@ -67,7 +80,7 @@ function repairView() {
         ? costBtn('Start the repair', cost, st => startJob(st, 'hydroponics'), 'primary big', !canStartJob({ ...s, money: Infinity }, 'hydroponics'))
         : h('p.warn', `The nutrient doser measures by mass and density. Learn the ${RECIPES[B.restore.hydroponics.needs].name} at the bar first: it teaches density.`))];
   }
-  if (!job || job.step !== j.step) job = { step: j.step, problem: jobProblem(s, 'hydroponics', G.rng), missed: false };
+  ensureJob(s);
   const p = job.problem, sys = HYDRO_JOB.steps[j.step];
   let body;
   if (job.missed) {
@@ -129,7 +142,7 @@ function growthGraph(task) {
 
 function trayCard(tr, i) {
   const s = G.s, P = PLANTS[tr.plant];
-  if (!tasks[i] || tasks[i].pid !== tr.plant) tasks[i] = harvestTask(tr.plant, G.rng);
+  ensureTasks(s);
   const task = tasks[i], g = growing[i];
   const plant = h('div.plant', { style: { '--c': P.colour } }, h('i.leaf.l1'), h('i.leaf.l2'), h('i.leaf.l3'));
   const target = h('div.target', { style: { bottom: (task.H / TANK_CM * 100) + '%' } }, h('span', `${task.H} cm`));
