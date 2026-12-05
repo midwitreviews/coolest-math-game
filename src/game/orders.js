@@ -1,31 +1,46 @@
-// Drink orders (DESIGN.md §7.2): each recipe teaches its own move, and each is poured into a
-// vessel whose markings may be in a different unit from the recipe.
-//   water  — read the glass (an amount in mL, or a fraction of the glass)
-//   coffee — parts: "1 part concentrate to 4 parts hot water, 25 cL in total", into a cL mug
-//   juice  — strength: "4× concentrate, make 0.2 L", into a mL glass
-//   fizz   — a metric recipe poured into a tumbler marked in fl oz
+// Orders (DESIGN.md §7.2, §7.7): each recipe teaches its own move, made at one of three stations.
+//   pour    — a vessel with markings in its own unit (glass in mL, mug in cL, tumbler in fl oz)
+//     water  — read the glass (an amount in mL, or a fraction of the glass)
+//     coffee — parts: "1 part concentrate to 4 parts hot water, 25 cL in total", into a cL mug
+//     juice  — strength: "4× concentrate, make 0.2 L", into a mL glass
+//     fizz   — a metric recipe poured into a tumbler marked in fl oz
+//   extrude — the snack extruder, along a ruler in cm
+//     breadstick — a length in mm, cm or m (metric prefixes)
+//   press   — the pizza press: a square sheet pizza grows while you hold; its ruler reads the side in cm
+//     pizza  — an area in cm² or m²: work out the side (and remember area units square the factor)
 // Crisis orders (Firmware Update, The Purist) state every amount in a set unit.
-// Pure functions of (rng); targets are kept in mL. tests/orders.test.mjs rechecks every target by
-// reading the numbers back out of the text the player sees.
+// Pure functions of (rng). Every target is kept in its station's base unit: mL (pour), cm (extrude)
+// or cm² (press). tests/orders.test.mjs rechecks every target by reading the numbers back out of
+// the text the player sees.
 import { B } from '../balance.js';
 import { INGREDIENTS } from '../content/bar.js';
-import { VOL_ML } from '../problems/unit-volume.js';
 import { clamp } from '../lib/grading.js';
 
-export { VOL_ML };
+// Size of one unit in its station's base unit (mL, cm or cm²).
+export const BASE = { mL: 1, cL: 10, L: 1000, 'fl oz': 29.5735, mm: 0.1, cm: 1, m: 100, 'cm²': 1, 'm²': 10000 };
+export const VOL_ML = BASE; // (pour units are a subset)
 export const fmt = x => String(Number(x.toFixed(6)));
 export const FRACTION_WORDS = { '1/3': 'A third', '1/2': 'Half', '2/3': 'Two-thirds', '3/4': 'Three-quarters' };
 const stepPick = (rng, [lo, hi, step]) => Number((lo + step * rng.int(0, Math.floor((hi - lo) / step + 1e-9))).toFixed(6));
 const gcd = (a, b) => (b ? gcd(b, a % b) : a);
 
 export const vesselOf = o => B.vessels[o.vessel];
-export const capOf = vessel => B.bar.fillMax * B.vessels[vessel].ml;
-// mL → the vessel's marking unit.
-export const inVessel = (ml, vessel) => ml / VOL_ML[B.vessels[vessel].unit];
+export const kindOf = o => B.vessels[o.vessel].kind;
+// Largest total an order may ask for, in base units.
+export function capOf(vessel) {
+  const v = B.vessels[vessel];
+  return v.kind === 'press' ? (B.bar.fillMax * v.max) ** 2 : B.bar.fillMax * v.max;
+}
+// Base units → what the station's ruler or markings read: the side in cm for the press.
+export function inVessel(base, vessel) {
+  const v = B.vessels[vessel];
+  return v.kind === 'press' ? Math.sqrt(base) : base / BASE[v.unit];
+}
 
-function line(ing, ml, shown = null) { return { ing, ml, shown, poured: 0 }; }
+function line(ing, target, shown = null) { return { ing, target, shown, poured: 0 }; }
+const unitOf = shown => shown.split(' ').slice(1).join(' ');
 function order(kind, rid, vessel, text, params, lines, extraUnits = []) {
-  const units = [...new Set([B.vessels[vessel].unit, ...extraUnits, ...lines.filter(l => l.shown).map(l => l.shown.split(' ').slice(1).join(' '))])];
+  const units = [...new Set([B.vessels[vessel].unit, ...extraUnits, ...lines.filter(l => l.shown).map(l => unitOf(l.shown))])];
   return { kind, rid, vessel, text, params, lines, units, cur: 0 };
 }
 
@@ -33,11 +48,22 @@ const MAKERS = {
   water(rng, d) {
     if (rng.chance(d.fractionChance)) {
       const [num, den] = rng.pick(d.fractions);
-      const ml = B.vessels[d.vessel].ml * num / den;
+      const ml = B.vessels[d.vessel].max * num / den;
       return order('drink', 'water', d.vessel, `${FRACTION_WORDS[`${num}/${den}`]} of a glass, please.`, { num, den }, [line('water', ml)]);
     }
     const ml = stepPick(rng, d.ml);
     return order('drink', 'water', d.vessel, '', { amount: ml, unit: 'mL' }, [line('water', ml, `${fmt(ml)} mL`)]);
+  },
+  breadstick(rng, d) {
+    const cm = stepPick(rng, d.cm);
+    const unit = pickUnit(rng, d.units);
+    return order('snack', 'breadstick', d.vessel, '', { cm, unit }, [line('breadstick', cm, `${fmt(cm / BASE[unit])} ${unit}`)]);
+  },
+  pizza(rng, d) {
+    const side = rng.int(...d.side), area = side * side;
+    const unit = pickUnit(rng, d.units);
+    return order('snack', 'pizza', d.vessel, 'A square sheet pizza. The ruler measures its side.', { side, unit },
+      [line('pizza', area, `${fmt(area / BASE[unit])} ${unit}`)], ['cm']);
   },
   coffee(rng, d) {
     const capCL = capOf(d.vessel) / 10;
@@ -57,7 +83,7 @@ const MAKERS = {
       const n = rng.int(...d.strength), c = stepPick(rng, d.concML), V = n * c;
       if (V > cap || V < d.minML) continue;
       const unit = rng.chance(d.litreChance) ? 'L' : 'cL';
-      const shown = fmt(V / VOL_ML[unit]);
+      const shown = fmt(V / BASE[unit]);
       const [conc, water] = INGREDIENTS.juice;
       return order('drink', 'juice', d.vessel, `${n}× concentrate: 1 part makes ${n} parts of juice. Make ${shown} ${unit}.`,
         { n, total: Number(shown), unit }, [line(conc, c), line(water, V - c)], [unit]);
@@ -70,42 +96,61 @@ const MAKERS = {
       [line(s1, syrup * 10, `${syrup} cL`), line(s2, soda, `${fmt(soda)} mL`)]);
   },
 };
+// units: { unit: weight }
+function pickUnit(rng, units) {
+  const e = Object.entries(units), total = e.reduce((a, [, w]) => a + w, 0);
+  let x = rng.float(0, total);
+  for (const [u, w] of e) { x -= w; if (x < 0) return u; }
+  return e.at(-1)[0];
+}
 
-export function drinkOrder(rid, rng) {
+export function makeOrder(rid, rng) {
   const d = B.recipes[rid];
   for (let i = 0; ; i++) {
     const o = MAKERS[rid](rng, d);
-    if (o.lines.reduce((a, l) => a + l.ml, 0) <= capOf(o.vessel) + 1e-9 || i > 50) return o;
+    if (o.lines.reduce((a, l) => a + l.target, 0) <= capOf(o.vessel) + 1e-9 || i > 50) return o;
   }
 }
 
-// Firmware Update: three samples of the recipe's first ingredient, in cL, L and mL, into a glass.
+// Firmware Update: three samples of the recipe's first ingredient, each in a different unit, at the
+// recipe's own station (a glass for drinks).
+const SAMPLE = {
+  pour: { vessel: 'glass', units: ['cL', 'L', 'mL'], range: () => B.crisis.sampleML },
+  extrude: { vessel: 'ruler', units: ['mm', 'cm', 'm'], range: () => B.crisis.sampleCM },
+  press: { vessel: 'board', units: ['cm²', 'cm²', 'm²'], range: () => B.crisis.sampleSide },
+};
 export function firmwareOrder(rid, rng) {
+  const kind = B.vessels[B.recipes[rid].vessel].kind, sp = SAMPLE[kind];
   const ing = INGREDIENTS[rid][0];
-  const lines = rng.shuffle(['cL', 'L', 'mL']).map(u => {
-    const ml = stepPick(rng, B.crisis.sampleML);
-    return line(ing, ml, `${fmt(ml / VOL_ML[u])} ${u}`);
+  const lines = rng.shuffle(sp.units).map(u => {
+    const x = stepPick(rng, sp.range());
+    const target = kind === 'press' ? x * x : x;
+    return line(ing, target, `${fmt(target / BASE[u])} ${u}`);
   });
-  return order('crisis', rid, 'glass', 'Three calibration samples, poured one after another.', {}, lines);
+  const what = kind === 'pour' ? 'poured one after another' : kind === 'extrude' ? 'one stick each' : 'one pizza each';
+  return order('crisis', rid, sp.vessel, `Three calibration samples, ${what}.`, {}, lines);
 }
-// The Purist: the recipe's ingredients, every amount in fl oz, into a glass marked in mL.
+// The Purist (drinks only): the recipe's ingredients, every amount in fl oz, into a glass marked in mL.
 export function puristOrder(rid, rng) {
   const ings = INGREDIENTS[rid];
   const lines = ings.map(ing => {
     const oz = stepPick(rng, B.crisis.puristFlOz) * (ings.length === 1 ? 2 : 1);
-    return line(ing, oz * VOL_ML['fl oz'], `${fmt(oz)} fl oz`);
+    return line(ing, oz * BASE['fl oz'], `${fmt(oz)} fl oz`);
   });
   return order('crisis', rid, 'glass', 'Everything in fluid ounces. The glass is in millilitres.', {}, lines);
 }
 
 // ---- grading -------------------------------------------------------------------------
-export function gradeLine(targetML, pouredML) {
-  const err = Math.abs(pouredML - targetML) / targetML;
-  return { err, acc: clamp(1 - err / B.bar.lineTol, 0, 1), perfect: err <= B.bar.perfectErr };
+// A line's accuracy falls linearly to zero at lineTol relative error (× the station's tolMult: the
+// press grades the area, whose relative error is about twice the side's).
+export function gradeLine(target, poured, tolMult = 1) {
+  const err = Math.abs(poured - target) / target;
+  return { err, acc: clamp(1 - err / (B.bar.lineTol * tolMult), 0, 1), perfect: err <= B.bar.perfectErr * tolMult };
 }
-// Grade every line of an order (mutates each line's .grade). Returns the average accuracy and
+// Grade every line of an order (sets each line's .grade). Returns the average accuracy and
 // whether every line was perfect.
 export function gradeOrder(o) {
-  for (const l of o.lines) l.grade = gradeLine(l.ml, l.poured);
+  const tm = vesselOf(o).tolMult ?? 1;
+  for (const l of o.lines) l.grade = gradeLine(l.target, l.poured, tm);
   return { accuracy: o.lines.reduce((a, l) => a + l.grade.acc, 0) / o.lines.length, perfect: o.lines.every(l => l.grade.perfect) };
 }

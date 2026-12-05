@@ -36,7 +36,7 @@ const debug = () => page.click('.debug-toggle');
 await debug();
 // Serve the current hand order perfectly, line by line.
 const serveOne = async () => {
-  await page.waitForSelector('.gauge', { timeout: 15000 });
+  await page.waitForSelector('.pour-wrap .readout', { timeout: 15000 });
   for (let k = 0; k < 4; k++) {
     await page.click('text=Perfect pour');
     const b = page.locator('.pour-side button.good');
@@ -52,48 +52,77 @@ await step('first shift', async () => {
   await page.waitForSelector('#toasts .result-card', { timeout: 2000 });
   const y0 = await topOf('.pour-wrap');
   await serveOne(); await serveOne();
-  await page.waitForSelector('.gauge', { timeout: 15000 });
+  await page.waitForSelector('.pour-wrap .readout', { timeout: 15000 });
   const y1 = await topOf('.pour-wrap');
   if (Math.abs(y1 - y0) > 1) errors.push(`the pour area moved ${y1 - y0}px between customers`);
 });
 await shot('2-shift.png');
 await step('unit card opens under the calculator', async () => {
-  await page.waitForSelector('.gauge', { timeout: 15000 });
-  const gy = await topOf('.gauge');
+  await page.waitForSelector('.pour-wrap .readout', { timeout: 15000 });
+  const gy = await topOf('.readout');
   await page.click('button:has-text("Units")');
   const card = await page.locator('#unit-note').boundingBox(), calc = await page.locator('.pane.calc').boundingBox();
   if (!(card.y > calc.y + calc.height - 1 && Math.abs(card.x - calc.x) < 2)) errors.push('unit card is not under the calculator');
-  if (Math.abs(await topOf('.gauge') - gy) > 1) errors.push('the unit card moved the glass');
+  if (Math.abs(await topOf('.readout') - gy) > 1) errors.push('the unit card moved the glass');
   await shot('2b-units-and-toast.png');
   await page.click('#unit-note button:has-text("Got it")');
 });
 await step('calculator clears on submit', async () => {
-  await page.waitForSelector('.gauge', { timeout: 15000 });
+  await page.waitForSelector('.pour-wrap .readout', { timeout: 15000 });
   await page.fill('.calc-in', '12*3');
   await page.click('text=Perfect pour');
   await page.click('.pour-side button.good');
   const v = await page.inputValue('.calc-in');
   if (v !== '') errors.push(`calculator kept "${v}" after a submit`);
 });
+// Pick the customer who ordered this, waiting for one if needed.
+const pickCustomer = async name => {
+  const end = Date.now() + 120000;
+  while (Date.now() < end) {
+    const c = page.locator(`.cust:has-text("${name}")`).first();
+    if (await c.count()) { await c.click(); return; }
+    if (await page.$('.open-bar')) await page.click('text=Open the bar'); // the shift ran out: open again
+    else if (await page.$('.pour-wrap .readout')) await serveOne(); // keep the counter moving
+    else await page.waitForTimeout(300);
+  }
+  throw new Error(`no ${name} order turned up (counter: ${(await page.textContent('#seat')).slice(0, 300)})`);
+};
+const hold = async ms => { await page.mouse.click(10, 10); await page.keyboard.down('Space'); await page.waitForTimeout(ms); await page.keyboard.up('Space'); };
+await step('pizza press: hold too long and it becomes a carpet', async () => {
+  await pickCustomer('Sheet Pizza');
+  await page.waitForSelector('.press-frame', { timeout: 2000 });
+  await hold(8000);
+  const note = await page.textContent('.press .offnote');
+  if (!/carpet|rug|jammed/i.test(note)) errors.push(`no carpet after 8 s of pressing (note: "${note}")`);
+  await shot('3a-carpet.png');
+  await page.click('.pour-side button.good');
+});
+await step('snack extruder', async () => {
+  await pickCustomer('Breadstick');
+  await page.waitForSelector('.extruder', { timeout: 2000 });
+  await hold(1000);
+  const r = await page.textContent('.readout');
+  if (!/cm/.test(r) || !(parseFloat(r) > 3)) errors.push(`extruder did nothing (readout ${r})`);
+  await shot('3b-breadstick.png');
+});
 await step('end shift', async () => {
   await page.click('text=End shift');
   await page.waitForSelector('text=Open the bar', { timeout: 3000 });
-  if (!/Last shift/.test(await page.textContent('#seat'))) errors.push('no last-shift summary');
 });
 await step('automate water, learn coffee', async () => {
+  await page.click('text=Calibrate all');
   await page.click('text=+$100');
   await page.click('button:has-text("Buy water dispenser")');
   await page.click('.shopitem button:has-text("Buy")'); // glasses
   await page.click('button:has-text("Learn recipe")');
   await page.waitForSelector('text=Instant Coffee', { timeout: 4000 });
 });
-await step('second shift: the machine pours water, coffee is mine', async () => {
+await step('second shift: coffee in a cL mug, with a filling sound', async () => {
   await page.click('text=Open the bar');
-  await page.waitForSelector('.cust.machine, .gauge.v-mug', { timeout: 15000 });
-  await page.waitForSelector('.gauge.v-mug', { timeout: 20000 });
+  await pickCustomer('Instant Coffee');
+  await page.waitForSelector('.gauge.v-mug', { timeout: 2000 });
   if (!/parts hot water/.test(await page.textContent('.order-text'))) errors.push('coffee order has no parts text');
-  await page.mouse.click(10, 10);
-  await page.keyboard.down('Space'); await page.waitForTimeout(600); await page.keyboard.up('Space');
+  await hold(600);
   const r = await page.textContent('.readout');
   if (!/cL/.test(r) || !(parseFloat(r) > 1)) errors.push(`hold to pour did nothing in the mug (readout ${r})`);
 });

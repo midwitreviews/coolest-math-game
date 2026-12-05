@@ -6,12 +6,12 @@ import { RNG } from '../src/lib/rng.js';
 import { newState, save, load } from '../src/game/state.js';
 import {
   simulate, buyMachine, buyRecipe, buyShop, buyStock, setMenu, running, calibrated, automated, startCrisis,
-  tipFor, incomePerSec, hasStock, settleHand, serveCrisis, recordRun, qualityMult, machineValue, setTraining,
+  tipFor, incomePerSec, hasStock, settleHand, serveCrisis, recordRun, qualityMult, machineValue,
 } from '../src/game/bar.js';
-import { startShift, tickShift, serveCustomer, pickRecipe, handlerOf, streakMult, endShift } from '../src/game/shift.js';
+import { startShift, tickShift, serveCustomer, pickRecipe, streakMult } from '../src/game/shift.js';
 
 const rich = (s, m = 1e6) => { s.money = m; return s; };
-const pourAll = o => { for (const l of o.lines) l.poured = l.ml; };
+const pourAll = o => { for (const l of o.lines) l.poured = l.target; };
 const calibrate = (s, rid, acc = 1) => { while (!calibrated(s, rid)) settleHand(s, rid, { accuracy: acc }); };
 // Run a shift in small steps; serve hand orders perfectly unless told otherwise. Returns all events.
 function runShift(s, rng, { serve = true, steps = 4000, dt = 0.25 } = {}) {
@@ -19,7 +19,7 @@ function runShift(s, rng, { serve = true, steps = 4000, dt = 0.25 } = {}) {
   startShift(s);
   for (let i = 0; i < steps && s.shift; i++) {
     ev.push(...tickShift(s, dt, rng));
-    if (serve && s.shift) for (const o of s.shift.seats) if (o && handlerOf(s, o) === 'hand' && hasStock(s, o.rid)) { pourAll(o); serveCustomer(s, o.id); }
+    if (serve && s.shift) for (const o of s.shift.seats) if (o && hasStock(s, o.rid)) { pourAll(o); serveCustomer(s, o.id); }
   }
   return ev;
 }
@@ -147,30 +147,19 @@ test('shift: a sent-back drink resets the streak', () => {
   assert.equal(res.good, false); assert.equal(s.shift.streak, 0); assert.equal(s.shift.sentBack, 1);
 });
 
-test('shift: machines on the menu pour their drinks; a crisis or retraining hands them back', () => {
+test('shift: every counter order is made by hand, and good ones keep training machines', () => {
   const s = rich(newState()), rng = new RNG(9);
-  calibrate(s, 'water', 0.9); buyMachine(s, 'water'); s.nextCrisisAt = 1e12;
+  calibrate(s, 'water', 0.8); buyMachine(s, 'water'); s.nextCrisisAt = 1e12;
   const ev = runShift(s, rng, { serve: false });
-  assert.ok(ev.filter(e => e.type === 'machine').length > 5, 'the dispenser served the counter');
-  assert.equal(s.lastShift.walkouts, 0, 'a machine keeps up with water alone');
-  // a blocked machine hands its orders back
-  startShift(s);
-  while (!s.shift.seats.some(Boolean)) tickShift(s, 0.25, rng);
-  const o = s.shift.seats.find(Boolean);
-  assert.equal(handlerOf(s, o), 'machine');
-  startCrisis(s, rng, 'firmware');
-  assert.equal(handlerOf(s, o), 'hand');
-  endShift(s);
-  // retraining sends new orders to the player
-  const t = rich(newState()); calibrate(t, 'water', 0.8); buyMachine(t, 'water'); t.nextCrisisAt = 1e12;
-  assert.ok(setTraining(t, 'water', true));
-  runShift(t, new RNG(10));
-  assert.equal(t.lastShift.byMachine, 0);
-  assert.equal(t.recipes.water.quality, 1, 'perfect retraining raised quality');
+  assert.equal(ev.filter(e => e.type === 'arrive').length, s.lastShift.walkouts, 'machines never serve the counter');
+  runShift(s, new RNG(10));
+  assert.equal(s.recipes.water.quality, 1, 'perfect counter water raised the dispenser to full quality');
 });
 
 test('shift: orders mix every known recipe, newest more often, never the same twice in a row', () => {
   const s = rich(newState()), rng = new RNG(11);
+  assert.deepEqual(Object.keys(s.recipes).filter(r => s.recipes[r].unlocked), ['water', 'breadstick', 'pizza'], 'snacks from the start');
+  for (const r of ['breadstick', 'pizza']) s.recipes[r].unlocked = false;
   buyShop(s, 'glasses'); buyRecipe(s, 'coffee'); buyRecipe(s, 'juice');
   const n = { water: 0, coffee: 0, juice: 0 };
   let last = null;

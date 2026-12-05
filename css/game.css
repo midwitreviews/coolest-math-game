@@ -91,3 +91,30 @@ button.btn.big { font-size: 1.2rem; padding: 14px 26px; margin: 6px 0 10px; }
 .cust { box-sizing: border-box; margin: 0; }
 .counter { height: 92px; }
 .pour-wrap { display: flow-root; } /* keep children's margins inside, so the area never shifts */
+
+/* snack extruder: a breadstick along a ruler */
+.pour.wide { flex-direction: column; }
+.pour.wide .pour-side { width: 100%; }
+.extruder { position: relative; display: flex; align-items: center; gap: 6px; width: 100%; height: 120px; }
+.extruder .nozzle { flex: none; width: 34px; height: 46px; background: #39465c; border-radius: 6px 0 0 6px; display: grid; place-items: center; color: #9fb3d1; }
+.extruder .track { position: relative; flex: 1; height: 100%; overflow: hidden; border-bottom: 2px solid var(--line); }
+.extruder .stick { position: absolute; left: 0; top: 34px; height: 22px; width: 0; border-radius: 0 11px 11px 0;
+  box-shadow: inset 0 -4px 0 #0003, inset 0 3px 0 #fff4; background-image: repeating-linear-gradient(100deg, transparent 0 14px, #0001 14px 18px) !important; }
+.extruder .ruler { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; }
+.extruder .tick { position: absolute; bottom: 0; width: 2px; height: 8px; background: #4a5c7c; }
+.extruder .tick.major { height: 18px; background: #fff; }
+.extruder .tick span { position: absolute; bottom: 20px; left: -6px; font-size: 12px; font-weight: 700; }
+.offnote { min-height: 1.3em; }
+.extruder .offnote { position: absolute; left: 44px; top: 0; }
+
+/* pizza press: a square pizza on a board, zooming out when it outgrows it */
+.press { display: flex; flex-direction: column; gap: 4px; }
+.press-frame { position: relative; width: 260px; height: 260px; background: #0b0e13; border: 2px solid var(--line); border-radius: 8px; overflow: hidden; }
+.press-frame .board { position: absolute; left: 0; bottom: 0; background: #3a2a1c; border-top: 2px dashed #8a6a4a; border-right: 2px dashed #8a6a4a; }
+.press-frame .board .tick { position: absolute; top: 0; width: 2px; height: 8px; background: #c9a77f; }
+.press-frame .board .tick.major { height: 16px; background: #fff; }
+.press-frame .board .tick span { position: absolute; top: 16px; left: -6px; font-size: 11px; font-weight: 700; }
+.press-frame .pizza { position: absolute; left: 0; bottom: 0; width: 0; height: 0; border: 3px solid #c98a3a; border-radius: 4px; box-sizing: border-box;
+  background-color: #f0b54a;
+  background-image: radial-gradient(circle at 30% 30%, #b8321f 0 18%, transparent 19%), radial-gradient(circle at 75% 70%, #b8321f 0 16%, transparent 17%);
+  background-size: 25% 25%; }

@@ -36,7 +36,7 @@ export function log(s, text) {
 export const goodPour = accuracy => accuracy >= B.bar.goodPourAccuracy;
 
 // ---- hand-made drinks -----------------------------------------------------------------
-// A good hand-made run teaches the machine (DESIGN.md §6.2): it counts toward calibration, and the
+// A good hand-made run teaches the machine (DESIGN.md §6.2), before and after it's bought: it counts toward calibration, and the
 // best average over N runs in a row sets the machine's quality (it only ever goes up).
 export function recordRun(s, rid, accuracy) {
   const r = s.recipes[rid], N = B.bar.calibrateRuns, was = calibrated(s, rid);
@@ -72,14 +72,6 @@ export function settleHand(s, rid, { accuracy, perfect = false, patienceLeft = 1
   s.money += res.pay;
   s.stats.handServed++; s.stats.handEarned += res.pay;
   return res;
-}
-
-// Retraining: while on, counter orders for this drink come to you instead of its machine, so new
-// runs can raise its quality.
-export function setTraining(s, rid, on) {
-  if (!automated(s, rid)) return false;
-  s.recipes[rid].training = !!on;
-  return true;
 }
 
 // Serve the crisis task at the seat (outside shifts). A good pour resolves it with its reward; a
@@ -172,7 +164,8 @@ export function startCrisis(s, rng, id = null) {
   if (!cands.length) return false;
   const rid = rng.pick(cands);
   // The Purist orders in fluid ounces, so he only turns up once the player has met them (Ration Fizz).
-  const puristOk = s.recipes.fizz.made > 0;
+  // He only drinks: snacks always get the Firmware Update.
+  const puristOk = s.recipes.fizz.made > 0 && B.vessels[B.recipes[rid].vessel].kind === 'pour';
   s.crisis = { id: id ?? (puristOk && rng.chance(0.5) ? 'purist' : 'firmware'), rid };
   s.seat.order = null;
   s.nextCrisisAt = null;

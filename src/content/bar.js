@@ -1,20 +1,26 @@
 // Names, icons and colours for the Bar. Numbers live in B.recipes / B.stock / B.shop.
 export const RECIPES = {
   water: { name: 'Station Water', icon: '💧', blurb: 'Recycled, filtered, mostly fine. Read the glass.' },
+  breadstick: { name: 'Breadstick', icon: '🥖', blurb: 'From the snack extruder, along a ruler in cm. Orders come in mm, cm or m.' },
+  pizza: { name: 'Sheet Pizza', icon: '🍕', blurb: 'A square pizza from the pizza press, ordered by area. Hold too long and it gets… large.' },
   coffee: { name: 'Instant Coffee', icon: '☕', blurb: 'Concentrate and hot water in parts: "1 to 4, 25 cL". The mug is marked in centilitres.' },
   juice: { name: 'Synth Juice', icon: '🧃', blurb: 'Concentrate at so-many times strength, watered down to a size the customer names.' },
   fizz: { name: 'Ration Fizz', icon: '🥤', blurb: 'A metric recipe, poured into an old Earth tumbler marked in fluid ounces.' },
 };
 // Ingredients of each recipe, in pouring order.
 export const INGREDIENTS = {
-  water: ['water'], coffee: ['coffee concentrate', 'hot water'], juice: ['juice concentrate', 'water'], fizz: ['ration syrup', 'soda water'],
+  water: ['water'], breadstick: ['breadstick'], pizza: ['pizza'], coffee: ['coffee concentrate', 'hot water'], juice: ['juice concentrate', 'water'], fizz: ['ration syrup', 'soda water'],
 };
-export const VESSELS = { glass: 'glass', mug: 'mug', tumbler: 'tumbler' };
-export const RECIPE_ORDER = ['water', 'coffee', 'juice', 'fizz'];
+export const RECIPE_ORDER = ['water', 'breadstick', 'pizza', 'coffee', 'juice', 'fizz'];
+// What each station is called on screen.
+export const STATIONS = { glass: 'glass', mug: 'mug', tumbler: 'tumbler', ruler: 'snack extruder', board: 'pizza press' };
+// The pizza press, overdone: [side in cm, what it's become].
+export const PRESS_SIZES = [[60, 'It no longer fits on the board.'], [100, "That's a tablecloth."], [200, "That's a carpet."],
+  [350, "That's a rug for the cargo bay."], [550, 'The press has jammed. Someone call Cargo.']];
 
 export const COLOURS = {
   water: '#9fd8ff', 'hot water': '#d8eef8', 'coffee concentrate': '#5a3418', 'juice concentrate': '#ff9a3c',
-  'ration syrup': '#d03a7a', 'soda water': '#cfeeff',
+  'ration syrup': '#d03a7a', 'soda water': '#cfeeff', breadstick: '#e2b36b', pizza: '#e8a33c',
 };
 
 export const SHOP = {
@@ -24,7 +30,7 @@ export const SHOP = {
 };
 
 export const MACHINES = {
-  water: 'Water dispenser', coffee: 'Coffee maker', juice: 'Juice mixer', fizz: 'Fizz fountain',
+  water: 'Water dispenser', breadstick: 'Auto-extruder', pizza: 'Pizza robot', coffee: 'Coffee maker', juice: 'Juice mixer', fizz: 'Fizz fountain',
 };
 
 // Customers at the counter. Purely flavour.
@@ -35,7 +41,7 @@ export const CUSTOMERS = ['a tired engineer', 'a botanist (no plants yet)', 'a c
 export const CRISES = {
   firmware: {
     name: 'Firmware Update',
-    story: m => `The ${m} installed an update overnight and refuses to pour until it's recalibrated. It now displays everything in centilitres and won't say why.`,
+    story: m => `The ${m} installed an update overnight and refuses to pour until it's recalibrated. It now displays everything in random units and won't say why.`,
     task: 'Pour three calibration samples, each written in a different unit.',
     reward: 'The update turns out to be good: that machine works faster from now on.',
   },

@@ -225,9 +225,10 @@ it should also stop being *worth it* at about the same time. Three rules line th
    **Machine quality** *(Decided, playtest 2)*: a machine is only as good as the runs it learned
    from. Its quality is your best average accuracy over N good runs in a row, and its drinks are
    worth a share of the full price set by that quality (half at the 70% pass mark, all of it at
-   100%). Careless calibration gives a mediocre machine. **Retraining** sends that drink's counter
-   orders back to you during shifts; better runs raise the quality (it never drops). This is the
-   reason to go back to an automated drink by choice.
+   100%). Careless calibration gives a mediocre machine. Every good counter run keeps training
+   the machine, so better work raises its quality (it never drops). This is the reason an
+   automated item is still worth making by hand. (Playtest 3: this replaced a separate
+   "Retrain" toggle, since the counter is now all hand work.)
 2. **By hand pays a bit more per drink, automation pays far more per hour.** A hand-made drink
    is worth the automated value plus a small tip. But a machine runs nonstop, and several machines
    run at once, so idle income soon dwarfs hand income. Nobody feels they're losing out by
@@ -369,9 +370,8 @@ machine: ingredients in, money out.
 department boosts is made through which drinks get the slots. More slots are a natural upgrade.
 
 **Superseded (playtest 2): the one always-on seat.** Hand work now happens in **shifts** (§7.6.1):
-a counter of three customers who order anything you know. Your hands still only make what no
-machine is making: drinks whose machine is on the menu are poured by the machine. Outside shifts,
-the seat holds the crisis task, if there is one.
+a counter of three customers who order anything you know, all made by hand. Machines work the
+idle menu. Outside shifts, the seat holds the crisis task, if there is one.
 
 ### 7.4 Department favorites
 
@@ -455,12 +455,11 @@ which automation is a teammate instead of a replacement.
 - **The counter** seats three customers. Each orders any recipe you know (the newest twice as
   likely, never the same as the previous customer) and has a **patience** timer (30 s plus 12 s
   per line). When it runs out they walk out.
-- **Machines are teammates.** An order whose machine is on the menu goes to that machine, which
-  pours one counter order at a time (3.5 s each). Orders queue, so a single machine can fall
-  behind. A crisis or retraining sends that drink's orders back to the player.
-- **You choose** whom to serve (click a customer, or keys 1 to 3) and pour their drink.
-- **Streak.** Each customer served in a row, by you or a machine, adds 0.1 to a pay multiplier
-  (up to ×2). A walkout or a sent-back drink resets it.
+- **Everything at the counter is made by hand** *(playtest 3; this replaced machines pouring
+  counter orders)*. Machines run the idle menu; good counter runs keep training them (§6.2).
+- **You choose** whom to serve (click a customer, or keys 1 to 3) and make their order.
+- **Streak.** Each customer served in a row adds 0.1 to a pay multiplier (up to ×2). A walkout or
+  a sent-back order resets it.
 - When the doors close, customers already seated can still be served; then a summary shows
   served, walkouts, sent back, perfect drinks, best streak and earnings.
 - Shifts never run offline: closing the page ends the shift.
@@ -470,16 +469,26 @@ This replaces seat triage being "probably out" (it's now the core of a shift).
 ### 7.7 Bar minigames
 
 **Decided.** Chapter 1 has several concepts, so the Bar needs a few different visual minigames.
-The **snack extruder** is one of them (it's funny): hold to extrude a snack to an ordered length,
-for lengths, metric prefixes and scientific notation. Cargo supplies the snack food (dough,
-synthmeat, buns).
+**Snacks are there from the start** *(playtest 3)*, next to water, so length and area come up in
+the first shift:
+
+- **Snack extruder** (*Breadstick*): hold to push a breadstick along a ruler in cm, to a length
+  ordered in mm, cm or m (metric prefixes; scientific notation later). Overdo it and it goes off
+  the end of the counter.
+- **Pizza press** (*Sheet Pizza*): a square pizza ordered by area, in cm² or m². Hold to grow it;
+  the ruler reads its **side** in cm, so the player works out √A (and that 1 m² = 10 000 cm²).
+  The side doubles every 1.4 s, so it accelerates: let go too late and it becomes a tablecloth,
+  then a carpet, then a rug for the cargo bay, and finally jams the press. Graded on area.
+
+Cargo supplies the snack food later (dough, synthmeat, buns).
 
 **Decided.** One minigame per rung or two of the ladder (§6.2.1):
 
 | Minigame | Concepts | Status |
 |---|---|---|
 | **Pour** | Volume conversion, imperial units, density | Decided (carried over) |
-| **Snack extruder** | Length, prefixes, scientific notation | Decided |
+| **Snack extruder** | Length, prefixes, scientific notation | Decided (built) |
+| **Pizza press** | Area, square roots, area unit conversion | Decided (built) |
 
 Dimensional analysis, Fermi estimates and sig figs move to the Lawyer's office (§10).
 
@@ -1072,6 +1081,7 @@ Grouped by what they block, most important first.
 | 2026-12-04 | Newer hand work can upgrade older machines across departments. |
 | 2026-12-04 | Lawyer permits buy more of things (seats, slots, trays, bays); Cargo materials buy better things. |
 | 2026-12-04 | Every proposal so far accepted as the working baseline. |
+| 2026-12-05 | Playtest 3: holding a button makes a sound (rising pour, extruder squelch, press hum). Snacks from the start: snack extruder (length, prefixes) and pizza press (area; overdo it for a carpet). Counter orders are all made by hand; machines only run the idle menu, and good counter runs keep training them (the Retrain toggle is gone). |
 | 2026-12-05 | Playtest 2: pouring alone wasn't fun. Accepted: shifts (counter of three, patience, machines as teammates, streak); one move per recipe with vessels in their own units; machine quality from calibration accuracy, with retraining; perfect-pour feedback, reactions and sounds. |
 | 2026-12-04 | Playtest 1: pouring was too slow (rates doubled); results, unit notes and toasts must never move the work area; the calculator sits beside the pour and clears on every submit. |
 | 2026-12-04 | Playtest 1: only good runs (≥ 70% accuracy) calibrate or pay; bad drinks are sent back. *(Proposed fix for the "answer wrong 5 times" exploit.)* |

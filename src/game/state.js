@@ -2,7 +2,7 @@
 import { B } from '../balance.js';
 import { RECIPE_ORDER } from '../content/bar.js';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export function newState(now = Date.now()) {
   const recipes = {};
@@ -11,7 +11,6 @@ export function newState(now = Date.now()) {
     made: 0,         // good hand-made runs
     recent: [],      // accuracy of the last N good runs
     quality: 0,      // best average accuracy over N runs in a row: sets the machine's value
-    training: false, // retraining: counter orders for it come to you instead of its machine
   };
   const stock = {};
   for (const s of Object.values(B.stock)) stock[s.item] = 0;

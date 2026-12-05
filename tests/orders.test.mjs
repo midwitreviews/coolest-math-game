@@ -4,20 +4,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { B } from '../src/balance.js';
 import { RNG } from '../src/lib/rng.js';
-import { drinkOrder, firmwareOrder, puristOrder, gradeLine, gradeOrder } from '../src/game/orders.js';
+import { makeOrder, firmwareOrder, puristOrder, gradeLine, gradeOrder, capOf } from '../src/game/orders.js';
 
 // Independent of src/problems/unit-volume.js.
-const ML = { mL: 1, cL: 10, L: 1000, 'fl oz': 29.5735 };
+const ML = { mL: 1, cL: 10, L: 1000, 'fl oz': 29.5735, mm: 0.1, cm: 1, m: 100, 'cm²': 1, 'm²': 100 * 100 };
 const WORDS = { 'A third': 1 / 3, Half: 1 / 2, 'Two-thirds': 2 / 3, 'Three-quarters': 3 / 4 };
 const close = (a, b, msg) => assert.ok(Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)), `${msg}: ${a} ≠ ${b}`);
-const amount = shown => { const m = /^([\d.]+) (mL|cL|L|fl oz)$/.exec(shown); assert.ok(m, `bad amount "${shown}"`); return Number(m[1]) * ML[m[2]]; };
+const amount = shown => { const m = /^([\d.]+) (mL|cL|L|fl oz|mm|cm|m|cm²|m²)$/.exec(shown); assert.ok(m, `bad amount "${shown}"`); return Number(m[1]) * ML[m[2]]; };
 
 function expected(o) {
   const t = o.text;
   switch (o.rid) {
     case 'water': {
       const m = /^(A third|Half|Two-thirds|Three-quarters) of a glass, please\.$/.exec(t);
-      return [m ? WORDS[m[1]] * B.vessels.glass.ml : amount(o.lines[0].shown)];
+      return [m ? WORDS[m[1]] * B.vessels.glass.max : amount(o.lines[0].shown)];
     }
     case 'coffee': {
       const m = /^(\d+) parts? concentrate to (\d+) parts hot water, ([\d.]+) cL in total\.$/.exec(t);
@@ -31,7 +31,7 @@ function expected(o) {
       const V = +m[3] * ML[m[4]];
       return [V / +m[1], V - V / +m[1]];
     }
-    case 'fizz': return o.lines.map(l => amount(l.shown));
+    case 'fizz': case 'breadstick': case 'pizza': return o.lines.map(l => amount(l.shown));
   }
   throw new Error(o.rid);
 }
@@ -39,15 +39,16 @@ function expected(o) {
 test('drink orders: targets match what the player is told, and fit the vessel', () => {
   const rng = new RNG(1);
   for (const rid of Object.keys(B.recipes)) for (let i = 0; i < 2000; i++) {
-    const o = drinkOrder(rid, rng);
+    const o = makeOrder(rid, rng);
     assert.equal(o.vessel, B.recipes[rid].vessel);
     const exp = expected(o);
     assert.equal(exp.length, o.lines.length);
-    o.lines.forEach((l, k) => { close(l.ml, exp[k], `${rid} line ${k} (${o.text})`); assert.ok(l.ml > 0); });
-    const total = o.lines.reduce((a, l) => a + l.ml, 0);
-    assert.ok(total <= B.bar.fillMax * B.vessels[o.vessel].ml + 1e-9, `${rid}: ${total} mL overflows`);
+    o.lines.forEach((l, k) => { close(l.target, exp[k], `${rid} line ${k} (${o.text})`); assert.ok(l.target > 0); });
+    const total = o.lines.reduce((a, l) => a + l.target, 0);
+    assert.ok(total <= capOf(o.vessel) + 1e-9, `${rid}: ${total} mL overflows`);
     assert.ok(o.units.includes(B.vessels[o.vessel].unit));
     if (rid === 'coffee') assert.ok(total >= B.recipes.coffee.minTotalCL * 10 - 1e-9, `coffee too small: ${o.text}`);
+    if (rid === 'pizza') { const side = Math.sqrt(o.lines[0].target); assert.ok(Number.isInteger(Math.round(side * 1e6) / 1e6), `pizza side ${side}`); }
     if (rid === 'juice') assert.ok(total >= B.recipes.juice.minML - 1e-9, `juice too small: ${o.text}`);
   }
 });
@@ -55,24 +56,34 @@ test('drink orders: targets match what the player is told, and fit the vessel', 
 test('drink orders: each recipe uses its own move', () => {
   const rng = new RNG(2);
   const seen = { fraction: 0, plain: 0 };
-  for (let i = 0; i < 400; i++) seen[drinkOrder('water', rng).lines[0].shown ? 'plain' : 'fraction']++;
+  for (let i = 0; i < 400; i++) seen[makeOrder('water', rng).lines[0].shown ? 'plain' : 'fraction']++;
   assert.ok(seen.fraction > 50 && seen.plain > 50, 'water: both amounts and fractions');
-  assert.ok(drinkOrder('coffee', rng).lines.every(l => l.shown === null), 'coffee: worked out from parts');
-  assert.ok(drinkOrder('juice', rng).lines.every(l => l.shown === null), 'juice: worked out from strength');
-  assert.equal(B.vessels[drinkOrder('fizz', rng).vessel].unit, 'fl oz', 'fizz: poured in fl oz');
-  assert.equal(B.vessels[drinkOrder('coffee', rng).vessel].unit, 'cL', 'coffee: the mug is in cL');
+  assert.ok(makeOrder('coffee', rng).lines.every(l => l.shown === null), 'coffee: worked out from parts');
+  assert.ok(makeOrder('juice', rng).lines.every(l => l.shown === null), 'juice: worked out from strength');
+  assert.equal(B.vessels[makeOrder('fizz', rng).vessel].unit, 'fl oz', 'fizz: poured in fl oz');
+  assert.equal(B.vessels[makeOrder('coffee', rng).vessel].unit, 'cL', 'coffee: the mug is in cL');
+  const units = new Set(), areas = new Set();
+  for (let i = 0; i < 400; i++) { units.add(makeOrder('breadstick', rng).lines[0].shown.split(' ')[1]); areas.add(makeOrder('pizza', rng).lines[0].shown.split(' ')[1]); }
+  assert.deepEqual([...units].sort(), ['cm', 'm', 'mm'], 'breadsticks: metric prefixes');
+  assert.deepEqual([...areas].sort(), ['cm²', 'm²'], 'pizza: area in cm² and m²');
+  assert.equal(B.vessels[makeOrder('pizza', rng).vessel].kind, 'press');
+  assert.equal(B.vessels[makeOrder('breadstick', rng).vessel].kind, 'extrude');
 });
 
 test('crisis orders: amounts read back correctly', () => {
   const rng = new RNG(3);
   for (const rid of Object.keys(B.recipes)) for (let i = 0; i < 300; i++) {
     const f = firmwareOrder(rid, rng);
-    assert.deepEqual(f.lines.map(l => l.shown.split(' ').slice(1).join(' ')).sort(), ['L', 'cL', 'mL']);
-    const p = puristOrder(rid, rng);
-    assert.ok(p.lines.every(l => l.shown.endsWith(' fl oz')));
-    for (const o of [f, p]) {
-      for (const l of o.lines) close(l.ml, amount(l.shown), `${rid} ${o.crisis ?? ''} ${l.shown}`);
-      assert.ok(o.lines.reduce((a, l) => a + l.ml, 0) <= B.bar.fillMax * B.vessels[o.vessel].ml + 1e-9);
+    const kind = B.vessels[B.recipes[rid].vessel].kind;
+    const want = { pour: ['L', 'cL', 'mL'], extrude: ['cm', 'm', 'mm'], press: ['cm²', 'cm²', 'm²'] }[kind];
+    assert.deepEqual(f.lines.map(l => l.shown.split(' ').slice(1).join(' ')).sort(), want);
+    const both = [f];
+    if (kind === 'pour') { const p = puristOrder(rid, rng); assert.ok(p.lines.every(l => l.shown.endsWith(' fl oz'))); both.push(p); }
+    for (const o of both) {
+      for (const l of o.lines) close(l.target, amount(l.shown), `${rid} ${o.crisis ?? ''} ${l.shown}`);
+      // a vessel holds all its lines at once; sticks and pizzas are made one at a time
+      if (B.vessels[o.vessel].kind === 'pour') assert.ok(o.lines.reduce((a, l) => a + l.target, 0) <= capOf(o.vessel) + 1e-9);
+      else assert.ok(o.lines.every(l => l.target <= capOf(o.vessel) + 1e-9));
     }
   }
 });
@@ -83,8 +94,16 @@ test('grading: accuracy falls linearly to zero at lineTol; perfect within perfec
   assert.ok(!gradeLine(200, 200 * (1 + B.bar.perfectErr * 1.5)).perfect);
   close(gradeLine(200, 200 * (1 + B.bar.lineTol / 2)).acc, 0.5, 'half tolerance');
   assert.equal(gradeLine(200, 0).acc, 0);
-  const o = drinkOrder('coffee', new RNG(4));
-  o.lines[0].poured = o.lines[0].ml; o.lines[1].poured = 0;
+  const o = makeOrder('coffee', new RNG(4));
+  o.lines[0].poured = o.lines[0].target; o.lines[1].poured = 0;
   const g = gradeOrder(o);
   close(g.accuracy, 0.5, 'average of lines'); assert.equal(g.perfect, false);
+});
+
+test('the press grades area with twice the tolerance (area error ≈ 2 × side error)', () => {
+  const o = makeOrder('pizza', new RNG(5));
+  const side = Math.sqrt(o.lines[0].target);
+  o.lines[0].poured = (side * 1.03) ** 2; // the side 3% too long
+  const g = gradeOrder(o);
+  assert.ok(g.accuracy > 0.75 && g.accuracy < 0.85, `accuracy ${g.accuracy}`);
 });

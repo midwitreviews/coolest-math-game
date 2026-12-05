@@ -1,7 +1,7 @@
 // Every tunable number lives here. No magic numbers in game code.
 // Game numbers are first guesses for the milestone 2 prototype: tune them by playing.
 export const B = {
-  save: { key: 'station-save-v2', everySec: 5 },
+  save: { key: 'station-save-v3', everySec: 5 },
   tickMs: 250,                 // live simulation step
 
   // ---- The Bar (DESIGN.md §7) ----------------------------------------
@@ -9,6 +9,10 @@ export const B = {
     startMoney: 0,
     pourSecToFill: 6,          // holding POUR fills an empty vessel in this many seconds
     trickleSecToFill: 40,      // ...and TRICKLE in this many
+    extrudeSecToFill: 5,       // the snack extruder covers its whole ruler in this many seconds...
+    extrudeTrickleSecToFill: 40, // ...or this many, slowly
+    pressDoubleSec: 1.4,       // the pizza press doubles the pizza's side every this many seconds (it accelerates)...
+    pressTrickleDoubleSec: 10, // ...or this many, gently
     fillMax: 0.85,             // an order's lines add up to at most this share of the vessel
     lineTol: 0.15,             // relative error at which a line's accuracy reaches 0
     perfectErr: 0.02,          // a line within this relative error is "perfect"
@@ -37,12 +41,16 @@ export const B = {
     streakMax: 2,              // ...up to this
   },
 
-  // Vessels (DESIGN.md §7.2): what a drink is poured into, and what its markings are in.
-  // ml: capacity; unit: the markings and readout; tick/major: marking spacing in that unit.
+  // Stations (DESIGN.md §7.2, §7.7): what an order is made in or on, and what its markings read.
+  // kind: pour | extrude | press. max: capacity in mL (pour), the ruler's length in cm (extrude), or the
+  // board's side in cm (press). hardMax: how far you can overdo it. unit: markings and readout;
+  // tick/major: marking spacing in that unit. tolMult: grading tolerance multiplier.
   vessels: {
-    glass: { ml: 300, unit: 'mL', tick: 10, major: 50 },
-    mug: { ml: 350, unit: 'cL', tick: 1, major: 5 },
-    tumbler: { ml: 12 * 29.5735, unit: 'fl oz', tick: 0.5, major: 2 },
+    glass: { kind: 'pour', max: 300, unit: 'mL', tick: 10, major: 50 },
+    mug: { kind: 'pour', max: 350, unit: 'cL', tick: 1, major: 5 },
+    tumbler: { kind: 'pour', max: 12 * 29.5735, unit: 'fl oz', tick: 0.5, major: 2 },
+    ruler: { kind: 'extrude', max: 60, hardMax: 400, unit: 'cm', tick: 1, major: 5 },
+    board: { kind: 'press', max: 50, hardMax: 600, startSide: 4, unit: 'cm', tick: 1, major: 10, tolMult: 2 },
   },
 
   // Recipes (DESIGN.md §7.2). value: $ per drink (hand-made drinks add a tip); unlock: $ for the recipe
@@ -51,6 +59,10 @@ export const B = {
   recipes: {
     water: { value: 1, unlock: 0, machine: 8, vessel: 'glass',
       ml: [120, 250, 10], fractionChance: 0.5, fractions: [[1, 3], [1, 2], [2, 3], [3, 4]] },
+    breadstick: { value: 1, unlock: 0, machine: 8, vessel: 'ruler',
+      cm: [12, 48, 0.5], units: { cm: 4, mm: 3, m: 3 } },
+    pizza: { value: 2, unlock: 0, machine: 15, vessel: 'board',
+      side: [12, 40], units: { 'cm²': 7, 'm²': 3 } },
     coffee: { value: 3, unlock: 8, needs: 'glasses', machine: 45, vessel: 'mug',
       concParts: [1, 2], waterParts: [3, 6], partCL: [2, 7], minTotalCL: 16 },
     juice: { value: 5, unlock: 40, machine: 120, vessel: 'glass',
@@ -79,7 +91,9 @@ export const B = {
     gapGrowth: 1.5,            // ...that grows by this factor after each crisis
     firmwareSpeedup: 0.85,     // Firmware Update reward: that machine's period × this
     puristTipMult: 8,          // The Purist pays this many drinks' worth on top
-    sampleML: [40, 80, 5],     // Firmware Update: each calibration sample's size
+    sampleML: [40, 80, 5],     // Firmware Update: each calibration sample's size (drinks, mL)...
+    sampleCM: [10, 50, 1],     // ...(breadsticks, cm)...
+    sampleSide: [12, 35, 1],   // ...(pizzas, side in cm)
     puristFlOz: [1, 4, 0.5],   // The Purist: each line, in fl oz (one-line drinks get twice this)
   },
 

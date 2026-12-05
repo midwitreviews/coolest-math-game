@@ -29,3 +29,53 @@ export function sfx(kind) {
     }
   } catch { /* no audio available */ }
 }
+
+// A sound that plays while a make button is held. set(frac) follows how full or big the thing is
+// (0 = empty, 1 = the vessel's capacity; the pizza press goes well past 1). Returns null when muted.
+//   pour    — running liquid: filtered noise whose pitch rises as the vessel fills, like a bottle
+//   extrude — a wobbly low squelch
+//   press   — a hum that climbs as the pizza grows
+export function sfxHold(kind, mode = 'fast') {
+  if (!prefs.sound) return null;
+  try {
+    ctx ??= new AudioContext();
+    if (ctx.state === 'suspended') ctx.resume();
+    const out = ctx.createGain(), t = ctx.currentTime, slow = mode !== 'fast';
+    out.gain.setValueAtTime(0, t);
+    out.gain.linearRampToValueAtTime(slow ? 0.05 : 0.11, t + 0.05);
+    out.connect(ctx.destination);
+    const nodes = [];
+    let set;
+    if (kind === 'pour') {
+      const len = ctx.sampleRate, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = slow ? 14 : 6;
+      src.connect(bp).connect(out); src.start(); nodes.push(src);
+      set = f => bp.frequency.setTargetAtTime(350 + 1700 * Math.min(1, f), ctx.currentTime, 0.05);
+    } else if (kind === 'extrude') {
+      const o = ctx.createOscillator(); o.type = 'sawtooth';
+      const lfo = ctx.createOscillator(), depth = ctx.createGain(); lfo.frequency.value = slow ? 4 : 9; depth.gain.value = 18;
+      lfo.connect(depth).connect(o.frequency);
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500;
+      o.connect(lp).connect(out); o.start(); lfo.start(); nodes.push(o, lfo);
+      set = f => o.frequency.setTargetAtTime(70 + 50 * Math.min(f, 3), ctx.currentTime, 0.05);
+    } else {
+      const o = ctx.createOscillator(); o.type = 'triangle';
+      const o2 = ctx.createOscillator(); o2.type = 'sine';
+      o.connect(out); o2.connect(out); o.start(); o2.start(); nodes.push(o, o2);
+      set = f => {
+        const hz = 110 * Math.pow(2, Math.log2(Math.max(f, 0.05) * 12.5) * 0.6);
+        o.frequency.setTargetAtTime(hz, ctx.currentTime, 0.03); o2.frequency.setTargetAtTime(hz * 1.01, ctx.currentTime, 0.03);
+      };
+    }
+    return {
+      set,
+      stop() {
+        const now = ctx.currentTime;
+        out.gain.cancelScheduledValues(now); out.gain.setValueAtTime(out.gain.value, now); out.gain.linearRampToValueAtTime(0, now + 0.06);
+        for (const n of nodes) n.stop(now + 0.08);
+      },
+    };
+  } catch { return null; }
+}
