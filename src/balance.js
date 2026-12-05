@@ -14,10 +14,10 @@ export const B = {
     pressDoubleSec: 1.4,       // the pizza press doubles the pizza's side every this many seconds (it accelerates)...
     pressTrickleDoubleSec: 10, // ...or this many, gently
     fillMax: 0.85,             // an order's lines add up to at most this share of the vessel
-    lineTol: 0.15,             // relative error at which a line's accuracy reaches 0
+    lineTol: 0.2,              // relative error at which a line's accuracy reaches 0 (balance test: 0.15 sent back a third of an average player's drinks)
     perfectErr: 0.02,          // a line within this relative error is "perfect"
     goodPourAccuracy: 0.7,     // a drink at or above this average accuracy is paid for and counts toward
-                               // calibration; below it the customer sends it back (pays nothing). 0.7 ≈ 4.5% off.
+                               // calibration; below it the customer sends it back (pays nothing). 0.7 = 6% off.
     tipMax: 0.25,              // best possible tip, as a share of the drink's value
     tipSlowFloor: 0.4,         // a drink served just before the customer gives up still earns this share of the tip
     calibrateRuns: 3,          // N: good hand-made runs a machine needs before it runs (DESIGN.md §6.2)
@@ -66,31 +66,31 @@ export const B = {
   // src/game/orders.js). Names live in src/content/bar.js. Only water is known at the start; the rest
   // come along the machines' paths (B.paths).
   recipes: {
-    water: { value: 1, machine: 8, vessel: 'glass',
+    water: { value: 1, machine: 5, vessel: 'glass',
       ml: [120, 250, 10], fractionChance: 0.5, fractions: [[1, 3], [1, 2], [2, 3], [3, 4]] },
-    breadstick: { value: 1.5, machine: 20, vessel: 'ruler',
+    breadstick: { value: 1.6, machine: 10, vessel: 'ruler',
       cm: [12, 48, 0.5], units: { cm: 4, mm: 3, m: 3 } },
-    coffee: { value: 2.5, machine: 30, vessel: 'mug',
+    coffee: { value: 2.5, machine: 15, vessel: 'mug',
       concParts: [1, 2], waterParts: [3, 6], partCL: [2, 7], minTotalCL: 16 },
-    pizza: { value: 3, machine: 60, vessel: 'board',
+    pizza: { value: 6, machine: 40, vessel: 'board',
       side: [12, 40], units: { 'cm²': 7, 'm²': 3 } },
-    fizz: { value: 3.5, machine: 70, vessel: 'glass', // density: soda syrup by mass, ρ in g/mL
+    fizz: { value: 4, machine: 35, vessel: 'glass', // density: soda syrup by mass, ρ in g/mL
       syrupML: [20, 60, 5], rho: [1.2, 1.25, 1.3, 1.35, 1.4], rhoUnit: 'g/mL', totalML: [180, 250, 10] },
-    licorice: { value: 5, machine: 150, vessel: 'ruler', // imperial lengths on a metric ruler
+    licorice: { value: 9, machine: 70, vessel: 'ruler', // imperial lengths on a metric ruler
       inch: [4, 20, 0.5], ft: [0.5, 1.5, 0.25], units: { in: 3, ft: 2 } },
     // Produce recipes (DESIGN.md §8): use one of the plant per serving, and the plant's grade
     // multiplies their value.
-    cordial: { value: 6, plant: 'berry', machine: 180, vessel: 'tumbler', // a metric recipe into a tumbler marked in fl oz
+    cordial: { value: 9, plant: 'berry', machine: 100, vessel: 'tumbler', // a metric recipe into a tumbler marked in fl oz
       syrupCL: [2, 6], waterML: [150, 220, 10] },
-    herbpizza: { value: 6, plant: 'basil', machine: 150, vessel: 'board',
+    herbpizza: { value: 13, plant: 'basil', machine: 160, vessel: 'board',
       side: [16, 40], minSide: 8, maxSide: 48, mmChance: 0.3 },
-    firestick: { value: 8, plant: 'chili', machine: 300, vessel: 'ruler', // a length in scientific notation
+    firestick: { value: 18, plant: 'chili', machine: 260, vessel: 'ruler', // a length in scientific notation
       cm: [12, 48, 0.5], units: { m: 3, mm: 3, cm: 1 } },
-    tea: { value: 8, plant: 'tea', machine: 300, vessel: 'glass', // cubic units: cm³, dm³, m³
+    tea: { value: 17, plant: 'tea', machine: 260, vessel: 'glass', // cubic units: cm³, dm³, m³
       extractML: [20, 60, 5], totalML: [180, 250, 10] },
     // Chapter 3 at the bar: a tap pours at a steady rate; volume = rate × time. rate in mL/s.
-    tonic: { value: 9, machine: 350, vessel: 'glass', rate: [10, 40, 2.5], sec: [2, 8, 0.5], maxML: 280, cLChance: 0.4 },
-    cooler: { value: 6, plant: 'mint', machine: 150, vessel: 'glass', // density again, ρ in kg/m³
+    tonic: { value: 26, machine: 400, vessel: 'glass', rate: [10, 40, 2.5], sec: [2, 8, 0.5], maxML: 280, cLChance: 0.4 },
+    cooler: { value: 13, plant: 'mint', machine: 160, vessel: 'glass', // density again, ρ in kg/m³
       syrupML: [20, 60, 5], rho: [1200, 1250, 1300, 1350, 1400], rhoUnit: 'kg/m³', totalML: [180, 250, 10] },
   },
   // Recipe paths (DESIGN.md §7.2.1): the drink machine and the snack machine each learn their
@@ -102,9 +102,9 @@ export const B = {
     snack: ['breadstick', 'pizza', 'licorice', 'herbpizza', 'firestick'],
   },
   unlocks: {
-    breadstick: { money: 15 },          // the snack machine itself, which comes making breadsticks
+    breadstick: { money: 10 },          // the snack machine itself, which comes making breadsticks
     coffee: { money: 10 },
-    fizz: { money: 40 },                // density, before the hydroponics repair needs it
+    fizz: { money: 25 },                // density, before the hydroponics repair needs it
     pizza: { mats: { scrap: 6, wire: 4 } },     // Cargo sells these, for materials: the snack
     licorice: { mats: { scrap: 8, gears: 6 } }, // machine grows while Hydroponics is still dark
     herbpizza: { plant: 'basil', n: 25 },
@@ -127,15 +127,15 @@ export const B = {
   },
   // Other shop items. cost: $.
   shop: {
-    slot3: { cost: 60 },       // a third menu slot (permits replace this in milestone 5)
-    slot4: { cost: 250, needs: 'slot3' },
+    slot3: { cost: 40 },       // a third menu slot (permits replace this in milestone 5)
+    slot4: { cost: 150, needs: 'slot3' },
   },
 
   // ---- Botany (DESIGN.md §8) ------------------------------------------
   botany: {
-    trays: [0, 150, 400, 900], // $ for each tray (the first is free with the bay), bought in the Bar's shop
+    trays: [0, 80, 200, 450], // $ for each tray (the first is free with the bay), bought in the Bar's shop
     // New plants, bought with money in the Bar's shop, each after the one before (mint comes with the bay).
-    plantCost: { basil: 150, berry: 300, chili: 700, tea: 1500 },
+    plantCost: { basil: 100, berry: 180, chili: 250, tea: 300 },
     ch4Plants: ['puffball'],   // these need the launch tower restored (Chapter 4)
     fromCargo: { puffball: 'moving' }, // plants whose seeds only come in a Cargo contract's crates
     harvestTol: 0.1,           // relative timer error at which a harvest's accuracy reaches 0
@@ -175,9 +175,9 @@ export const B = {
   // ---- Restoration (DESIGN.md §11) ------------------------------------
   restore: {
     // cost: $ to start; a step passes within passErr (relative). Each job tests what came before it.
-    cargo: { cost: 120, passErr: 0.02, needs: 'fizz' },         // Chapter 1; the fuel is mixed by mass, so the Fizz (density) first
-    hydroponics: { cost: 600, passErr: 0.02, needsTwist: 'drift' }, // Chapter 2: halfway through Cargo, once both Chapter 2 twists are met
-    tower: { cost: 3000, passErr: 0.02, needsPlant: 'tea' },     // Chapter 3: once every plant is growing (Tea is the last)
+    cargo: { cost: 25, passErr: 0.02, needs: 'fizz' },         // Chapter 1; the fuel is mixed by mass, so the Fizz (density) first
+    hydroponics: { cost: 80, passErr: 0.02, needsTwist: 'drift' }, // Chapter 2: halfway through Cargo, once both Chapter 2 twists are met
+    tower: { cost: 350, passErr: 0.02, needsPlant: 'tea' },     // Chapter 3: once every plant is growing (Tea is the last)
   },
 
   // ---- Cargo (DESIGN.md §9) --------------------------------------------
@@ -197,15 +197,15 @@ export const B = {
     //   brings.seeds: a plant this contract supplies (the first crate makes it yours);
     //   brings.produce: plants in every crate. All × the crate's rarity × the launch's accuracy.
     twists: {
-      fixed: { ch: 2, cost: { money: 20, dishes: { any: 10 } },
+      fixed: { ch: 2, cost: { money: 10, dishes: { any: 10 } },
         brings: { stock: { 'snack dough': 60, 'coffee concentrate': 40 }, mats: [3, 5], kinds: ['scrap', 'wire'] } },
-      relay: { ch: 2, unlock: { money: 300 }, cost: { money: 60, dishes: { coffee: 12, any: 10 } },
+      relay: { ch: 2, unlock: { money: 80 }, cost: { money: 20, dishes: { coffee: 12, any: 10 } },
         brings: { stock: { 'snack dough': 100, 'coffee concentrate': 80, 'soda syrup': 80 }, mats: [5, 8], kinds: ['scrap', 'wire', 'gears'] } },
-      drift: { ch: 2, unlock: { money: 900 }, cost: { money: 150, dishes: { fizz: 15, any: 15 } },
+      drift: { ch: 2, unlock: { money: 130 }, cost: { money: 40, dishes: { fizz: 15, any: 15 } },
         brings: { stock: { 'soda syrup': 120, 'tonic syrup': 60, 'coffee concentrate': 60 }, mats: [6, 10], kinds: ['wire', 'gears', 'circuits'] } },
-      moving: { ch: 4, unlock: { plant: 'berry', n: 60 }, cost: { money: 400, plants: { berry: 30, basil: 20 }, dishes: { any: 20 } },
+      moving: { ch: 4, unlock: { plant: 'berry', n: 60 }, cost: { money: 150, plants: { berry: 30, basil: 20 }, dishes: { any: 20 } },
         brings: { seeds: 'puffball', produce: { puffball: 12 }, stock: { 'snack dough': 150, 'tonic syrup': 80 }, mats: [8, 12], kinds: ['gears', 'circuits'] } },
-      current: { ch: 4, unlock: { plant: 'puffball', n: 40 }, cost: { money: 800, plants: { puffball: 20, tea: 20 }, dishes: { any: 30 } },
+      current: { ch: 4, unlock: { plant: 'puffball', n: 40 }, cost: { money: 300, plants: { puffball: 20, tea: 20 }, dishes: { any: 30 } },
         brings: { stock: { 'soda syrup': 150, 'tonic syrup': 120, 'coffee concentrate': 120, 'snack dough': 150 }, mats: [8, 14], kinds: ['circuits', 'cells'] } },
     },
     moving: { u: [5, 30, 1], T: [8, 30, 1] },      // the ship's speed (km/s) and the flight time (s)
@@ -214,7 +214,7 @@ export const B = {
     pantryCap: 300,            // a machine stops packing its dish once the pantry holds this many
     // Autopilot launchers: Cargo's machines, one per twist, bought in the Bar shop. Calibrated by
     // calibrateRuns good hand launches; then they launch that twist's filled orders on their own.
-    autopilot: { fixed: 250, relay: 700, drift: 1500, moving: 4000, current: 8000 },
+    autopilot: { fixed: 80, relay: 200, drift: 400, moving: 1000, current: 2000 },
     // Crates. Rarity is a random roll; the grade of what went in (plants, and dishes made with
     // plants) tilts the odds toward rarer crates: weight × e^(gradeTilt × grade share × tier).
     // Each rarity multiplies the contents.
@@ -292,10 +292,12 @@ export const B = {
     // Target windows in active minutes for the average player playing continuously (DESIGN.md §3.3,
     // placeholder numbers until the owner sets them). Each stage ≈ 1.3–1.5 × the one before.
     targets: {
-      cargo: [5, 12],        // the opening: Bar → the cargo hold
-      hydroponics: [30, 50], // stage 1: halfway through Cargo, the bay
-      tower: [60, 110],      // stage 2: every plant growing, the launch tower (Chapter 4)
-      everything: [110, 200],// stage 3: every recipe, plant and launch twist so far
+      // Revised 2026-12-05 (Proposed): each repair exam is 4–6 worked word problems, about 10–20
+      // active minutes for an average player, so the first windows can't be shorter than that.
+      cargo: [15, 30],        // the opening: Bar → the cargo hold (about 10 of it is the exam)
+      hydroponics: [45, 80],  // stage 1: halfway through Cargo, the bay
+      tower: [90, 160],       // stage 2: every plant growing, the launch tower (Chapter 4)
+      everything: [120, 200], // stage 3: every recipe, plant and launch contract so far
     },
     // Reserved for the Lawyer's office (Milestone 7): active minutes it may add before 'tower'.
     lawyerBudget: 15,

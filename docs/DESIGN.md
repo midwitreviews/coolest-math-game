@@ -734,11 +734,11 @@ extruder's food (dough, synthmeat, buns). It also supplies new plants.
 
 | Contract | Unlock | Launch | Costs | Brings |
 |---|---|---|---|---|
-| 📦 Courier run | open with the hold | point-to-point | $20 + 10 dishes (any) | dough, coffee concentrate; scrap, wire |
-| 📡 Relay freight | $300, Bar shop | add two legs | $60 + 12 coffee + 10 any | + soda syrup; + gears |
-| 🌀 Drift haul | $900, Bar shop | subtract the drift | $150 + 15 fizz + 15 any | tonic syrup (for the Tap Tonic); circuit boards |
-| 🛸 Rendezvous | 60 berries, Hydroponics shop (Ch 4) | lead a moving ship | $400 + berries + basil + 20 any | Puffball seeds (the only source) and spores; circuits |
-| 🌊 Cross-current convoy | 40 Puffball, Hydroponics shop (Ch 4) | sin θ = w ÷ v | $800 + Puffball + tea + 30 any | the most ingredients; power cells 🔋 (for the Cryo hold upgrade) |
+| 📦 Courier run | open with the hold | point-to-point | $10 + 10 dishes (any) | dough, coffee concentrate; scrap, wire |
+| 📡 Relay freight | $80, Bar shop | add two legs | $20 + 12 coffee + 10 any | + soda syrup; + gears |
+| 🌀 Drift haul | $130, Bar shop | subtract the drift | $40 + 15 fizz + 15 any | tonic syrup (for the Tap Tonic); circuit boards |
+| 🛸 Rendezvous | 60 berries, Hydroponics shop (Ch 4) | lead a moving ship | $150 + berries + basil + 20 any | Puffball seeds (the only source) and spores; circuits |
+| 🌊 Cross-current convoy | 40 Puffball, Hydroponics shop (Ch 4) | sin θ = w ÷ v | $300 + Puffball + tea + 30 any | the most ingredients; power cells 🔋 (for the Cryo hold upgrade) |
 
 The Courier run takes any dishes, so a water dispenser alone can always earn the next crate: no
 soft-lock once the Bar stops buying ingredients.
@@ -1162,8 +1162,9 @@ launch, exam step and purchase goes through the same functions the UI calls. It 
 (seconds to make an order, work out a harvest or a launch, sit an exam step) and an accuracy model
 (pour, harvest and angle error, blunders, exam pass rate), in three profiles (strong, average,
 struggling) and two session shapes (continuous, or 20 min on / 60 min away). Its policy: buy the
-cheapest useful thing, fix crises, work the current exam, launch, fill orders, harvest what's
-needed, otherwise serve the counter. All its numbers are in `B.sim`.
+cheapest useful thing, fix crises, work the current exam, launch, fill contracts, harvest what's
+needed, otherwise serve the counter. Ingredients left come first on its menu: an empty machine
+earns nothing once the Bar stops selling ingredients. All its numbers are in `B.sim`.
 
 - `node tests/balance.mjs [--casual]` prints the median time to every landmark per profile and
   checks the average player against `B.sim.targets`.
@@ -1210,6 +1211,43 @@ What the numbers say (**Open**, for the owner):
   every seed getting there, the best single lever; cutting Cargo-stretch prices by 3 brings Cargo to 44
   min but the bay stays past 4 hours; a 55% pass mark gets the struggling player to the bay.
 
+### 15.2.1 After tuning (2026-12-05, Proposed numbers)
+
+Median active minutes, 15 seeds (exam luck is noisy), continuous play:
+
+| Landmark | Strong | Average | Struggling | Target (average), revised |
+|---|---|---|---|---|
+| Cargo open | 12 | 25 | 98 | 15–30 |
+| Hydroponics open | 43 | 76 | 176 | 45–80 |
+| Launch tower | 90 | 135 | 268 | 90–160 |
+| Everything | 114 | 154 | 285 | 120–200 |
+
+In sessions (20 min on, 60 off) the average player gets everything after about 7 hours of
+wall-clock time (was 17); the struggling player after about 18 (was 28). Every profile now finishes.
+
+**Targets revised (Proposed, for the owner to confirm).** The repair exams are 4, 6 and 6 worked
+word problems. At about 2 minutes a step, plus re-reading after a miss, they take an average player
+about 10, 18 and 20 active minutes: 30% of all active time. A 5–12 minute opening that ends in a
+10-minute exam can't happen, so the windows above start later. The tower lands 25 minutes under
+its window's ceiling, room for the Lawyer's office (`B.sim.lawyerBudget`, 15 min).
+
+What changed (all in `src/balance.js`):
+
+- **Recipe values grow with the stage** (water $1 → tonic $26) and a Bar machine costs 5–15×
+  its recipe's value, so a new recipe pays back quickly. This was the flat-income problem:
+  arrivals are fixed, so income can only grow through what each customer pays.
+- **Gates cut to match that income:** Cargo's repair $25, the bay's $80, the tower's $350; relay
+  $80, drift $130; contracts cost $10 / $20 / $40 to fill; plants $100–300; autopilots $80–2,000.
+- **Pour tolerance** (`lineTol`) 0.15 → 0.2: a line about 6% off still passes, so the struggling
+  player's 7% error sends back fewer drinks (pillar 0).
+- **Customers still arrive every 4–9 s.** Faster arrivals helped, but a lone water dispenser
+  (one order per 6 s) then never has spare time to pack dishes, and the Courier run's no-soft-lock
+  promise needs it to.
+
+Found along the way: with the cheaper Cargo repair, the simulated player opened Cargo with two menu
+slots, both holding machines out of ingredients, and nothing earned or packed for 45 minutes until
+it put water back on the menu. A real player can do the same (§16, question 18).
+
 ### 15.3 Where problems come from
 
 **Decided.** Problem generators for each chapter are lightly adapted from the **Problems** section
@@ -1243,6 +1281,9 @@ Grouped by what they block, most important first.
 16. The Bar's machines, menu slots and ingredients still cost money in the Bar's own shop. Should
     some move to other departments' shops (slots for plants, say), as §5.2 suggests? (§5.2)
 17. Once Cargo opens, should Fizz (and its soda syrup) come from Cargo instead of money? (§7.2.1)
+18. Once Cargo opens the Bar stops selling ingredients. A player whose menu holds only machines
+    that ran out earns nothing and packs nothing until they put water back on the menu. Should the
+    game point this out (a hint on an empty machine), or swap water in by itself? (§15.2.1)
 
 **Balancing**
 

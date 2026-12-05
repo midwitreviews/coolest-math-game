@@ -14,7 +14,7 @@ import { cargoPanel, cargoSig, holdPanel, holdSig, cargoShop, cargoShopSig, carg
 import { MATERIALS, TWISTS, twistOpen, unlockTwist } from '../game/cargo.js';
 import { MATERIAL_INFO } from '../content/cargo.js';
 import { ownsPlant, ownedPlants, nextPlant, buyPlant, plantCost, fromCargo } from '../game/botany.js';
-import { seated } from '../game/counter.js';
+import { seated, seatFor } from '../game/counter.js';
 import { PLANTS, PLANT_ORDER } from '../content/botany.js';
 import { debugSolve, hydroPanel, hydroSig, plantsPanel, plantsSig } from './hydro.js';
 import { prefs, savePrefs } from './prefs.js';
@@ -219,6 +219,8 @@ function initDebug() {
     }), 'small'),
     btn('Calibrate all (90%)', () => act(s => { for (const r of RECIPE_ORDER) if (s.recipes[r].unlocked) { s.recipes[r].made = Math.max(s.recipes[r].made, B.bar.calibrateRuns); s.recipes[r].quality = Math.max(s.recipes[r].quality, 0.9); } }), 'small'),
     btn('Trigger crisis', () => act(s => { if (!startCrisis(s, G.rng)) toast('Needs an automated drink on the menu.'); }), 'small'),
+    h('select.small', { 'aria-label': 'seat a customer for', on: { change: e => { const r = e.target.value; e.target.value = ''; if (r) act(s => { if (!s.recipes[r].unlocked || !seatFor(s, G.rng, r)) toast('Not learned yet, or every seat is busy.'); }); } } },
+      h('option', { value: '' }, 'Seat a customer for…'), RECIPE_ORDER.map(r => h('option', { value: r }, `${RECIPES[r].icon} ${RECIPES[r].name}`))),
     btn('Reset game', () => { if (confirm('Delete the save and start over?')) { clearSave(); G.s = newState(); simulate(G.s, 0, G.rng); save(G.s); location.reload(); } }, 'small danger'));
   const toggle = () => el.classList.toggle('open');
   mount(el, h('button.debug-toggle', { type: 'button', on: { click: toggle }, title: 'Debug panel (`)' }, '🛠'), body);

@@ -9,7 +9,7 @@ import { B } from '../src/balance.js';
 import { play, LANDMARKS } from './balance/player.mjs';
 
 const args = process.argv.slice(2);
-const SEEDS = [1, 2, 3, 4, 5];
+const SEEDS = Array.from({ length: 15 }, (_, i) => i + 1); // exam luck is noisy: 15 runs per profile
 // A run that never reached the landmark counts as never (Infinity), so the median is honest.
 const median = xs => { const a = xs.map(x => x ?? Infinity).sort((p, q) => p - q), m = a[Math.floor(a.length / 2)]; return m === Infinity ? undefined : m; };
 const fmt = sec => (sec === undefined ? '  —  ' : (sec / 60).toFixed(0).padStart(5));

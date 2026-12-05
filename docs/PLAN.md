@@ -137,9 +137,11 @@ The component sandbox (problem generators, calculator) moved to `sandbox.html`.
 - [x] Lawyer's office as the balance lever (DESIGN.md §10.8.1); `B.sim.lawyerBudget` reserves time
 - [x] Contracts replace random orders (owner): fixed catalog, harder launches bring new goods,
   random rarity tilted by grade, Puffball seeds from the Rendezvous, tonic syrup, power cells
-- [ ] Owner: confirm the target windows (B.sim.targets) and which levers to pull
-- [ ] Tune against the targets (prices, arrivals, order sizes, crate yields), leaving room for
-  the office's permits
+- [x] Tune against the targets (DESIGN.md §15.2.1): recipe values grow with the stage, gates
+  cut to match, pour tolerance 0.2; the average player is inside every window with the tower
+  25 min under its ceiling for the office's permits; every profile finishes
+- [ ] Owner: confirm the revised target windows (exams make a 5–12 min opening impossible)
+- [ ] Owner: an empty menu after Cargo opens (DESIGN.md §16, question 18)
 - [ ] Owner playtest
 
 ## Milestone 7: Lawyer's office

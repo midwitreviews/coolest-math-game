@@ -134,8 +134,10 @@ export function play({ profile = 'average', session = 'active', seed = 1, maxSec
     }
     // Before Cargo opens, keep ingredients stocked for recipes that use them.
     for (const r of RECIPE_ORDER) if (s.recipes[r].unlocked && buyable(r, s) && stockLeft(s, r) < 4 && canBuyStock(s, r)) { buyStock(s, r); bought++; }
-    // Menu: the most valuable calibrated machines on the menu.
-    const best = RECIPE_ORDER.filter(r => automated(s, r)).sort((a, b) => machineValue(s, b) - machineValue(s, a)).slice(0, s.menu.length);
+    // Menu: the most valuable calibrated machines on the menu, those with ingredients left first
+    // (an empty machine earns nothing and packs nothing once the Bar stops selling ingredients).
+    const worth = r => (stockLeft(s, r) >= 1 ? 1e6 : 0) + machineValue(s, r);
+    const best = RECIPE_ORDER.filter(r => automated(s, r)).sort((a, b) => worth(b) - worth(a)).slice(0, s.menu.length);
     best.forEach((r, i) => { if (s.menu[i] !== r) { const j = s.menu.indexOf(r); if (j >= 0) s.menu[j] = s.menu[i]; s.menu[i] = r; } });
     // Trays: one per owned plant, automated plants first.
     const need = plantNeeds(), short = p => Math.max(0, (need[p] ?? 0) - s.produce[p]);

@@ -41,8 +41,8 @@ export function pickType(rng) {
   return e.at(-1)[0];
 }
 
-function seatCustomer(s, rng, i, onlyRunning) {
-  const c = s.counter, rid = pickRecipe(s, rng, c.lastRid, onlyRunning);
+function seatCustomer(s, rng, i, onlyRunning, want = null) {
+  const c = s.counter, rid = want ?? pickRecipe(s, rng, c.lastRid, onlyRunning);
   if (!rid) return null;
   const o = makeOrder(rid, rng), type = pickType(rng);
   Object.assign(o, {
@@ -51,6 +51,15 @@ function seatCustomer(s, rng, i, onlyRunning) {
   });
   c.seats[i] = o; c.lastRid = rid;
   return o;
+}
+
+// Debug and tests: seat a customer who orders rid now, in a free seat or in place of whoever has
+// waited longest without a machine on their order. Returns the order, or null if every seat is busy.
+export function seatFor(s, rng, rid) {
+  const c = s.counter;
+  let i = c.seats.indexOf(null);
+  if (i < 0) i = c.seats.findIndex(o => o && !o.machine);
+  return i < 0 ? null : seatCustomer(s, rng, i, false, rid);
 }
 
 // The order a machine is making for its recipe, if any (one at a time).

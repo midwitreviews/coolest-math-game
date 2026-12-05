@@ -114,6 +114,9 @@ await step('calculator clears on submit', async () => {
 });
 // Pick the customer who ordered this, waiting for one if needed.
 const pickCustomer = async name => {
+  // Seat one through the debug panel rather than wait for a random customer (one recipe in a dozen).
+  const rid = await page.$$eval('select[aria-label="seat a customer for"] option', (os, n) => os.find(o => o.textContent.includes(n))?.value, name);
+  if (rid) await page.selectOption('select[aria-label="seat a customer for"]', rid).catch(() => {});
   const end = Date.now() + 120000, seen = [];
   while (Date.now() < end) {
     const now = (await page.$$eval('.cust .cust-order', els => els.map(e => e.textContent))).join('|');
