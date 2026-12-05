@@ -45,6 +45,25 @@ function receiptKey(readings) {
   return dp ? `${str.slice(0, -dp)}.${str.slice(-dp)}` : str;
 }
 const CHECKS = {
+  // Lawyer's office (Ch 2-4): law of cosines; total distance vs net displacement; Galilean addition.
+  displacement: (p) => {
+    const { a, b, turn } = p.params, interior = 180 - turn; // the triangle's angle between the legs
+    assert.ok(close(p.answer, Math.sqrt(a * a + b * b - 2 * a * b * Math.cos(interior * Math.PI / 180)), 1e-9));
+    assert.ok(p.answer < a + b, 'displacement is shorter than the distance walked');
+  },
+  speeding: (p) => {
+    const { out, t1, back, t2, ask } = p.params;
+    assert.ok(back < out && back > 0);
+    const expect = ask === 'speed' ? (out + back) / (t1 + t2) : Math.abs(out - back) / (t1 + t2);
+    assert.ok(close(p.answer, expect, 1e-12));
+  },
+  frames: (p) => {
+    const { kind, u, w } = p.params;
+    // position after 1 s in each frame: station frame x_S, cart/walkway frame x_C = u·1
+    const xRunnerStation = kind === 'walkway' ? (u * 1) + (w * 1) : w * 1;
+    const expect = kind === 'walkway' ? xRunnerStation : xRunnerStation - u * 1;
+    assert.ok(close(p.answer, expect, 1e-12)); assert.ok(Math.abs(p.answer) >= 0.5);
+  },
   receipt: (p) => {
     assert.equal(p.answerStr, receiptKey(p.params.readings));
     assert.equal(countSigFigs(p.answerStr), p.sigfigs);

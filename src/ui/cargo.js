@@ -17,12 +17,15 @@ import {
 import { gradeName } from '../game/botany.js';
 import { h, btn } from './dom.js';
 import { answerBox, stepsList } from './answer.js';
-import { act, cash, toast, costBtn } from './app.js';
+import { act, cash, toast, costBtn, showTab } from './app.js';
 import { nums, clickableMath } from './seat.js';
 import { gradeBadge } from './hydro.js';
 import { mystery } from './shops.js';
 import { sfx } from './sfx.js';
 import { pct, fmtNum } from '../lib/format.js';
+import { permitOk } from '../game/office.js';
+import { office } from './office.js';
+import { juice } from './juice.js';
 
 let jobs = {};       // repair job on screen, by id: { step, problem, missed }
 let towerMode = false; // the launch tower's repair is on screen instead of the bay
@@ -46,7 +49,7 @@ export function cargoSig() {
   const s = G.s;
   ensureJob(s, 'cargo'); ensureJob(s, 'tower'); ensureTask(s);
   if (s.restore.tower.done) towerMode = false;
-  return JSON.stringify([s.restore.cargo, s.restore.tower, jobReady(s, 'cargo'), jobReady(s, 'tower'), jobs.cargo?.step, jobs.cargo?.missed, jobs.tower?.step, jobs.tower?.missed,
+  return JSON.stringify([s.restore.cargo, s.restore.tower, s.office.granted, s.office.docket.map(c => c.job), jobReady(s, 'cargo'), jobReady(s, 'tower'), jobs.cargo?.step, jobs.cargo?.missed, jobs.tower?.step, jobs.tower?.missed,
     towerMode, s.cargo.open, s.cargo.ch4, task?.text, !!flying, TWISTS.map(t => [s.cargo.twists[t], canFill(s, t), autopilotRuns(s, t)]), Math.floor(Object.values(s.cargo.pantry).reduce((a, n) => a + n, 0) / 10)]);
 }
 export function cargoPanel() {
@@ -57,6 +60,13 @@ export function cargoPanel() {
 
 // ---- the repair jobs: the hold (Chapter 1) and the launch tower (Chapter 3) -------------------
 const JOB_TEXT = { cargo: CARGO_JOB, tower: TOWER_JOB };
+// A restoration needs the Lawyer's office's permit once the office is open (DESIGN.md §11.1).
+export function permitNote(s, id) {
+  if (permitOk(s, id)) return null;
+  const c = s.office.docket.find(x => x.job === id);
+  return h('p.warn', '🏗️ The station needs a restoration permit first: an easy case at the Lawyer\'s office. ',
+    btn(c ? 'Argue it' : 'Go to the office', () => { if (c) office.caseId = c.id; showTab('office'); act(() => {}); }, 'small'));
+}
 const JOB_INTRO = {
   cargo: () => `A short exam on what the Bar taught you: four systems, one problem each (unit conversions and density). Get each within ${pct(B.restore.cargo.passErr)}. A miss shows the worked solution and gives fresh numbers; progress is kept.`,
   tower: () => `A full exam on what the hydroponics bay taught you: six systems, one word problem each (growth rates, two readings, slopes and ramps, speeding up, position graphs). Get each within ${pct(B.restore.tower.passErr)}. Restoring it opens Chapter 4 launches: moving ships and cross-currents.`,
@@ -79,7 +89,7 @@ function repairView(id) {
   if (!j.paid) {
     return [hero, h('div.panel.job', h('p', JOB_INTRO[id]()),
       jobReady(s, id)
-        ? costBtn('Start the repair', cost, st => startJob(st, id), 'primary big', !canStartJob({ ...s, money: Infinity }, id))
+        ? [permitNote(s, id), costBtn('Start the repair', cost, st => startJob(st, id), 'primary big', !canStartJob({ ...s, money: Infinity }, id))]
         : h('p.warn', JOB_NEEDS[id]()))];
   }
   ensureJob(s, id);
@@ -95,7 +105,7 @@ function repairView(id) {
       if (r.pass) {
         sfx('perfect');
         toast(h('div', h('b', `✓ ${sys.system} online`), h('div.small', sys.done)), 'good', 4000);
-        if (r.done) toast(JOB_DONE[id](), 'good', 8000);
+        if (r.done) { toast(JOB_DONE[id](), 'good', 8000); sfx('fanfare'); juice.confetti(); }
         delete jobs[id];
       } else { sfx('bad'); job.missed = true; }
       act(() => {});

@@ -25,13 +25,21 @@ import { seatPanel, seatSig, seatKeys, perfectPour, stopHold } from './seat.js';
 import { pct } from '../lib/format.js';
 import { fmtNum, fmtTime } from '../lib/format.js';
 import { gradeName } from '../game/botany.js';
+import { office, officePanel, officeSig, officeSide, officeSideSig, officeShop, officeShopSig, officeNotices, permitText } from './office.js';
+import { juice, rollingMoney } from './juice.js';
+import { sfx } from './sfx.js';
 
 export const cash = x => (Math.abs(x) < 1000 ? `$${x.toFixed(2)}` : `$${fmtNum(x, 4)}`);
 const panels = [];
 let pendingNote = null;
 // Which department is on screen. The counter keeps running on the other tab: customers still wait.
 export const ui = { tab: 'bar' };
-export function showTab(tab) { if (ui.tab === tab) return; stopHold(); ui.tab = tab; document.body.dataset.tab = tab; refresh(true); }
+export function showTab(tab) {
+  if (ui.tab === tab) return;
+  stopHold(); ui.tab = tab; document.body.dataset.tab = tab; sfx('tab'); refresh(true);
+  // each department slides in with its own look (css/themes.css)
+  for (const id of ['play', 'middle']) { const el = document.getElementById(id); el?.classList.remove('tab-enter'); void el?.offsetWidth; el?.classList.add('tab-enter'); }
+  }
 
 // Run a game action, then save and redraw.
 export function act(fn) {
@@ -64,19 +72,29 @@ export function initApp() {
   const barTab = h('button.tab', { type: 'button', on: { click: () => showTab('bar') } });
   const hydroTab = h('button.tab', { type: 'button', on: { click: () => showTab('hydro') } });
   const cargoTab = h('button.tab', { type: 'button', on: { click: () => showTab('cargo') } });
-  const lockedTab = h('button.tab.mystery-tab', { type: 'button', disabled: true, title: 'Another department, still dark' }, h('span.shadow', '⚖️'), ' ???');
+  const officeTab = h('button.tab', { type: 'button', on: { click: () => showTab('office') } });
+  const permits = h('span.chip.permit-chip', { title: 'Permits, from the Lawyer\'s office' });
   const produce = h('div.produce'), mats = h('div.produce.mats-top');
   mount(top, h('div.brand', h('span.logo', '🛰️'), h('div', h('div.title', 'Derelict Station'), h('div.sub', 'one department at a time'))),
-    h('nav.tabs', barTab, cargoTab, hydroTab, lockedTab), h('div.cash', produce, mats, h('div.money-box', money, rate), mute));
+    h('nav.tabs', barTab, cargoTab, hydroTab, officeTab), h('div.cash', produce, mats, permits, h('div.money-box', money, rate), mute));
+  const setMoney = rollingMoney(money, cash, () => money);
   top.live = () => {
     const s = G.s, waiting = seated(s).length;
-    money.textContent = cash(s.money); rate.textContent = `+${cash(incomePerSec(s))}/s while away`;
+    setMoney(s.money); rate.textContent = `+${cash(incomePerSec(s))}/s while away`;
     mount(barTab, '🍸 Bar', waiting && ui.tab !== 'bar' ? h('span.badge', String(waiting)) : null);
     // Cargo is dark until its repair; Hydroponics shows as ??? until Cargo is open, then dark until its own.
     mount(cargoTab, s.cargo.open ? '📦 Cargo' : '🌑 Cargo', s.cargo.open ? (s.cargo.pending.length ? h('span.badge', String(s.cargo.pending.length)) : null) : h('span.small.dim', ' dark'));
     if (!s.cargo.open) { mount(hydroTab, h('span.shadow', '🌱'), ' ???'); hydroTab.disabled = true; hydroTab.classList.add('mystery-tab'); }
     else { mount(hydroTab, s.botany.open ? '🌱 Hydroponics' : '🌑 Hydroponics', s.botany.open ? null : h('span.small.dim', ' dark')); hydroTab.disabled = false; hydroTab.classList.remove('mystery-tab'); }
-    barTab.classList.toggle('on', ui.tab === 'bar'); hydroTab.classList.toggle('on', ui.tab === 'hydro'); cargoTab.classList.toggle('on', ui.tab === 'cargo');
+    // The office shows as ??? until the first crisis is resolved.
+    const o = s.office;
+    if (!o.open) { mount(officeTab, h('span.shadow', '⚖️'), ' ???'); officeTab.disabled = true; officeTab.classList.add('mystery-tab'); officeTab.title = 'Another department, still dark'; }
+    else { mount(officeTab, '⚖️ Office', o.docket.length && ui.tab !== 'office' ? h('span.badge', String(o.docket.length)) : null); officeTab.disabled = false; officeTab.classList.remove('mystery-tab'); officeTab.title = ''; }
+    const pt = o.open ? permitText(o.permits) : '';
+    if (permits.textContent !== pt) { if (permits.textContent && pt) juice.bump(permits); permits.textContent = pt; }
+    permits.hidden = !o.open;
+    officeNotices();
+    barTab.classList.toggle('on', ui.tab === 'bar'); hydroTab.classList.toggle('on', ui.tab === 'hydro'); cargoTab.classList.toggle('on', ui.tab === 'cargo'); officeTab.classList.toggle('on', ui.tab === 'office');
     mount(mats, s.cargo.open ? MATERIALS.map(m => h('span.chip.mat-chip', { title: MATERIAL_INFO[m].name }, `${MATERIAL_INFO[m].icon} ${s.cargo.materials[m]}`)) : null);
     mount(produce, s.botany.open ? ownedPlants(s).map(p => {
       const n = s.botany.plants[p].grade;
@@ -90,9 +108,10 @@ export function initApp() {
   const menuEl = h('div.panel'), recipesEl = h('div.panel'), logEl = h('div.panel.log'), barShopEl = h('div.shop.shop-bar');
   const plantsEl = h('div.panel'), log2El = h('div.panel.log'), hydroShopEl = h('div.shop.shop-hydro');
   const holdEl = h('div.panel'), log3El = h('div.panel.log'), cargoShopEl = h('div.shop.shop-cargo');
-  mount(side, h('div.dept.dept-bar', menuEl, recipesEl, logEl), h('div.dept.dept-hydro', plantsEl, log2El), h('div.dept.dept-cargo', holdEl, log3El));
-  mount(mid, h('div.dept.dept-bar', barShopEl), h('div.dept.dept-hydro', hydroShopEl), h('div.dept.dept-cargo', cargoShopEl));
-  const VIEW = { bar: [seatSig, seatPanel], hydro: [hydroSig, hydroPanel], cargo: [cargoSig, cargoPanel] };
+  const precEl = h('div.panel'), log4El = h('div.panel.log'), officeShopEl = h('div.shop.shop-office');
+  mount(side, h('div.dept.dept-bar', menuEl, recipesEl, logEl), h('div.dept.dept-hydro', plantsEl, log2El), h('div.dept.dept-cargo', holdEl, log3El), h('div.dept.dept-office', precEl, log4El));
+  mount(mid, h('div.dept.dept-bar', barShopEl), h('div.dept.dept-hydro', hydroShopEl), h('div.dept.dept-cargo', cargoShopEl), h('div.dept.dept-office', officeShopEl));
+  const VIEW = { bar: [seatSig, seatPanel], hydro: [hydroSig, hydroPanel], cargo: [cargoSig, cargoPanel], office: [officeSig, officePanel] };
   panel(seat, () => ui.tab + VIEW[ui.tab][0](), () => VIEW[ui.tab][1]());
   panel(holdEl, holdSig, holdPanel);
   panel(cargoShopEl, cargoShopSig, cargoShop);
@@ -103,6 +122,9 @@ export function initApp() {
   panel(hydroShopEl, hydroShopSig, hydroShop);
   panel(logEl, () => G.s.log.length + ':' + (G.s.log[0]?.t ?? ''), logPanel);
   panel(plantsEl, plantsSig, plantsPanel);
+  panel(precEl, officeSideSig, officeSide);
+  panel(officeShopEl, officeShopSig, officeShop);
+  panel(log4El, () => G.s.log.length + ':' + (G.s.log[0]?.t ?? ''), logPanel);
   panel(log2El, () => G.s.log.length + ':' + (G.s.log[0]?.t ?? ''), logPanel);
   initDebug();
   document.addEventListener('keydown', e => { if (ui.tab === 'bar') seatKeys(e); });
@@ -199,6 +221,12 @@ function logPanel() {
 }
 
 // ---- debug ------------------------------------------------------------------------------
+// Type the open case's answer into its box.
+function officeDebugSolve() {
+  const c = G.s.office.docket.find(x => x.id === office.caseId), box = document.querySelector('.case input.ans');
+  if (!c || !box) return toast('Open a case first.');
+  box.value = c.problem.grade === 'sigfig' ? c.problem.answerStr : String(c.problem.answer);
+}
 function initDebug() {
   const el = document.getElementById('debug');
   const skip = sec => () => { simulate(G.s, sec, G.rng); save(G.s); refresh(true); toast(`Skipped ${fmtTime(sec * 1000)}.`); };
@@ -208,6 +236,8 @@ function initDebug() {
     btn('Perfect pour', () => perfectPour(), 'small'),
     btn('Solve (hydro)', () => debugSolve(), 'small'),
     btn('Solve (cargo)', () => cargoDebugSolve(), 'small'),
+    btn('Solve (case)', () => officeDebugSolve(), 'small'),
+    btn('+10 permits', () => act(s => { s.office.permits += 10; }), 'small'),
     btn('+10 produce', () => act(s => { for (const k of Object.keys(s.produce)) s.produce[k] += 10; if (s.cargo.open) for (const r of RECIPE_ORDER) if (s.recipes[r].unlocked) s.cargo.pantry[r] = (s.cargo.pantry[r] ?? 0) + 20; }), 'small', { title: 'Also packs 20 of every Bar dish for Cargo' }),
     btn('Unlock all', () => act(s => {
       for (let k = 0; k < 20; k++) {

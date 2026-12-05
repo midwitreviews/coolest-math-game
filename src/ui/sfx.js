@@ -13,6 +13,10 @@ const SOUNDS = {
   whirr: [[180, 0, 0.18, 'sawtooth', 0.03], [240, 0.06, 0.16, 'sawtooth', 0.03]],          // a machine starts an order
   served: [[988, 0, 0.07, 'sine', 0.09], [1319, 0.06, 0.16, 'sine', 0.08]],               // ...and hands it over: ka-ching
   end: [[523, 0, 0.12, 'triangle', 0.16], [659, 0.1, 0.12, 'triangle', 0.16], [784, 0.2, 0.3, 'triangle', 0.16]],
+  gavel: [[95, 0, 0.12, 'square', 0.12], [70, 0.02, 0.2, 'sine', 0.2], [95, 0.22, 0.1, 'square', 0.1], [70, 0.24, 0.18, 'sine', 0.18]], // bang bang
+  stamp: [[140, 0, 0.06, 'square', 0.12], [880, 0.05, 0.08, 'triangle', 0.12], [1320, 0.12, 0.2, 'triangle', 0.12]],      // thunk, ding
+  tab: [[740, 0, 0.04, 'sine', 0.05]],
+  fanfare: [[523, 0, 0.14, 'triangle', 0.16], [659, 0.12, 0.14, 'triangle', 0.16], [784, 0.24, 0.14, 'triangle', 0.16], [1047, 0.36, 0.45, 'triangle', 0.18]],
 };
 
 export function sfx(kind) {

@@ -1,0 +1,155 @@
+/* Each department has its own look (Milestone 8 polish): body[data-tab] swaps the palette, the
+   backdrop, the heading type and the panels' finish. Then the Lawyer's office, and the juice. */
+
+/* ---- shared: the counter fits however many seats the office permits ---- */
+.counter { grid-template-columns: repeat(var(--seats, 3), 1fr) 0.8fr; }
+body[data-tab="office"] #playside .dept-office { display: flex; flex-direction: column; gap: 14px; }
+body[data-tab="office"] .dept-office { display: block; }
+body.game { transition: background-color .4s; }
+.tab-enter { animation: tab-in .32s cubic-bezier(.2, .9, .3, 1.1); }
+@keyframes tab-in { from { opacity: 0; transform: translateY(10px) scale(.99); } }
+
+/* ---- 🍸 Bar: a late-night lounge. Warm amber, neon magenta, soft glow. ---- */
+body[data-tab="bar"] { --accent: #ffc14a; --line: #3a2a3e; --panel: #1a1320; --panel2: #23192b;
+  background: radial-gradient(900px 500px at 15% -120px, #4a1d4a 0%, transparent 70%), radial-gradient(800px 500px at 100% 110%, #3a2410 0%, transparent 70%), #0e0a12; background-attachment: fixed; }
+body[data-tab="bar"] h3 { color: #ffe3b0; text-shadow: 0 0 10px #ff6fd855; }
+body[data-tab="bar"] .shift-head b { font-family: "Brush Script MT", "Segoe Script", cursive; font-size: 1.5rem; color: #ff8fe0; text-shadow: 0 0 6px #ff4fd8, 0 0 18px #ff4fd899; animation: neon 6s infinite; }
+@keyframes neon { 0%, 92%, 100% { opacity: 1; } 93% { opacity: .55; } 94% { opacity: 1; } 96% { opacity: .7; } }
+body[data-tab="bar"] .cust { background: linear-gradient(180deg, #2a1d30, #1a1220); border-color: #43304a; }
+body[data-tab="bar"] .cust:hover { border-color: #ff8fe0; transform: translateY(-2px); }
+body[data-tab="bar"] .cust { transition: border-color .15s, transform .15s; }
+body[data-tab="bar"] .pour-wrap { background: linear-gradient(180deg, #24192c, #170f1c); border-color: #43304a; box-shadow: 0 10px 30px #000a, inset 0 1px 0 #ff8fe01a; }
+body[data-tab="bar"] .tab.on { background: linear-gradient(180deg, #ffd27a, #ff9f3c); box-shadow: 0 0 14px #ff9f3c88; }
+body[data-tab="bar"] .slot { background: #140e18; border-color: #3a2a3e; }
+
+/* ---- 📦 Cargo: an industrial hold. Brushed steel, hazard stripes, stencil type. ---- */
+body[data-tab="cargo"] { --accent: #ffb020; --line: #3c434e; --panel: #171a1f; --panel2: #1f232a; --r: 6px;
+  background: repeating-linear-gradient(90deg, #ffffff03 0 2px, transparent 2px 80px), linear-gradient(180deg, #1a1d22, #0c0d10); background-attachment: fixed; }
+body[data-tab="cargo"] h2, body[data-tab="cargo"] h3 { font-family: "Impact", "Haettenschweiler", "Arial Narrow Bold", sans-serif; text-transform: uppercase; letter-spacing: .08em; font-weight: 400; color: #f2f4f7; }
+body[data-tab="cargo"] .panel, body[data-tab="cargo"] .dept-hero:not(.dark) { position: relative; border-top: 0; padding-top: 22px;
+  background: linear-gradient(180deg, #232830, #171a1f); box-shadow: 0 8px 24px #0008, inset 0 1px 0 #ffffff14; }
+body[data-tab="cargo"] .panel::before, body[data-tab="cargo"] .dept-hero:not(.dark)::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 8px; border-radius: var(--r) var(--r) 0 0;
+  background: repeating-linear-gradient(-45deg, #ffb020 0 12px, #15171b 12px 24px); opacity: .85; }
+body[data-tab="cargo"] .tab.on { background: linear-gradient(180deg, #ffc44a, #e89400); border-radius: 4px; }
+body[data-tab="cargo"] .btn.primary { background: linear-gradient(180deg, #ffc44a, #e89400); border-color: #a86a00; text-transform: uppercase; letter-spacing: .06em; border-radius: 4px; }
+body[data-tab="cargo"] .contract { background: linear-gradient(180deg, #1c2026, #121418); border-color: #4a525e; border-radius: 4px; }
+body[data-tab="cargo"] .contract.ready { border-color: #ffb020; box-shadow: 0 0 14px #ffb02033; }
+body[data-tab="cargo"] .mat { background: #101215; border: 1px solid #2c323a; border-radius: 4px; padding: 4px 8px; }
+
+/* ---- 🌱 Hydroponics: a greenhouse lab. Frosted glass, soft green, rounded. ---- */
+body[data-tab="hydro"] { --accent: #b8f06a; --line: #24503f; --panel: #0f1d18; --panel2: #13261f; --r: 18px;
+  background: radial-gradient(1000px 520px at 50% -160px, #1f5a3c 0%, transparent 70%),
+    radial-gradient(circle at 1px 1px, #4fe0a010 1px, transparent 0) 0 0 / 22px 22px, #07110d; background-attachment: fixed; }
+body[data-tab="hydro"] h2, body[data-tab="hydro"] h3 { font-family: ui-rounded, "Nunito", "Varela Round", "Segoe UI", sans-serif; color: #dfffe9; letter-spacing: .01em; }
+body[data-tab="hydro"] .panel, body[data-tab="hydro"] .tray { background: linear-gradient(180deg, #15302588, #0d1c1688); backdrop-filter: blur(6px); border-color: #2f6b52; box-shadow: 0 10px 28px #0007, inset 0 1px 0 #b8f06a1a; }
+body[data-tab="hydro"] .tab.on { background: linear-gradient(180deg, #a6f5c8, #3fcf8e); border-radius: 999px; }
+body[data-tab="hydro"] .btn { border-radius: 999px; }
+body[data-tab="hydro"] .tray:hover { box-shadow: 0 14px 34px #0008, 0 0 0 1px #4fe0a055, inset 0 1px 0 #b8f06a22; }
+body[data-tab="hydro"] .tray { transition: box-shadow .2s; }
+
+/* ---- ⚖️ The Lawyer's office: mahogany, brass, parchment, serif. ---- */
+body[data-tab="office"] { --accent: #e3b44a; --line: #4a3324; --panel: #1e140e; --panel2: #2a1c13; --text: #f4ead8; --dim: #b9a68a; --r: 8px;
+  background: repeating-linear-gradient(92deg, #ffffff04 0 3px, transparent 3px 11px), radial-gradient(900px 500px at 50% -150px, #5a3418 0%, transparent 70%), #120b07; background-attachment: fixed; }
+body[data-tab="office"] h2, body[data-tab="office"] h3, body[data-tab="office"] h4 { font-family: Georgia, "Palatino Linotype", "Book Antiqua", serif; color: #f6e2b8; letter-spacing: .02em; }
+body[data-tab="office"] .tab.on { background: linear-gradient(180deg, #f2d27e, #b8862c); color: #2a1a08; }
+body[data-tab="office"] .btn.primary { background: linear-gradient(180deg, #f2d27e, #b8862c); border-color: #8a6420; color: #2a1a08; }
+body[data-tab="office"] .panel { background: linear-gradient(180deg, #2c1d13, #1c120c); border-color: #5a3d28; box-shadow: 0 10px 28px #000a, inset 0 1px 0 #e3b44a1a; }
+.office-hero { background: linear-gradient(160deg, #3a2414, #1c120c 70%); border-color: #6a4a2a; }
+.office-hero.dark { background: linear-gradient(160deg, #18120e, #0e0a08); }
+.office-stats { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.permit-big { font: 700 1.6rem Georgia, serif; color: #f2d27e; text-shadow: 0 0 12px #e3b44a55; }
+.permit-chip { background: #2a1c10; border-color: #8a6420; color: #f6e2b8; }
+.shop-office { background: linear-gradient(180deg, #2a1a10, #170e08); border-color: #8a6420; box-shadow: 0 8px 24px #0008, inset 0 1px 0 #f2d27e22; }
+.shop-office .pays { color: #f2d27e; }
+
+/* the docket: case folders with tabs */
+.folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin-top: 10px; }
+.folder { position: relative; text-align: left; font: inherit; color: #2a2010; cursor: pointer; display: flex; flex-direction: column; gap: 4px;
+  background: linear-gradient(180deg, #e9cf98, #d8b878); border: 1px solid #9a7a40; border-radius: 2px 8px 8px 8px; padding: 22px 12px 12px; margin-top: 12px;
+  box-shadow: 0 6px 14px #0008, inset 0 1px 0 #fff6; transition: transform .15s, box-shadow .15s; }
+.folder:hover { transform: translateY(-3px) rotate(-.6deg); box-shadow: 0 12px 22px #000a, inset 0 1px 0 #fff6; }
+.folder .tab-label { position: absolute; top: -14px; left: -1px; background: #e9cf98; border: 1px solid #9a7a40; border-bottom: 0; border-radius: 6px 6px 0 0;
+  padding: 1px 10px; font-size: .8rem; font-weight: 700; }
+.folder .dim, .folder .small.dim { color: #6a5530; }
+.folder .case-title { font-family: Georgia, serif; font-size: 1.05rem; color: #2a1a08; }
+.folder .reward { color: #3a5a1a; font-weight: 700; }
+.folder.lawsuit, .folder.lawsuit .tab-label { background: linear-gradient(180deg, #f0b8a0, #e09a80); }
+.folder.lawsuit .tab-label { background: #f0b8a0; }
+.folder.restore, .folder.restore .tab-label { background: #c9dca0; }
+.folder.appeal, .folder.appeal .tab-label { background: #d8c0f0; }
+.folder.lost { filter: saturate(.5) brightness(.85); }
+.folder.lost .reward { color: #8a1a1a; }
+
+/* a case file on the desk: parchment, an exhibit clipped to it */
+.case-file { position: relative; background: linear-gradient(180deg, #f5ead0, #ead9b2); color: #2a2010; border-radius: 4px; padding: 18px 22px 16px; margin-bottom: 12px;
+  box-shadow: 0 10px 26px #000b, inset 0 0 40px #b8955a33; border: 1px solid #b8955a; }
+.case-file .dim, .case-file .small.dim { color: #6a5530; }
+.case-file .num:hover { color: #7a3a0a; }
+.case-head { display: flex; justify-content: space-between; gap: 10px; font-size: .85rem; font-weight: 700; color: #6a4a20; text-transform: uppercase; letter-spacing: .06em; }
+body.game .case-file h2.case-title { font-family: Georgia, serif; font-size: 1.5rem; color: #2a1a08; margin: 6px 0 4px; font-style: italic; }
+.claim { font-family: Georgia, serif; font-size: 1.05rem; margin: 6px 0 10px; }
+.exhibit { position: relative; background: #fffdf4; border: 1px solid #c9b07a; border-radius: 3px; padding: 18px 14px 10px; margin: 10px 0; transform: rotate(-.4deg); box-shadow: 0 4px 10px #0003; }
+.exhibit::before { content: '📎'; position: absolute; top: -14px; right: 14px; font-size: 1.6rem; transform: rotate(20deg); }
+.exhibit-tag { position: absolute; top: 4px; left: 10px; font: 700 .7rem ui-monospace, monospace; letter-spacing: .2em; color: #a0302a; }
+.exhibit .prompt { font-size: 1.12rem; }
+.case .answer input.ans { background: #fffdf4; color: #2a2010; border-color: #b8955a; }
+.verdict { font-family: Georgia, serif; font-size: 1.15rem; font-weight: 700; margin: 6px 0; }
+
+/* precedents shelf */
+.precedents { display: grid; gap: 6px; }
+.prec { padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: #170f0a; }
+.prec.standing { border-color: #8a6420; background: linear-gradient(90deg, #3a2810, #170f0a); }
+.prec.overturned { border-color: var(--bad); }
+.prec-bar { height: 4px; background: #0a0604; border-radius: 2px; overflow: hidden; margin-top: 4px; }
+.prec-bar > i { display: block; height: 100%; background: linear-gradient(90deg, #b8862c, #f2d27e); transition: width .4s; }
+
+/* GRANTED / DENIED: a rubber stamp slammed onto the screen */
+.stamp { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; pointer-events: none; }
+.stamp span { font: 900 clamp(2.2rem, 7vw, 5rem) Georgia, "Times New Roman", serif; letter-spacing: .12em; padding: 6px 26px; border: 8px solid currentColor; border-radius: 14px;
+  transform: rotate(-12deg); animation: stamp-slam 1.5s cubic-bezier(.2, 1.4, .4, 1) forwards; text-shadow: 0 0 2px currentColor; mix-blend-mode: screen; background: #00000033; }
+.stamp.granted span { color: #6fe08a; }
+.stamp.denied span { color: #ff5a5a; }
+@keyframes stamp-slam { 0% { opacity: 0; transform: rotate(-12deg) scale(3); } 14% { opacity: 1; transform: rotate(-12deg) scale(.92); } 20% { transform: rotate(-12deg) scale(1.04); }
+  26% { transform: rotate(-12deg) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: rotate(-12deg) scale(1); } }
+
+/* ---- juice ---- */
+#fx { position: fixed; inset: 0; pointer-events: none; z-index: 90; overflow: hidden; }
+.fx-bit { position: absolute; font-size: 22px; transform: translate(-50%, -50%); animation: fx-fly .9s cubic-bezier(.2, .8, .3, 1) forwards; }
+@keyframes fx-fly { to { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--rot)) scale(.4); opacity: 0; } }
+.fx-pop { position: absolute; transform: translate(-50%, -50%); font: 800 1.15rem ui-monospace, monospace; color: var(--good); text-shadow: 0 0 10px #5fe08a99, 0 2px 0 #000;
+  animation: fx-rise 1.1s ease-out forwards; white-space: nowrap; }
+.fx-pop.money-pop { font-size: .95rem; }
+@keyframes fx-rise { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.8); } 15% { opacity: 1; transform: translate(-50%, -60%) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -260%) scale(1); } }
+.fx-confetti { position: absolute; width: 9px; height: 14px; border-radius: 2px; animation: fx-fall var(--dur) var(--delay) cubic-bezier(.3, .2, .6, 1) forwards; opacity: 0; }
+@keyframes fx-fall { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: .9; transform: translate(var(--drift), var(--fall)) rotate(var(--spin)); } }
+.fx-shake { animation: fx-shake .45s; }
+@keyframes fx-shake { 20% { transform: translateX(-9px) rotate(-.6deg); } 40% { transform: translateX(8px) rotate(.5deg); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+.fx-bump { animation: fx-bump .35s; display: inline-block; }
+@keyframes fx-bump { 40% { transform: scale(1.18); } }
+
+/* buttons feel physical: lift on hover, squash on press, a shine across the primary ones */
+body.game .btn { transition: filter .15s, transform .08s, box-shadow .15s; }
+body.game .btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 12px #0006; }
+body.game .btn:active:not(:disabled) { transform: translateY(1px) scale(.97); box-shadow: none; }
+body.game .btn.primary { position: relative; overflow: hidden; }
+body.game .btn.primary:not(:disabled)::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%;
+  background: linear-gradient(100deg, transparent, #ffffff55, transparent); transform: skewX(-20deg); animation: shine 4.5s infinite; }
+@keyframes shine { 0%, 80% { left: -60%; } 100% { left: 130%; } }
+.tab { transition: background .2s, color .2s, transform .1s; }
+.tab:active:not(:disabled) { transform: scale(.96); }
+.money { display: inline-block; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-enter, .stamp span, .fx-shake, .fx-bump, body[data-tab="bar"] .shift-head b, body.game .btn.primary::after { animation: none !important; }
+  .stamp span { opacity: 1; }
+}
+
+/* a crowded counter (permits add seats): cards shrink their text instead of clipping it */
+.counter { grid-template-columns: repeat(var(--seats, 3), minmax(0, 1fr)) minmax(0, .8fr); }
+.cust { container-type: inline-size; }
+@container (max-width: 130px) {
+  .cust-top .type, .cust .key-hint { display: none; }
+  .cust-order { font-size: .85rem; }
+  .cust-top .price { font-size: .85rem; }
+  .cust .status { font-size: .8rem; }
+}

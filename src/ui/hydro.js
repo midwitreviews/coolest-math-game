@@ -18,6 +18,8 @@ import { act, cash, toast, costBtn } from './app.js';
 import { nums, clickableMath } from './seat.js';
 import { sfx } from './sfx.js';
 import { pct, fmtNum } from '../lib/format.js';
+import { permitNote } from './cargo.js';
+import { juice } from './juice.js';
 
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 const TANK_CM = 50; // the tray's ruler
@@ -61,7 +63,7 @@ function ensureTasks(s) {
 export function hydroSig() {
   const s = G.s, j = s.restore.hydroponics;
   ensureJob(s); ensureTasks(s);
-  return JSON.stringify([j, jobReady(s, 'hydroponics'), job?.step, job?.missed, s.botany.open, s.botany.trays.map(t => t.plant), Object.values(tasks).map(t => t.text), Object.keys(growing),
+  return JSON.stringify([j, jobReady(s, 'hydroponics'), s.office.granted, s.office.docket.map(c => c.job), job?.step, job?.missed, s.botany.open, s.botany.trays.map(t => t.plant), Object.values(tasks).map(t => t.text), Object.keys(growing),
     PLANT_ORDER.map(p => [harvesterRuns(s, p), s.botany.plants[p].made])]);
 }
 
@@ -78,7 +80,7 @@ function repairView() {
   if (!j.paid) {
     return [hero, h('div.panel.job', h('p', `A full exam on what Cargo's launches taught you: six systems, one vector problem each (components, magnitude, direction, adding and subtracting vectors). Get each within ${pct(B.restore.hydroponics.passErr)}. A miss shows the worked solution and gives fresh numbers; progress is kept.`),
       jobReady(s, 'hydroponics')
-        ? costBtn('Start the repair', cost, st => startJob(st, 'hydroponics'), 'primary big', !canStartJob({ ...s, money: Infinity }, 'hydroponics'))
+        ? [permitNote(s, 'hydroponics'), costBtn('Start the repair', cost, st => startJob(st, 'hydroponics'), 'primary big', !canStartJob({ ...s, money: Infinity }, 'hydroponics'))]
         : h('p.warn', `The bay was laid out in vectors: the exam needs everything Cargo's launches teach. Buy the ${TWIST_INFO[B.restore.hydroponics.needsTwist].name} launches first (in the Bar shop).`))];
   }
   ensureJob(s);
@@ -95,6 +97,7 @@ function repairView() {
         sfx('perfect');
         toast(h('div', h('b', `✓ ${sys.system} online`), h('div.small', sys.done)), 'good', 4000);
         if (r.done) {
+          sfx('fanfare'); juice.confetti();
           toast(h('div.result-card', h('div.big', '🌱 Hydroponics bay restored!'), h('div', 'Repair grade ', gradeBadge(GRADES.indexOf(s.restore.hydroponics.grade) + 1)),
             h('div.small', 'Mint is growing in tray 1. Harvest it to buy new Bar recipes in the Hydroponics shop; new plants and trays are in the Bar shop.')), 'good', 7000);
         }

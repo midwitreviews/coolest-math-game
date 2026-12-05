@@ -7,6 +7,7 @@ import { clamp } from '../lib/grading.js';
 import { firmwareOrder, puristOrder } from './orders.js';
 import { itemValue, growTrays, ownsPlant } from './botany.js';
 import { autoLaunch } from './cargo.js';
+import { tickOffice, waiverOn, arriveMult } from './office.js';
 
 // ---- small queries ---------------------------------------------------------------
 // What an item uses up per serving: a plant from Botany (s.produce) or a bought ingredient (s.stock).
@@ -23,7 +24,8 @@ export const blocked = (s, rid) => s.crisis?.rid === rid;
 export const onMenu = (s, rid) => s.menu.includes(rid);
 // This recipe's machine is on the menu and can serve customers who order it right now.
 export const running = (s, rid) => onMenu(s, rid) && automated(s, rid) && !blocked(s, rid) && hasStock(s, rid);
-export const machinePeriod = (s, rid) => B.bar.machineSec * s.recipes[rid].speed * (s.owned.servos ? B.cargoShop.servos.machineSpeed : 1);
+export const machinePeriod = (s, rid) => B.bar.machineSec * s.recipes[rid].speed * (s.owned.servos ? B.cargoShop.servos.machineSpeed : 1)
+  * (waiverOn(s, 'safety') ? B.office.waivers.safety.machineSpeed : 1);
 // Machine quality (DESIGN.md §6.2): a machine's drinks are worth as much as the hand-made runs it
 // learned from. quality = best average accuracy over N good runs in a row; this maps it to a share of
 // the drink's value, from qualityFloor (trained at the pass mark) to 1 (trained perfectly).
@@ -45,13 +47,13 @@ export function recipeWeights(s, onlyRunning = false) {
 }
 // Average pay multiplier over customer types, weighted by how often each turns up.
 export const avgPay = () => { const t = Object.values(B.customers); return t.reduce((a, c) => a + c.w * c.pay, 0) / t.reduce((a, c) => a + c.w, 0); };
-export const arrivalsPerSec = () => 2 / (B.counter.arriveSec[0] + B.counter.arriveSec[1]);
+export const arrivalsPerSec = (s = null) => 2 / ((B.counter.arriveSec[0] + B.counter.arriveSec[1]) * (s ? arriveMult(s) : 1));
 // While you're away, machines on the menu serve the customers who order their recipe, up to one every
 // machinePeriod (everyone else gives up and leaves; nothing is lost). Orders per second, by recipe.
 export function awayRate(s, rid) {
   if (!running(s, rid)) return 0;
   const w = recipeWeights(s), total = w.reduce((a, [, x]) => a + x, 0), mine = w.find(([r]) => r === rid)?.[1] ?? 0;
-  return Math.min(arrivalsPerSec() * mine / total, 1 / machinePeriod(s, rid));
+  return Math.min(arrivalsPerSec(s) * mine / total, 1 / machinePeriod(s, rid));
 }
 export const incomePerSec = s => RECIPE_ORDER.reduce((a, rid) => a + awayRate(s, rid) * machineValue(s, rid) * avgPay(), 0);
 
@@ -86,15 +88,19 @@ export function tipFor(value, accuracy, patienceLeft) {
 
 // What a customer of this type pays for this item, before tip and streak.
 export const priceFor = (s, rid, type = 'crew') => itemValue(s, rid) * B.customers[type].pay;
-export const passFor = (type = 'crew') => Math.max(B.bar.goodPourAccuracy, B.customers[type].pass);
+// A health-code waiver from the Lawyer's office lowers it for a while (DESIGN.md §10.5).
+export const passFor = (type = 'crew', s = null) => {
+  const p = Math.max(B.bar.goodPourAccuracy, B.customers[type].pass);
+  return s && waiverOn(s, 'health') ? Math.min(p, B.office.waivers.health.pass) : p;
+};
 
 // Settle a hand-made order. A good one (at or above the customer type's pass mark) pays
 // (price + tip) × mult and teaches the machine; a bad one is sent back and pays nothing. Either way
 // it used one serving of stock.
 export function settleHand(s, rid, { accuracy, perfect = false, patienceLeft = 1, mult = 1, type = 'crew' }) {
-  const value = priceFor(s, rid, type), good = accuracy >= passFor(type);
+  const value = priceFor(s, rid, type), pass = passFor(type, s), good = accuracy >= pass;
   useStock(s, rid);
-  const res = { rid, kind: 'drink', type, pass: passFor(type), accuracy, perfect: good && perfect, good, value: 0, tip: 0, bonus: 0, mult, calibratedNow: false, improved: false };
+  const res = { rid, kind: 'drink', type, pass, accuracy, perfect: good && perfect, good, value: 0, tip: 0, bonus: 0, mult, calibratedNow: false, improved: false };
   if (good) {
     res.value = value; res.tip = tipFor(value, accuracy, patienceLeft) * B.customers[type].tip;
     Object.assign(res, recordRun(s, rid, accuracy));
@@ -226,6 +232,7 @@ export function startCrisis(s, rng, id = null) {
   return true;
 }
 function endCrisis(s) {
+  s.lastCrisis = s.crisis.id;
   s.crisis = null;
   s.crisisCount++;
   log(s, 'Crisis resolved.');
@@ -286,6 +293,7 @@ export function simulate(s, dt, rng, away = true) {
     if (away) serveAway(s, step);
     growTrays(s, step);
     s.time += step; dt -= step;
+    tickOffice(s, step, rng);
     if (!s.crisis && s.nextCrisisAt !== null && s.time >= s.nextCrisisAt - 1e-9) {
       if (!startCrisis(s, rng)) s.nextCrisisAt = null;
     }

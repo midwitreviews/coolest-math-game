@@ -11,6 +11,7 @@ import { CUSTOMERS } from '../content/bar.js';
 import { hasStock, settleHand, running, machinePeriod, machineValue, useStock, recipeWeights, packDishes } from './bar.js';
 import { RECIPE_ORDER } from '../content/bar.js';
 import { makeOrder, gradeOrder } from './orders.js';
+import { extraSeats, arriveMult } from './office.js';
 
 export const streakMult = streak => Math.min(B.counter.streakMax, 1 + B.counter.streakStep * streak);
 export const seated = s => s.counter.seats.filter(Boolean);
@@ -19,7 +20,7 @@ export function newCounter(seats = B.counter.seats) {
   return { seats: Array(seats).fill(null), nextArrival: B.counter.firstAfterSec, t: 0, lastRid: null, streak: 0, best: 0 };
 }
 // After a reload the counter starts empty; the best streak is kept.
-export function resetCounter(s) { s.counter = { ...newCounter(), best: s.counter?.best ?? 0 }; }
+export function resetCounter(s) { s.counter = { ...newCounter(B.counter.seats + extraSeats(s)), best: s.counter?.best ?? 0 }; }
 
 // What the next customer orders: anything you know, the newest recipes more likely, not the same as
 // the last customer's when there's a choice. onlyRunning: while you're on another tab, only what a
@@ -107,7 +108,7 @@ export function tickCounter(s, dt, rng, busyId = null, offTab = false) {
     if (free >= 0) {
       const o = seatCustomer(s, rng, free, offTab);
       if (o) ev.push({ type: 'arrive', order: o });
-      c.nextArrival = c.t + rng.float(...B.counter.arriveSec);
+      c.nextArrival = c.t + rng.float(...B.counter.arriveSec) * arriveMult(s);
     }
   }
   return ev;

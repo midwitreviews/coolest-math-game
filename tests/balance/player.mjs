@@ -6,6 +6,7 @@
 // Policy, each time the player is free:
 //   1. buy whatever is useful and affordable, cheapest first (per currency)
 //   2. a crisis at the counter      3. the current repair-job step
+//      (2b. a case at the Lawyer's office: a restoration permit or lawsuit first, then any)
 //   4. a launch no autopilot takes   5. fill a contract whose crate brings something needed
 //   6. hand-harvest a plant something needs (an unlock, an order, calibration)
 //   7. serve the counter by hand     8. otherwise wait a second
@@ -29,6 +30,7 @@ import {
   canBuyUpgrade, buyUpgrade,
 } from '../../src/game/cargo.js';
 import { canStartJob, startJob, jobProblem, answerStep, JOBS } from '../../src/game/restore.js';
+import { answerCase, appealCase, settleCase, canSettle, SHOP_IDS, canBuyPermit, buyPermit } from '../../src/game/office.js';
 
 const gauss = rng => { let u = 0; while (!u) u = rng.next(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rng.next()); };
 
@@ -38,6 +40,8 @@ export const LANDMARKS = [
   ['snack machine', s => s.recipes.breadstick.unlocked],
   ['fizz', s => s.recipes.fizz.unlocked],
   ['cargo', s => s.cargo.open],
+  ['office', s => s.office.open],
+  ['first permit', s => s.office.earned >= 1],
   ['first crate', s => s.cargo.crates > 0],
   ['relay', s => s.cargo.twists.relay],
   ['drift', s => s.cargo.twists.drift],
@@ -121,6 +125,7 @@ export function play({ profile = 'average', session = 'active', seed = 1, maxSec
     for (const r of RECIPE_ORDER) if (canUnlock(s, r) && !unlockPrice(r).money) list.push([() => unlockRecipe(s, r), `learn ${r}`]);
     for (const t of TWISTS) if (B.cargo.twists[t].unlock?.plant && canUnlockTwist(s, t)) list.push([() => unlockTwist(s, t), `twist ${t}`]);
     for (const id of Object.keys(B.cargoShop)) if (canBuyUpgrade(s, id)) list.push([() => buyUpgrade(s, id), `upgrade ${id}`]);
+    for (const id of SHOP_IDS) if (canBuyPermit(s, id)) list.push([() => buyPermit(s, id), `permit ${id}`]);
     // grades only from a surplus beyond what's needed elsewhere
     for (const p of ownedPlants(s)) if (canUpgradeGrade(s, p) && s.produce[p] - gradeCost(s.botany.plants[p].grade) >= (need[p] ?? 0)) list.push([() => upgradeGrade(s, p), `grade ${p}`]);
     return list;
@@ -152,6 +157,20 @@ export function play({ profile = 'average', session = 'active', seed = 1, maxSec
   }
   const pour = o => { for (const l of o.lines) l.poured = Math.max(0, l.target * (1 + err(P.pour))); };
 
+  // One action on a case: answer its question, or after a loss appeal (a permit, or a first loss)
+  // or settle.
+  function workCase(cs) {
+    if (cs.lost) {
+      pass(A.fill);
+      if (!canSettle(cs) || !cs.appealed) { cs.appealed = true; appealCase(s, cs.id, rng); } else settleCase(s, cs.id, rng);
+      return;
+    }
+    pass(think(A.case));
+    const p = cs.problem, ok = me.chance(P.cases);
+    answerCase(s, cs.id, ok ? (p.grade === 'sigfig' ? p.answerStr : String(p.answer)) : String(p.answer * 37 + 11), rng);
+    check();
+  }
+
   function step() {
     shop();
     tab = 'bar';
@@ -159,6 +178,16 @@ export function play({ profile = 'average', session = 'active', seed = 1, maxSec
       const o = s.seat.order; doing = 'crisis'; pass(think(A.crisis)); pour(o);
       serveCrisis(s, gradeOrder(o)); note('crisis'); return;
     }
+    const docket = s.office.docket;
+    // Cases that only pay permits are skipped once permits have nothing left to buy.
+    const permitsWanted = SHOP_IDS.filter(id => !s.owned[id]).reduce((a, id) => a + B.officeShop[id].permits, 0) > s.office.permits;
+    const worth = c => c.source === 'restore' || c.source === 'appeal' || permitsWanted || !!B.office.sources[c.source].reward.crate || !!B.office.sources[c.source].reward.waiver;
+    const open = docket.filter(worth);
+    // Urgent: a restoration's permit (it blocks progress) and an appeal (it stops a filing cabinet).
+    // Everything else, lawsuits first, is worked in spare time: a full docket blocks nothing.
+    const cs = open.find(c => c.source === 'restore') ?? open.find(c => c.source === 'appeal');
+    const spare = open.find(c => c.source === 'lawsuit') ?? open[0];
+    if (cs) { tab = 'office'; doing = 'cases'; workCase(cs); return; }
     for (const id of Object.keys(JOBS)) {
       const j = s.restore[id];
       if (j.paid && !j.done) {
@@ -194,6 +223,7 @@ export function play({ profile = 'average', session = 'active', seed = 1, maxSec
     tab = 'bar';
     const c = counterOrder();
     if (c) { doing = 'serving'; pass(think(A.serveBase + A.servePerLine * c.lines.length), c.id); if (seated(s).includes(c)) { pour(c); serveCustomer(s, c.id); } return; }
+    if (spare) { doing = 'cases'; tab = 'office'; workCase(spare); return; }
     doing = 'waiting'; pass(A.idle);
   }
 

@@ -1,7 +1,7 @@
 // Every tunable number lives here. No magic numbers in game code.
 // Game numbers are first guesses for the milestone 2 prototype: tune them by playing.
 export const B = {
-  save: { key: 'station-save-v12', everySec: 5 },
+  save: { key: 'station-save-v13', everySec: 5 },
   tickMs: 250,                 // live simulation step
 
   // ---- The Bar (DESIGN.md §7) ----------------------------------------
@@ -236,6 +236,57 @@ export const B = {
     cryo: { cost: { cells: 6, circuits: 6 }, crateStock: 1.5 },     // crates bring this × the Bar ingredients
   },
 
+  // ---- The Lawyer's office (DESIGN.md §10) -----------------------------
+  // Opens when the first crisis is resolved (its lawsuit is the first case). Cases are short quizzes
+  // on mini concepts; winning pays permits, which buy "more" of things in every department.
+  office: {
+    firstCaseSec: 30,          // game seconds after opening before the docket's first ordinary case
+    caseSec: [300, 600],       // then a new case every this many seconds (random), also while away...
+    docketMax: 3,              // ...while the docket holds fewer than this many ordinary cases
+    passErr: 0.02,             // a numeric answer within this relative error wins
+    fermiLog: 1,               // a Fermi estimate wins within this many orders of magnitude (×10)
+    oomLog: 0.5,               // an order-of-magnitude answer wins within this (the nearest power of ten)
+    settleFrac: 0.5,           // settling a lost case pays this share of its reward, and closes it
+    precedentWins: 3,          // cases of one type won by hand to set a precedent (the office's automation)
+    cabinetSec: 900,           // each standing precedent's filing cabinet makes one permit every this many seconds
+    overturnGapSec: [1500, 3000], // "Precedent overturned!" (the office's crisis), once a precedent stands
+    // Which case types are on the docket: Chapter 1 from the start, then each chapter once the
+    // department that teaches it is open (2: Cargo, 3: Hydroponics, 4: the launch tower).
+    types: {
+      sigfigs: { ch: 1, diff: 1 }, uncertainty: { ch: 1, diff: 1 }, dimensional: { ch: 1, diff: 1 },
+      oom: { ch: 1, diff: 1 }, fermi: { ch: 1, diff: 1 },
+      displacement: { ch: 2, diff: 2 }, speeding: { ch: 3, diff: 2 }, frames: { ch: 4, diff: 2 },
+    },
+    restoreTypes: ['uncertainty', 'sigfigs'], // mandatory restoration permits: approachable cases only (§10.9)
+    // Where cases come from, how often (w), and what winning pays. A lawsuit (from a crisis) is a
+    // cross-examination of `questions` questions. Crew defences pay a Courier crate; patents and
+    // health inspections pay a waiver (a timed boost).
+    sources: {
+      claim: { w: 3, reward: { permits: 1 } },
+      crew: { w: 1.5, needs: 'cargo', reward: { permits: 1, crate: 'fixed' } },
+      patent: { w: 1, needs: 'botany', reward: { permits: 1, waiver: 'safety' } },
+      inspection: { w: 1, reward: { permits: 1, waiver: 'health' } },
+      lawsuit: { w: 0, questions: 2, reward: { permits: 3 } },
+      appeal: { w: 0, reward: { permits: 1 } },
+      restore: { w: 0, reward: {} },
+    },
+    waivers: {
+      health: { sec: 600, pass: 0.6 },       // customers accept a pour down to this accuracy
+      safety: { sec: 600, machineSpeed: 0.8 }, // Bar machines take this × as long per order
+    },
+  },
+  // The Lawyer's shop (permits): "more" of things in every department (DESIGN.md §10.5).
+  officeShop: {
+    seat4: { permits: 2, seats: 1 },                      // a fourth seat at the counter
+    concourse: { permits: 3, arrive: 0.85 },              // a busier concourse: customers arrive this × as far apart
+    slot5: { permits: 4, slots: 1, needs: 'slot4' },      // a fifth menu slot (after the Bar's own two)
+    seat5: { permits: 6, seats: 1, needs: 'seat4' },
+    tray: { permits: 5, trays: 1, dept: 'botany' },       // a hydroponics tray beyond the Bar shop's
+    rail2: { permits: 8, crates: 2, dept: 'cargo' },      // a second launch rail: every launch brings two crates
+    concourse2: { permits: 10, arrive: 0.85, needs: 'concourse' },
+    slot6: { permits: 12, slots: 1, needs: 'slot5' },
+  },
+
   // ---- Crises (DESIGN.md §6.3, CRISES.md) -----------------------------
   crisis: {
     firstAfterSec: 120,        // game seconds of having a calibrated machine before the first crisis
@@ -278,13 +329,14 @@ export const B = {
       examStep: 110, examMiss: 50,  // one repair-job word problem; reading the worked solution after a miss
       harvest: 30, launch: 35,      // working out a harvest timer / a launch angle (plus their animations)
       fill: 3, buy: 2, idle: 1,
+      case: 60,                     // one Lawyer's office question: reading the case file + working it out
     },
     // Player profiles. think: multiplies every working-out time. pour/harvest: relative error (sd);
-    // launchDeg: angle error (sd); blunder: chance of a badly wrong answer; exam: chance a step passes.
+    // launchDeg: angle error (sd); blunder: chance of a badly wrong answer; exam: chance a step passes; cases: chance an office answer wins.
     profiles: {
-      strong: { think: 0.7, pour: 0.02, harvest: 0.02, launchDeg: 0.4, blunder: 0.03, exam: 0.9 },
-      average: { think: 1, pour: 0.04, harvest: 0.04, launchDeg: 1, blunder: 0.08, exam: 0.7 },
-      struggling: { think: 1.5, pour: 0.07, harvest: 0.07, launchDeg: 2, blunder: 0.15, exam: 0.45 },
+      strong: { think: 0.7, pour: 0.02, harvest: 0.02, launchDeg: 0.4, blunder: 0.03, exam: 0.9, cases: 0.9 },
+      average: { think: 1, pour: 0.04, harvest: 0.04, launchDeg: 1, blunder: 0.08, exam: 0.7, cases: 0.75 },
+      struggling: { think: 1.5, pour: 0.07, harvest: 0.07, launchDeg: 2, blunder: 0.15, exam: 0.45, cases: 0.55 },
     },
     // Session shapes: continuous active play, or on/off (minutes away are offline catch-up).
     sessions: { active: null, casual: { on: 20 * 60, off: 60 * 60 } },

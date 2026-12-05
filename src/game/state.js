@@ -6,8 +6,9 @@ import { newBotany } from './botany.js';
 import { newRestore } from './restore.js';
 import { PLANT_ORDER } from '../content/botany.js';
 import { newCargo } from './cargo.js';
+import { newOffice } from './office.js';
 
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 
 export function newState(now = Date.now()) {
   const recipes = {};
@@ -32,6 +33,7 @@ export function newState(now = Date.now()) {
     botany: newBotany(),           // trays, plant grades, auto-harvesters (see botany.js)
     restore: newRestore(),         // repair jobs (see restore.js)
     cargo: newCargo(),             // orders, launches, crates, materials (see cargo.js)
+    office: newOffice(),           // the Lawyer's office: docket, permits, precedents (see office.js)
     menu: Array(B.bar.startSlots).fill(null), // recipes whose machines serve customers
     progress: {},                  // away: fraction of the next order each machine has made, by recipe
     seat: { order: null },         // the crisis task, made at the counter like an order
@@ -40,6 +42,7 @@ export function newState(now = Date.now()) {
     orderSeq: 0,                   // id of the last order, so the UI can tell orders apart
     crisis: null,                  // { id, rid } while a crisis is on
     crisisCount: 0,
+    lastCrisis: null,              // the last crisis resolved, for its lawsuit
     nextCrisisAt: null,            // game time of the next crisis; set once a machine is running
     stats: { handServed: 0, handEarned: 0, machineServed: 0, machineEarned: 0, walkouts: 0 },
     log: [],

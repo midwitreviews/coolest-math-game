@@ -360,7 +360,7 @@ export function seatPanel() {
     best.textContent = `best ${c.best}`;
   };
   head.live();
-  const counter = h('div.counter', c.seats.map(seatCard), crisisCard(c.seats.length));
+  const counter = h('div.counter', { style: { '--seats': String(c.seats.length) } }, c.seats.map(seatCard), crisisCard(c.seats.length));
   const body = o ? makeArea(o) : h('div.panel.empty.wait', h('p', 'Waiting for the next customer…'),
     h('p.small.dim', 'Customers keep coming while you play. Serve them before they give up; serving people in a row without losing anyone or botching an order builds a streak that multiplies pay.'));
   return [head, counter, h('div.pour-wrap', body)];

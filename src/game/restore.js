@@ -13,6 +13,7 @@ import { openBotany } from './botany.js';
 import { openCargo } from './cargo.js';
 import kinematics from '../problems/kinematics.js';
 import vectors from '../problems/vectors.js';
+import { permitOk } from './office.js';
 
 const CARGO_STEPS = [
   rng => PROBLEMS['unit-volume'].generate(rng, 2),               // fill the ballast tanks
@@ -39,7 +40,7 @@ export const jobReady = (s, id) => {
   return (!needs || s.recipes[needs].unlocked) && (!needsTwist || !!s.cargo.twists[needsTwist])
     && (!needsPlant || !!s.botany.plants[needsPlant].owned);
 };
-export function canStartJob(s, id) { const j = s.restore[id]; return !j.paid && !j.done && jobReady(s, id) && s.money >= JOBS[id].cost(); }
+export function canStartJob(s, id) { const j = s.restore[id]; return !j.paid && !j.done && jobReady(s, id) && permitOk(s, id) && s.money >= JOBS[id].cost(); }
 export function startJob(s, id) {
   if (!canStartJob(s, id)) return false;
   s.money -= JOBS[id].cost(); s.restore[id].paid = true;

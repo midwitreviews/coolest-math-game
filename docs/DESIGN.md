@@ -908,6 +908,43 @@ touching the departments' own minigames:
 The office opens after the first crisis (about 6 minutes in for the average player), so it's there
 for the whole Cargo stretch, where it's needed most.
 
+### 10.8.2 Built (Milestone 7, Proposed numbers)
+
+What's in the game (rules in `src/game/office.js`, numbers in `B.office` and `B.officeShop`):
+
+- **Opening.** The office opens when the first crisis is resolved, and that crisis's lawsuit is the
+  first case. Every later crisis also ends in a lawsuit (§10.3).
+- **Cases.** A case is a claim (the joke), an exhibit (the problem) and one question. Lawsuits are a
+  cross-examination of 2 questions. The docket gets a new ordinary case every 5–10 minutes, also
+  while away, up to 3 at a time. Cases never expire.
+- **Winning.** A numeric answer wins within 2%; a Fermi estimate within a factor of 10; an
+  order-of-magnitude answer to the nearest power of ten; sig figs must be exactly right.
+- **Losing.** Appeal (same case, new numbers, unlimited) or settle (half the permits, case closed).
+- **Concepts by chapter.** Chapter 1 from the start: sig figs, uncertainty, dimensional analysis,
+  orders of magnitude, Fermi estimates. Each later chapter opens with the department that teaches
+  it: Chapter 2 (distance vs displacement) with Cargo, Chapter 3 (speeding tickets: average speed
+  vs average velocity) with Hydroponics, Chapter 4 (frames of reference) with the launch tower.
+  The three new generators are rechecked independently in `tests/problems.test.mjs`.
+- **Sources and rewards.** Civil claims pay 1 permit; crew defences 1 permit and a Courier crate
+  (seized goods); patent reviews 1 permit and a safety waiver (Bar machines ×0.8 time for 10 min);
+  health inspections 1 permit and a health-code waiver (customers accept 60% pours for 10 min);
+  lawsuits 3 permits.
+- **Precedents.** Three cases of one kind won by hand set a precedent. New cases of that kind then
+  settle themselves (for the settlement), and its filing cabinet makes a permit every 15 minutes.
+  "Precedent overturned!" (every 25–50 minutes once one stands) stops a cabinet until its appeal is
+  won.
+- **Restoration permits** (§11.1). From the moment the office opens, each restoration needs a
+  permit. Its case turns up as soon as the repair could start, uses only the easiest concepts
+  (uncertainty, sig figs, level 1), and can be appealed but not settled.
+- **The Lawyer's shop** (permits). Bar: a fourth and fifth stool (2 and 6), concourse signage and
+  neon (customers arrive ×0.85 as far apart, each; 3 and 10), a fifth and sixth menu slot (4 and
+  12). Hydroponics: one more tray (5). Cargo: a second launch rail, every launch brings two crates'
+  worth (8). That's 50 permits in all.
+
+The §10.8.1 table stays Proposed: this build uses the parts §10.5 already decides (seats, slots,
+trays, a second launch bay, waivers, seized goods). The busier concourse is the one item taken
+from §10.8.1 alone.
+
 ### 10.9 Mandatory cases
 
 **Decided.** Some cases are **mandatory for progress**, for example the permit every restoration
@@ -1231,6 +1268,23 @@ about 10, 18 and 20 active minutes: 30% of all active time. A 5–12 minute open
 10-minute exam can't happen, so the windows above start later. The tower lands 25 minutes under
 its window's ceiling, room for the Lawyer's office (`B.sim.lawyerBudget`, 15 min).
 
+**With the office in (Milestone 7):** median active minutes, 15 seeds.
+
+| Landmark | Strong | Average | Struggling | Target (average) |
+|---|---|---|---|---|
+| Office opens | 3 | 6 | 23 | — |
+| Cargo open | 13 | 24 | 89 | 15–30 |
+| Hydroponics open | 46 | 75 | 182 | 45–80 |
+| Launch tower | 81 | 141 | 299 | 90–160 |
+| Everything | 117 | 159 | 322 | 120–200 |
+
+The office costs the average player about 6 minutes before the tower, inside its 15-minute budget.
+The simulated player argues restoration permits and appeals right away, and every other case only
+in spare time; it skips permit-only cases once the shop is bought out. Arguing every case as it
+arrived cost the struggling player its calibration time (cases took a third of its play, and at 215
+minutes only its water machine was running), so the office is optional on purpose: only
+restoration permits stand in the way.
+
 What changed (all in `src/balance.js`):
 
 - **Recipe values grow with the stage** (water $1 → tonic $26) and a Bar machine costs 5–15×
@@ -1284,6 +1338,11 @@ Grouped by what they block, most important first.
 18. Once Cargo opens the Bar stops selling ingredients. A player whose menu holds only machines
     that ran out earns nothing and packs nothing until they put water back on the menu. Should the
     game point this out (a hint on an empty machine), or swap water in by itself? (§15.2.1)
+19. The Lawyer's shop sells out at 50 permits, well before the end; later departments will need
+    more "more". What should permits buy after the shop is bought out? (§10.8.2)
+20. The busier concourse makes customers arrive faster. With only water known, a lone water
+    dispenser then has no spare time to pack dishes for the Courier run. It hasn't mattered in
+    play (by then other recipes share the arrivals), but should the concourse wait for Cargo? (§10.8.2)
 
 **Balancing**
 
@@ -1304,6 +1363,7 @@ Grouped by what they block, most important first.
 | Date | Decision |
 |---|---|
 | 2026-12-04 | Setting: a derelict station restored to a flourishing one. |
+| 2026-12-05 | Milestone 7 started (owner): the Lawyer's office built as §10.8.2 describes (Proposed numbers). Each department gets its own look (owner: "give each window its own style"). |
 | 2026-12-04 | Departments are idle minigames, each built on an OpenStax University Physics chapter. |
 | 2026-12-04 | Bar first (water in paper cups, a few quick upgrades), then Botany as its co-system. |
 | 2026-12-04 | Bar is chapter 1 (units): recipes in mixed units. |

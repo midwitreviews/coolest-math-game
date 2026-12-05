@@ -27,7 +27,7 @@ await page.route('http://game.local/**', route => {
 });
 // Element top in page coordinates (Playwright may scroll the page to click things).
 const topOf = async sel => (await page.locator(sel).boundingBox()).y + await page.evaluate(() => scrollY);
-const shot = async name => { if (OUT) await page.screenshot({ path: path.join(OUT, name) }); };
+const shot = async name => { if (OUT) { await page.waitForTimeout(350); await page.screenshot({ path: path.join(OUT, name) }); } }; // after the tab slide-in
 const step = async (label, fn) => { try { await fn(); } catch (e) { errors.push(`${label}: ${e.message}`); console.log(`✗ ${label}: ${e.message.split("\n")[0]}`); } };
 
 await page.goto('http://game.local/index.html');
@@ -155,6 +155,48 @@ await step('a crisis gets its own slot at the counter', async () => {
   await page.waitForSelector('.crisis', { timeout: 4000 });
 });
 await shot('4-crisis.png');
+// Answer the open case with the debug solver and wait for its stamp; returns once it closes.
+const solveCase = async (name) => {
+  await page.waitForSelector('.case input.ans', { timeout: 3000 });
+  if (name) await shot(name);
+  await page.click('text=Solve (case)');
+  const typed = await page.inputValue('.case input.ans');
+  await page.click('.case button:has-text("Rest my case")');
+  await page.waitForTimeout(250);
+  if (await page.$('.case.lost')) throw new Error(`the case solver's answer "${typed}" lost: ${(await page.textContent('.case')).slice(0, 300)}`);
+};
+// A restoration's permit case: open it from the repair screen's note and win it.
+const winPermit = async (tab) => {
+  await page.waitForSelector('button:has-text("Argue it")', { timeout: 4000 });
+  await page.click('button:has-text("Argue it")');
+  await solveCase();
+  await page.waitForTimeout(700);
+  await page.click(`.tab:has-text("${tab}")`);
+};
+await step('the Lawyer\'s office opens after the crisis: its lawsuit is a cross-examination', async () => {
+  if (!(await page.$('.tab.mystery-tab:has-text("???")'))) errors.push('the office is not ??? before the first crisis');
+  await serveOne(); // resolves the crisis
+  await page.waitForSelector('.tab:has-text("Office")', { timeout: 4000 });
+  await page.click('.tab:has-text("Office")');
+  await page.waitForSelector('.folder.lawsuit', { timeout: 3000 });
+  await shot('10a-docket.png');
+  await page.click('.folder.lawsuit');
+  await solveCase('10b-case-file.png');
+  if (!(await page.$('.case'))) errors.push('the lawsuit closed after one question (it should cross-examine)');
+  await page.waitForTimeout(1600); // let the SUSTAINED stamp clear
+  await solveCase();
+  await page.waitForTimeout(200);
+  await shot('10c-stamp.png');
+  await page.waitForTimeout(1500);
+  if (!/📜 3/.test(await page.textContent('#top'))) errors.push(`no permits after the lawsuit: ${await page.textContent('#top .permit-chip')}`);
+  // lose one on purpose: appeal and settle are offered
+  await page.click('text=+10 permits');
+  await page.waitForSelector('.shop-office button:has-text("File")', { timeout: 2000 });
+  await page.click('.shop-office .shopitem:has-text("Fourth bar stool") button');
+  await page.click('.tab:has-text("Bar")');
+  if ((await page.$$('.counter .cust')).length < 5) errors.push('the fourth stool did not add a seat at the counter');
+  await shot('10d-four-seats.png');
+});
 const solveJob = async (n, solver, name) => {
   for (let k = 0; k < n; k++) {
     await page.waitForSelector('.job input.ans', { timeout: 3000 });
@@ -171,6 +213,7 @@ await step('restore the cargo hold (Chapter 1), fill an order, launch it, open t
   if (!(await page.$('.tab.mystery-tab:has-text("???")'))) errors.push('Hydroponics is not ??? before Cargo opens');
   await page.click('.tab:has-text("Cargo")');
   await shot('8-cargo-dark.png');
+  await winPermit('Cargo');
   await page.click('button:has-text("Start the repair")');
   await page.waitForSelector('.job input.ans', { timeout: 3000 });
   await page.fill('.job input.ans', '1'); await page.click('.job button:has-text("Fix it")');
@@ -204,6 +247,7 @@ await step('restore the hydroponics bay (Chapter 2, vectors)', async () => {
   await page.click('text=+$10k'); await page.click('text=Unlock all'); // relay and drift launches, pizza, licorice
   await page.click('.tab:has-text("Hydroponics")');
   await shot('6a-hydro-dark.png');
+  await winPermit('Hydroponics');
   await page.click('button:has-text("Start the repair")');
   await solveJob(6, 'Solve (hydro)', '6b-hydro');
   try { await page.waitForSelector('.tray', { timeout: 3000 }); }
@@ -255,6 +299,8 @@ await step('restore the launch tower (Chapter 3); Chapter 4 opens', async () => 
   await page.click('text=+$10k');
   await page.click('.tab:has-text("Cargo")');
   await page.click('.tower button');
+  await winPermit('Cargo');
+  if (!(await page.$('.job'))) await page.click('.tower button');
   await page.click('button:has-text("Start the repair")');
   await solveJob(6, 'Solve (cargo)', '9a-tower');
   await page.waitForSelector('.launch, .orders', { timeout: 3000 });

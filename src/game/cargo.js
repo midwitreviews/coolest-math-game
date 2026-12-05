@@ -14,6 +14,7 @@ import { B } from '../balance.js';
 import { PLANT_ORDER } from '../content/botany.js';
 import { clamp } from '../lib/grading.js';
 import { MAX_GRADE } from './botany.js';
+import { crateMult } from './office.js';
 
 export const MATERIALS = ['scrap', 'wire', 'gears', 'circuits', 'cells'];
 export const TWISTS = ['fixed', 'relay', 'drift', 'moving', 'current'];
@@ -150,7 +151,7 @@ export function rollRarity(gradeShare, rng) {
 // Open a crate: the contract's goods × rarity × launch accuracy (a wide launch still brings accFloor).
 export function openCrate(s, launch, acc, rng) {
   const d = B.cargo.twists[launch.twist].brings, rarity = rollRarity(launch.gradeShare, rng);
-  const mult = B.cargo.rarity[rarity].mult * (B.cargo.accFloor + (1 - B.cargo.accFloor) * clamp(acc, 0, 1));
+  const mult = B.cargo.rarity[rarity].mult * (B.cargo.accFloor + (1 - B.cargo.accFloor) * clamp(acc, 0, 1)) * crateMult(s); // rail2: two crates' worth
   const stock = {}, produce = {}, cryo = s.owned.cryo ? B.cargoShop.cryo.crateStock : 1;
   for (const [item, n] of Object.entries(d.stock ?? {})) { stock[item] = Math.round(n * mult * cryo); s.stock[item] = (s.stock[item] ?? 0) + stock[item]; }
   for (const [p, n] of Object.entries(d.produce ?? {})) { produce[p] = Math.round(n * mult); s.produce[p] += produce[p]; }

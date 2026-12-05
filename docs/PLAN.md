@@ -146,13 +146,22 @@ The component sandbox (problem generators, calculator) moved to `sandbox.html`.
 
 ## Milestone 7: Lawyer's office
 
-- [ ] Opens after the first crisis; cases as quizzes; permits ("more" things)
-- [ ] Precedents (the office's automation), mandatory restoration permits
-- [ ] Re-run the Milestone 6 balance test with the office in
+- [x] Opens after the first crisis; cases as quizzes; permits ("more" things) (DESIGN.md §10.8.2)
+- [x] Crisis lawsuits (cross-examinations), crew defences (crates), patents and inspections (waivers)
+- [x] Chapter 2–4 cases: distance vs displacement, speeding tickets, frames of reference
+- [x] Precedents (the office's automation), overturned precedents, mandatory restoration permits
+- [x] The Lawyer's shop: stools, concourse, menu slots, a tray, a second launch rail
+- [x] Re-run the Milestone 6 balance test with the office in: every target still met
+- [ ] Owner playtest; confirm §10.8.1 and the office's numbers
 
 ## Milestone 8: Polish
 
-- [ ] Art, sound, juice; more crises from the catalogue
+- [x] Each department its own look: Bar a neon lounge, Cargo an industrial hold, Hydroponics a
+  greenhouse lab, the office mahogany and parchment (`css/themes.css`)
+- [x] Juice: rolling money with +$ pops, rubber stamps, case-folder hovers, particle bursts,
+  confetti and a fanfare for restorations, tab slide-ins, button lift and shine, new sounds
+  (gavel, stamp, tab, fanfare); all of it off under reduced motion
+- [ ] Art, more sound; more crises from the catalogue
 
 ## Milestone 9 and on: more departments
 
