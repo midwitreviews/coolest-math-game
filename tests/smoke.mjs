@@ -56,6 +56,18 @@ await step('first customers', async () => {
   if (Math.abs(y1 - y0) > 1) errors.push(`the pour area moved ${y1 - y0}px between customers`);
 });
 await shot('2-counter.png');
+await step('automate water: the dispenser serves water customers at the counter', async () => {
+  // Only water is known yet, so every customer orders it.
+  await page.click('text=Calibrate all');
+  await page.click('text=+$100');
+  await page.click('button:has-text("Buy water dispenser")');
+  const end = Date.now() + 180000;
+  while (!(await page.$('.cust.claimed'))) { // keep serving the others until a water customer turns up
+    if (Date.now() > end) throw new Error('the dispenser never served anyone');
+    if (await page.$('.pour-wrap .readout')) await serveOne(); else await page.waitForTimeout(300);
+  }
+  await shot('3c-machine-serving.png');
+});
 await step('learn the first two tiers', async () => {
   await page.click('text=+$100');
   await page.click('.tier button:has-text("Learn both")');
@@ -102,8 +114,9 @@ const pickCustomer = async name => {
   while (Date.now() < end) {
     const c = page.locator(`.cust:has-text("${name}")`).first();
     if (await c.count()) { await c.click(); return; }
-    const restock = await page.$('.warnbox button[data-cost]'); // out of an ingredient: buy more
-    if (restock) { await page.click('text=+$100'); await restock.click(); continue; }
+    if (await page.$('.warnbox button[data-cost]')) { // out of an ingredient: buy more
+      await page.click('text=+$100'); await page.locator('.warnbox button[data-cost]').click({ timeout: 3000 }).catch(() => {}); continue;
+    }
     if (await page.$('.pour-wrap .readout')) await serveOne(); // keep the counter moving
     else await page.waitForTimeout(300);
   }
@@ -126,17 +139,6 @@ await step('snack extruder', async () => {
   const r = await page.textContent('.readout');
   if (!/cm/.test(r) || !(parseFloat(r) > 3)) errors.push(`extruder did nothing (readout ${r})`);
   await shot('3b-breadstick.png');
-});
-await step('automate water: the dispenser serves water customers at the counter', async () => {
-  await page.click('text=Calibrate all');
-  await page.click('text=+$100');
-  await page.click('button:has-text("Buy water dispenser")');
-  const end = Date.now() + 180000;
-  while (!(await page.$('.cust.claimed'))) { // keep serving the others until a water customer turns up
-    if (Date.now() > end) throw new Error('the dispenser never served anyone');
-    if (await page.$('.pour-wrap .readout')) await serveOne(); else await page.waitForTimeout(300);
-  }
-  await shot('3c-machine-serving.png');
 });
 await step('coffee in a cL mug', async () => {
   await pickCustomer('Instant Coffee');
