@@ -2,6 +2,8 @@
 import { B } from './balance.js';
 import { newState, load, save } from './game/state.js';
 import { simulate } from './game/bar.js';
+import { tickShift } from './game/shift.js';
+import { onShiftEvents } from './ui/seat.js';
 import { G } from './game/context.js';
 import { initApp, refresh, awayNote } from './ui/app.js';
 
@@ -18,8 +20,11 @@ function boot() {
   let last = performance.now(), lastSave = Date.now();
   setInterval(() => {
     const t = performance.now();
-    simulate(G.s, (t - last) / 1000, G.rng);
+    const dt = (t - last) / 1000;
+    simulate(G.s, dt, G.rng);
+    const ev = tickShift(G.s, dt, G.rng);
     last = t;
+    if (ev.length) onShiftEvents(ev);
     if (Date.now() - lastSave > B.save.everySec * 1000) { save(G.s); lastSave = Date.now(); }
     refresh();
   }, B.tickMs);

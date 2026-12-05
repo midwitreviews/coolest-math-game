@@ -37,7 +37,11 @@ menu → crisis is fun, and tune N (calibration runs) and tip size by playing.
 - [x] Two crises: Firmware Update (metric units), The Purist (fl oz)
 - [x] Owner playtest 1 → faster pour, stable layout (tools on the left, toasts bottom right), calculator
   clears on submit, accuracy bar for pay and calibration, mixed seat orders, N = 3, cheaper early prices
-- [ ] **Owner playtest 2** → check pacing and variety after those changes; tune tips and crisis timing
+- [x] Owner playtest 2 → pouring alone isn't a game. Rebuilt around shifts (DESIGN.md §7.6.1): a
+  counter of three customers with patience, machines pour their own drinks, streak multiplier; one
+  move per recipe (parts, strength, fl oz tumbler) with vessels marked in their own units; machine
+  quality from calibration accuracy, with retraining; perfect pours, reactions, sounds
+- [ ] **Owner playtest 3** → are shifts fun? Tune shift length, patience, arrival rate, streak, prices
 
 ### How to test milestone 2
 
@@ -47,9 +51,11 @@ python3 -m http.server
 
 Open http://localhost:8000. The debug panel is at the bottom right (press `` ` `` to toggle).
 
-- Pour water at the seat until you can buy the water dispenser, then put it on the menu.
-- Use **Skip 10 min** to see idle income and stock running out.
-- **Trigger crisis** starts one immediately; resolve it at the seat.
+- **Open the bar** for a shift. Pour water for the customers; three good drinks calibrate it.
+- After the shift, buy the water dispenser (it goes on the menu), glasses and Instant Coffee, then
+  open again: the dispenser pours water orders, coffee is yours.
+- Use **Skip 10 min** to see idle income and stock running out. **End shift** ends one at once.
+- **Trigger crisis** starts one immediately; resolve it at the counter when no shift is running.
 - **Perfect pour** fills the current line exactly, for testing everything else quickly.
 
 The component sandbox (problem generators, calculator) moved to `sandbox.html`.

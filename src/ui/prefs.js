@@ -3,7 +3,7 @@
 const KEY = 'ui-prefs';
 export const prefs = load();
 function load() {
-  try { return { keypad: true, tool: 'calc', unitsSeen: [], ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; }
-  catch { return { keypad: true, tool: 'calc', unitsSeen: [] }; }
+  try { return { keypad: true, tool: 'calc', unitsSeen: [], sound: true, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; }
+  catch { return { keypad: true, tool: 'calc', unitsSeen: [], sound: true }; }
 }
 export function savePrefs() { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch { /* storage unavailable */ } }

@@ -222,6 +222,12 @@ it should also stop being *worth it* at about the same time. Three rules line th
    doing it. Only **good** runs count: a drink below the accuracy bar (70% for now) is sent back,
    pays nothing and doesn't count, so N careless pours can't calibrate a machine. A failed crisis
    task comes back with new numbers. N is 3 for now (playtest 1); tune it.
+   **Machine quality** *(Decided, playtest 2)*: a machine is only as good as the runs it learned
+   from. Its quality is your best average accuracy over N good runs in a row, and its drinks are
+   worth a share of the full price set by that quality (half at the 70% pass mark, all of it at
+   100%). Careless calibration gives a mediocre machine. **Retraining** sends that drink's counter
+   orders back to you during shifts; better runs raise the quality (it never drops). This is the
+   reason to go back to an automated drink by choice.
 2. **By hand pays a bit more per drink, automation pays far more per hour.** A hand-made drink
    is worth the automated value plus a small tip. But a machine runs nonstop, and several machines
    run at once, so idle income soon dwarfs hand income. Nobody feels they're losing out by
@@ -362,13 +368,10 @@ machine: ingredients in, money out.
 **Decided.** The menu has a limited number of **slots**. The tradeoff between income and
 department boosts is made through which drinks get the slots. More slots are a natural upgrade.
 
-**Decided.** The Bar starts with **one seat**.
-
-**Decided: seats are for hand-made drinks, the menu is the automated side.** Customers at the seat
-order your newest, not-yet-automated recipes. The seat must always teach a new concept from the
-chapter, or be novel some other way: there's no reason to make something by hand that the menu
-is already making. When everything unlocked is automated, the seat is empty until the next
-unlock (or a crisis).
+**Superseded (playtest 2): the one always-on seat.** Hand work now happens in **shifts** (§7.6.1):
+a counter of three customers who order anything you know. Your hands still only make what no
+machine is making: drinks whose machine is on the menu are poured by the machine. Outside shifts,
+the seat holds the crisis task, if there is one.
 
 ### 7.4 Department favorites
 
@@ -407,10 +410,17 @@ unit conversion. What didn't work was everything around it: how often you poured
 
 How a pour works:
 
-- A recipe has several **lines** (ingredients). Each line gives its amount in some unit: cL, L,
-  fl oz, or a mass in g with a density (so the player works out the volume, V = m ÷ ρ).
-- The player pours into a **vessel** whose readout and tick marks are in mL. Two hold-buttons:
-  **pour** (fast) and **trickle** (slow, for fine control). Pouring stops at the brim.
+- A recipe has several **lines** (ingredients), poured one after another into a **vessel**.
+- **Each recipe teaches its own move** *(Decided, playtest 2)*, not just a new unit:
+  - *Station Water*: read the glass (an amount in mL, or "two-thirds of a glass").
+  - *Instant Coffee*: parts ("1 part concentrate to 4 parts hot water, 25 cL in total").
+  - *Synth Juice*: strength ("4× concentrate, make 0.2 L").
+  - *Ration Fizz*: a metric recipe poured into a tumbler marked in fluid ounces.
+  - Later: density (a mass in g, so V = m ÷ ρ), rounds, layered shots, US kitchen units.
+- **Vessels have their own markings** *(Decided, playtest 2)*: the glass is in mL, the mug in cL,
+  the tumbler in fl oz. Unit conversion comes from the vessel instead of being written into the
+  order. Two hold-buttons: **pour** (fills the vessel in about 6 s) and **trickle** (about 40 s).
+  Pouring stops at the brim.
 - When the player moves to the next line, the poured amount is graded against the converted
   target. Accuracy runs from 1 (perfect) to 0 (outside tolerance).
 - The pour's **accuracy** is the average over its lines. (Not to be confused with ingredient
@@ -422,15 +432,40 @@ How a pour works:
 The calculator stays available beside the pour.
 
 **Cadence: see §6.** Each new recipe is poured by hand at first, pays a small tip for accuracy
-and speed, and counts toward calibrating its own machine (§6.2). Once the machine is bought, the recipe can go
-on the menu and the player stops pouring it, apart from occasional crises.
+and speed, and counts toward calibrating its own machine (§6.2). Once the machine is on the menu,
+it pours that drink during shifts, and the player's hands move on to newer drinks.
 
 **Decided: ingredient quality and pour accuracy.** Ingredient quality sets the drink's value
-(§7.2). Pour accuracy only affects the tip. That keeps the tip as the whole reward for good
-pouring, and means automation never makes worse drinks.
+(§7.2). Pour accuracy sets the tip, and, through calibration, the machine's quality (§6.2,
+playtest 2: this replaces "automation never makes worse drinks").
 
-**Open:** seat triage (choosing who to serve first) only makes sense with several seats and
-several hand-made recipes at once. Probably out for now.
+**Decided: feedback** *(playtest 2)*. A line within 2% is *perfect*: a whole perfect drink gets a
+✨, a chime and a delighted customer. Every hand-made drink gets a one-line reaction. Small
+synthesised sounds (no audio files) for serving, walkouts, arrivals and the end of a shift, with
+a mute button.
+
+### 7.6.1 Shifts
+
+**Decided (playtest 2).** The first playtest showed that pouring alone wasn't a game: no choices,
+no pressure, and automation deleted the only thing to do. Shifts give the hand work a frame in
+which automation is a teammate instead of a replacement.
+
+- **Opening the bar** starts an optional shift (90 s for now). Between shifts the menu runs idle as
+  before; shifts are where active play lives (§6.4).
+- **The counter** seats three customers. Each orders any recipe you know (the newest twice as
+  likely, never the same as the previous customer) and has a **patience** timer (30 s plus 12 s
+  per line). When it runs out they walk out.
+- **Machines are teammates.** An order whose machine is on the menu goes to that machine, which
+  pours one counter order at a time (3.5 s each). Orders queue, so a single machine can fall
+  behind. A crisis or retraining sends that drink's orders back to the player.
+- **You choose** whom to serve (click a customer, or keys 1 to 3) and pour their drink.
+- **Streak.** Each customer served in a row, by you or a machine, adds 0.1 to a pay multiplier
+  (up to ×2). A walkout or a sent-back drink resets it.
+- When the doors close, customers already seated can still be served; then a summary shows
+  served, walkouts, sent back, perfect drinks, best streak and earnings.
+- Shifts never run offline: closing the page ends the shift.
+
+This replaces seat triage being "probably out" (it's now the core of a shift).
 
 ### 7.7 Bar minigames
 
@@ -1037,6 +1072,7 @@ Grouped by what they block, most important first.
 | 2026-12-04 | Newer hand work can upgrade older machines across departments. |
 | 2026-12-04 | Lawyer permits buy more of things (seats, slots, trays, bays); Cargo materials buy better things. |
 | 2026-12-04 | Every proposal so far accepted as the working baseline. |
+| 2026-12-05 | Playtest 2: pouring alone wasn't fun. Accepted: shifts (counter of three, patience, machines as teammates, streak); one move per recipe with vessels in their own units; machine quality from calibration accuracy, with retraining; perfect-pour feedback, reactions and sounds. |
 | 2026-12-04 | Playtest 1: pouring was too slow (rates doubled); results, unit notes and toasts must never move the work area; the calculator sits beside the pour and clears on every submit. |
 | 2026-12-04 | Playtest 1: only good runs (≥ 70% accuracy) calibrate or pay; bad drinks are sent back. *(Proposed fix for the "answer wrong 5 times" exploit.)* |
 | 2026-12-04 | Playtest 1: the seat mixes every unautomated recipe, newest twice as likely, never the same drink twice in a row; N lowered to 3 and early prices cut so recipes overlap. *(Proposed fix for "5 of the same drink, then 5 of the next".)* |

@@ -1,11 +1,10 @@
-// The Bar's rules (DESIGN.md §6, §7): seat orders, serving, machines, the menu, crises, and the
-// simulation step. Pure functions of (state, rng); no DOM. The UI calls these and re-renders.
+// The Bar's rules (DESIGN.md §6, §7): calibration and machine quality, serving, machines, the
+// menu, crises, and the idle simulation step. Shifts live in shift.js, orders in orders.js.
+// Pure functions of (state, rng); no DOM. The UI calls these and re-renders.
 import { B } from '../balance.js';
-import { RECIPES, RECIPE_ORDER, CUSTOMERS, MACHINES, CRISES } from '../content/bar.js';
-import { PROBLEMS } from '../problems/registry.js';
+import { RECIPES, RECIPE_ORDER, MACHINES, CRISES } from '../content/bar.js';
 import { clamp } from '../lib/grading.js';
-
-const volume = PROBLEMS['unit-volume'];
+import { firmwareOrder, puristOrder } from './orders.js';
 
 // ---- small queries ---------------------------------------------------------------
 export const slotCount = s => s.menu.length;
@@ -18,116 +17,99 @@ export const onMenu = (s, rid) => s.menu.includes(rid);
 // A menu drink is making money right now.
 export const running = (s, rid) => onMenu(s, rid) && automated(s, rid) && !blocked(s, rid) && hasStock(s, rid);
 export const machinePeriod = (s, rid) => B.bar.machineSec * s.recipes[rid].speed;
+// Machine quality (DESIGN.md §6.2): a machine's drinks are worth as much as the hand-made runs it
+// learned from. quality = best average accuracy over N good runs in a row; this maps it to a share of
+// the drink's value, from qualityFloor (trained at the pass mark) to 1 (trained perfectly).
+export function qualityMult(q) {
+  const g = B.bar.goodPourAccuracy, f = B.bar.qualityFloor;
+  return f + (1 - f) * clamp((q - g) / (1 - g), 0, 1);
+}
+export const machineValue = (s, rid) => B.recipes[rid].value * qualityMult(s.recipes[rid].quality);
 export const incomePerSec = s => s.menu.filter(rid => rid && running(s, rid))
-  .reduce((a, rid) => a + B.recipes[rid].value / machinePeriod(s, rid), 0);
+  .reduce((a, rid) => a + machineValue(s, rid) / machinePeriod(s, rid), 0);
 
 export function log(s, text) {
   s.log.unshift({ t: s.time, text });
   s.log.length = Math.min(s.log.length, 40);
 }
 
-// Recipes a customer may order: unlocked and not automated yet (the seat is for what's new,
-// DESIGN.md §7.3). Empty when everything unlocked is automated.
-export const seatRecipes = s => RECIPE_ORDER.filter(rid => s.recipes[rid].unlocked && !automated(s, rid));
-// The newest of those, or null.
-export function frontier(s) { return seatRecipes(s).at(-1) ?? null; }
-// What the next customer orders: any of seatRecipes, the newest more likely, and not the same
-// drink as last time when there's a choice.
-export function pickRecipe(s, rng) {
-  let c = seatRecipes(s);
-  if (c.length > 1) c = c.filter(r => r !== s.seat.lastRid);
-  if (!c.length) return null;
-  const newest = frontier(s), w = c.map(r => (r === newest ? B.bar.newestWeight : 1));
-  let x = rng.float(0, w.reduce((a, b) => a + b, 0));
-  for (const [i, r] of c.entries()) { x -= w[i]; if (x < 0) return r; }
-  return c.at(-1);
-}
 export const goodPour = accuracy => accuracy >= B.bar.goodPourAccuracy;
 
-// ---- orders ------------------------------------------------------------------------
-const round5 = x => Math.max(5, Math.round(x / 5) * 5);
-
-function makeLines(rng, defs) {
-  const cap = B.bar.fillMax * B.bar.vessel.ml;
-  for (let attempt = 0; ; attempt++) {
-    const lines = defs.map(([ing, lo, hi, units]) => {
-      const p = volume.generate(rng, 1, { targetML: round5(rng.float(lo, hi)), units });
-      return { ing, amount: p.params.value, unit: p.params.from, ml: p.answer, p, poured: 0 };
-    });
-    if (lines.reduce((a, l) => a + l.ml, 0) <= cap || attempt > 50) return lines;
+// ---- hand-made drinks -----------------------------------------------------------------
+// A good hand-made run teaches the machine (DESIGN.md §6.2): it counts toward calibration, and the
+// best average over N runs in a row sets the machine's quality (it only ever goes up).
+export function recordRun(s, rid, accuracy) {
+  const r = s.recipes[rid], N = B.bar.calibrateRuns, was = calibrated(s, rid);
+  r.made++;
+  r.recent = [...r.recent, accuracy].slice(-N);
+  let improved = false;
+  if (r.recent.length >= N) {
+    const q = r.recent.reduce((a, b) => a + b, 0) / N;
+    if (q > r.quality + 1e-12) { improved = was && !!r.machine; r.quality = q; }
   }
+  return { calibratedNow: !was && calibrated(s, rid), improved };
 }
 
-export function makeOrder(s, rng) {
-  const o = s.crisis ? crisisOrder(s, rng) : drinkOrder(s, rng);
-  if (o) o.id = ++s.orderSeq;
-  return o;
-}
-function drinkOrder(s, rng) {
-  const rid = pickRecipe(s, rng);
-  if (!rid) return null;
-  return { kind: 'drink', rid, who: rng.pick(CUSTOMERS), lines: makeLines(rng, B.recipes[rid].lines), cur: 0 };
-}
-
-function crisisOrder(s, rng) {
-  const { id, rid } = s.crisis;
-  if (id === 'firmware') {
-    const ing = B.recipes[rid].lines[0][0];
-    const units = rng.shuffle([['cL'], ['L'], ['mL']]);
-    return { kind: 'crisis', crisis: id, rid, who: `the ${MACHINES[rid].toLowerCase()}`,
-      lines: makeLines(rng, units.map(u => [ing, 40, 90, u])), cur: 0 };
-  }
-  // The Purist: the blocked recipe, every line in fluid ounces.
-  return { kind: 'crisis', crisis: id, rid, who: 'the Purist',
-    lines: makeLines(rng, B.recipes[rid].lines.map(([ing, lo, hi]) => [ing, lo, hi, ['fl oz']])), cur: 0 };
-}
-
-// Can the seat's order be made right now? (A normal drink needs one serving of its stock.)
-export function orderBlockedBy(s, order) {
-  if (!order || order.kind !== 'drink' || hasStock(s, order.rid)) return null;
-  return stockItem(order.rid);
-}
-
-// ---- serving -----------------------------------------------------------------------
-// The tip: up to tipMax of the drink's value, scaled by accuracy (0–1) and speed.
-export function tipFor(value, accuracy, seconds, lines) {
-  const par = B.bar.tipParSecPerLine * lines;
-  const slow = clamp((seconds / par - 1) / (B.bar.tipSlowAtPar - 1), 0, 1);
-  const speed = 1 - slow * (1 - B.bar.tipSlowFloor);
+// The tip: up to tipMax of the drink's value, scaled by accuracy (0–1) and by how much of the
+// customer's patience was left (0–1).
+export function tipFor(value, accuracy, patienceLeft) {
+  const speed = B.bar.tipSlowFloor + (1 - B.bar.tipSlowFloor) * clamp(patienceLeft, 0, 1);
   return value * B.bar.tipMax * clamp(accuracy, 0, 1) * speed;
 }
 
-// Serve the seat's order. accuracy: average line accuracy (0–1); seconds: time spent pouring.
-export function serve(s, { accuracy, seconds }) {
-  const o = s.seat.order;
-  if (!o) return null;
-  const r = s.recipes[o.rid];
-  const value = B.recipes[o.rid].value;
-  const good = goodPour(accuracy);
-  const res = { rid: o.rid, kind: o.kind, crisis: o.crisis ?? null, accuracy, good, value: good ? value : 0, tip: 0, bonus: 0, calibratedNow: false };
-  const countsAsRun = o.kind === 'drink' || o.crisis === 'purist';
-  if (countsAsRun) {
-    const it = stockItem(o.rid);
-    if (it) s.stock[it] = Math.max(0, s.stock[it] - 1); // a sent-back drink still used its ingredients
+// Settle a hand-made drink. A good one pays (value + tip) × mult and teaches the machine; a bad
+// one is sent back and pays nothing. Either way it used one serving of stock.
+export function settleHand(s, rid, { accuracy, perfect = false, patienceLeft = 1, mult = 1 }) {
+  const value = B.recipes[rid].value, good = goodPour(accuracy);
+  const it = stockItem(rid);
+  if (it) s.stock[it] = Math.max(0, s.stock[it] - 1);
+  const res = { rid, kind: 'drink', accuracy, perfect: good && perfect, good, value: 0, tip: 0, bonus: 0, mult, calibratedNow: false, improved: false };
+  if (good) {
+    res.value = value; res.tip = tipFor(value, accuracy, patienceLeft);
+    Object.assign(res, recordRun(s, rid, accuracy));
   }
-  if (countsAsRun && good) {
-    res.tip = tipFor(value, accuracy, seconds, o.lines.length);
-    const was = calibrated(s, o.rid);
-    r.made++;
-    res.calibratedNow = !was && calibrated(s, o.rid);
-  }
-  if (o.kind === 'crisis' && good) {
-    if (o.crisis === 'firmware') { r.speed *= B.crisis.firmwareSpeedup; res.value = 0; }
-    if (o.crisis === 'purist') res.bonus = value * B.crisis.puristTipMult;
-    endCrisis(s);
-  }
-  res.pay = res.value + res.tip + res.bonus;
+  res.pay = good ? (res.value + res.tip) * mult : 0;
   s.money += res.pay;
   s.stats.handServed++; s.stats.handEarned += res.pay;
-  if (o.kind === 'drink') s.seat.lastRid = o.rid;
-  s.seat.order = null; // a failed crisis comes back with new numbers (s.crisis is still set)
-  s.seat.readyAt = s.time + B.bar.customerDelaySec;
   return res;
+}
+
+// Retraining: while on, counter orders for this drink come to you instead of its machine, so new
+// runs can raise its quality.
+export function setTraining(s, rid, on) {
+  if (!automated(s, rid)) return false;
+  s.recipes[rid].training = !!on;
+  return true;
+}
+
+// Serve the crisis task at the seat (outside shifts). A good pour resolves it with its reward; a
+// bad one brings it back with new numbers.
+export function serveCrisis(s, { accuracy, perfect = false }) {
+  const o = s.seat.order;
+  if (!o || !s.crisis) return null;
+  const good = goodPour(accuracy);
+  const res = { rid: o.rid, kind: 'crisis', crisis: o.crisis, accuracy, perfect: good && perfect, good, value: 0, tip: 0, bonus: 0, mult: 1 };
+  if (good) {
+    if (o.crisis === 'firmware') s.recipes[o.rid].speed *= B.crisis.firmwareSpeedup;
+    if (o.crisis === 'purist') {
+      const it = stockItem(o.rid);
+      if (it) s.stock[it] = Math.max(0, s.stock[it] - 1);
+      res.value = B.recipes[o.rid].value; res.bonus = res.value * B.crisis.puristTipMult;
+    }
+    endCrisis(s);
+  }
+  res.pay = res.value + res.bonus;
+  s.money += res.pay;
+  s.seat.order = null; // a failed task comes back with new numbers (s.crisis is still set)
+  return res;
+}
+
+function crisisSeatOrder(s, rng) {
+  const { id, rid } = s.crisis;
+  const o = id === 'firmware' ? firmwareOrder(rid, rng) : puristOrder(rid, rng);
+  o.crisis = id; o.who = id === 'firmware' ? `the ${MACHINES[rid].toLowerCase()}` : 'the Purist';
+  o.id = ++s.orderSeq;
+  return o;
 }
 
 // ---- buying ------------------------------------------------------------------------
@@ -192,9 +174,7 @@ export function startCrisis(s, rng, id = null) {
   // The Purist orders in fluid ounces, so he only turns up once the player has met them (Ration Fizz).
   const puristOk = s.recipes.fizz.made > 0;
   s.crisis = { id: id ?? (puristOk && rng.chance(0.5) ? 'purist' : 'firmware'), rid };
-  // Take over the seat unless an order is already being poured.
-  const o = s.seat.order;
-  if (o && o.kind === 'drink' && o.cur === 0 && o.lines.every(l => l.poured === 0)) s.seat.order = null;
+  s.seat.order = null;
   s.nextCrisisAt = null;
   log(s, `⚠ Crisis: ${CRISES[s.crisis.id].name} (${MACHINES[rid]} offline).`);
   return true;
@@ -224,7 +204,7 @@ function produce(s, dt) {
     if (it) n = Math.min(n, Math.floor(s.stock[it]));
     if (n > 0) {
       if (it) s.stock[it] -= n;
-      const earned = n * B.recipes[rid].value;
+      const earned = n * machineValue(s, rid);
       s.money += earned;
       s.stats.menuServed += n; s.stats.menuEarned += earned;
       prog -= n * period;
@@ -246,7 +226,7 @@ export function simulate(s, dt, rng) {
       if (!startCrisis(s, rng)) s.nextCrisisAt = null;
     }
   }
-  if (!s.seat.order && s.time >= s.seat.readyAt) s.seat.order = makeOrder(s, rng);
+  if (s.crisis && !s.seat.order) s.seat.order = crisisSeatOrder(s, rng);
 }
 
 export { RECIPE_ORDER };

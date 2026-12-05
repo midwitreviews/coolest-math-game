@@ -1,38 +1,62 @@
 // Every tunable number lives here. No magic numbers in game code.
 // Game numbers are first guesses for the milestone 2 prototype: tune them by playing.
 export const B = {
-  save: { key: 'station-save-v1', everySec: 5 },
+  save: { key: 'station-save-v2', everySec: 5 },
   tickMs: 250,                 // live simulation step
 
   // ---- The Bar (DESIGN.md §7) ----------------------------------------
   bar: {
     startMoney: 0,
-    vessel: { ml: 300, pour: 50, trickle: 8, tick: 10, major: 50 }, // mL, mL/s, mL/s, mL, mL
+    pourSecToFill: 6,          // holding POUR fills an empty vessel in this many seconds
+    trickleSecToFill: 40,      // ...and TRICKLE in this many
     fillMax: 0.85,             // an order's lines add up to at most this share of the vessel
-    tipMax: 0.25,              // best possible tip, as a share of the drink's value
-    tipParSecPerLine: 6,       // at or under this many seconds per line, the speed part of the tip is full
-    tipSlowFloor: 0.4,         // a slow but accurate pour still earns this share of the tip
-    tipSlowAtPar: 3,           // ...reached at this many × par
-    calibrateRuns: 3,          // N: good hand-made runs a machine needs before it runs (DESIGN.md §6.2)
+    lineTol: 0.15,             // relative error at which a line's accuracy reaches 0
+    perfectErr: 0.02,          // a line within this relative error is "perfect"
     goodPourAccuracy: 0.7,     // a drink at or above this average accuracy is paid for and counts toward
                                // calibration; below it the customer sends it back (pays nothing). 0.7 ≈ 4.5% off.
-    newestWeight: 2,           // the seat picks among unautomated recipes; the newest is this many times as likely
-    customerDelaySec: 1,       // pause between one customer leaving and the next sitting down
-    machineSec: 6,             // a machine makes one drink every this many seconds
+    tipMax: 0.25,              // best possible tip, as a share of the drink's value
+    tipSlowFloor: 0.4,         // a drink served just before the customer gives up still earns this share of the tip
+    calibrateRuns: 3,          // N: good hand-made runs a machine needs before it runs (DESIGN.md §6.2)
+    qualityFloor: 0.5,         // machine quality: a machine trained at exactly goodPourAccuracy makes drinks worth
+                               // this share of the value; trained at 100% accuracy, the full value (linear between)
+    newestWeight: 2,           // in a shift, the newest recipe is this many times as likely to be ordered
+    machineSec: 6,             // idle: a menu machine makes one drink every this many seconds
     startSlots: 2,             // menu slots at the start
   },
 
-  // Recipes. value: $ per drink (hand-made drinks add a tip); unlock: $ for the recipe card
-  // (0 = known from the start); machine: $ for its machine. lines: [ingredient, min mL, max mL,
-  // units the recipe may write that line in]. Names and colours live in src/content/bar.js.
+  // Shifts (DESIGN.md §7.4): an optional rush at the counter.
+  shift: {
+    sec: 90,                   // doors open this long; customers already seated can still be served after
+    seats: 3,                  // customers at the counter at once
+    firstAfterSec: 0.5,        // the first customer sits down after this long
+    arriveSec: [4, 9],         // then one every this many seconds (random), while a seat is free
+    patienceBase: 30,          // a customer waits this many seconds...
+    patiencePerLine: 12,       // ...plus this many per line to pour
+    machineSec: 3.5,           // a machine pours one counter order in this many seconds (× its speed)
+    streakStep: 0.1,           // each customer served in a row adds this to the pay multiplier...
+    streakMax: 2,              // ...up to this
+  },
+
+  // Vessels (DESIGN.md §7.2): what a drink is poured into, and what its markings are in.
+  // ml: capacity; unit: the markings and readout; tick/major: marking spacing in that unit.
+  vessels: {
+    glass: { ml: 300, unit: 'mL', tick: 10, major: 50 },
+    mug: { ml: 350, unit: 'cL', tick: 1, major: 5 },
+    tumbler: { ml: 12 * 29.5735, unit: 'fl oz', tick: 0.5, major: 2 },
+  },
+
+  // Recipes (DESIGN.md §7.2). value: $ per drink (hand-made drinks add a tip); unlock: $ for the recipe
+  // card (0 = known from the start); machine: $ for its machine. Each recipe teaches its own move;
+  // the ranges below shape its orders (see src/game/orders.js). Names live in src/content/bar.js.
   recipes: {
-    water: { value: 1, unlock: 0, machine: 8, lines: [['water', 150, 250, ['mL']]] },
-    coffee: { value: 3, unlock: 8, needs: 'glasses', machine: 45,
-      lines: [['hot water', 140, 200, ['cL']], ['coffee concentrate', 20, 40, ['mL', 'cL']]] },
-    juice: { value: 5, unlock: 40, machine: 120,
-      lines: [['juice concentrate', 30, 60, ['cL', 'mL']], ['water', 100, 180, ['L']]] },
-    fizz: { value: 8, unlock: 150, machine: 300,
-      lines: [['ration syrup', 30, 60, ['fl oz']], ['soda water', 110, 170, ['fl oz', 'cup']]] },
+    water: { value: 1, unlock: 0, machine: 8, vessel: 'glass',
+      ml: [120, 250, 10], fractionChance: 0.5, fractions: [[1, 3], [1, 2], [2, 3], [3, 4]] },
+    coffee: { value: 3, unlock: 8, needs: 'glasses', machine: 45, vessel: 'mug',
+      concParts: [1, 2], waterParts: [3, 6], partCL: [2, 7], minTotalCL: 16 },
+    juice: { value: 5, unlock: 40, machine: 120, vessel: 'glass',
+      strength: [3, 6], concML: [30, 60, 5], minML: 150, litreChance: 0.5 },
+    fizz: { value: 8, unlock: 150, machine: 300, vessel: 'tumbler',
+      syrupCL: [2, 6], sodaML: [150, 220, 10] },
   },
   // Ingredient stock: what a drink uses up (water is free). pack: servings per purchase, cost: $,
   // starter: free servings that come with learning the recipe.
@@ -55,6 +79,8 @@ export const B = {
     gapGrowth: 1.5,            // ...that grows by this factor after each crisis
     firmwareSpeedup: 0.85,     // Firmware Update reward: that machine's period × this
     puristTipMult: 8,          // The Purist pays this many drinks' worth on top
+    sampleML: [40, 80, 5],     // Firmware Update: each calibration sample's size
+    puristFlOz: [1, 4, 0.5],   // The Purist: each line, in fl oz (one-line drinks get twice this)
   },
 
   // ---- Answer grading -----------------------------------------------

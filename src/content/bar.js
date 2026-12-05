@@ -1,10 +1,15 @@
 // Names, icons and colours for the Bar. Numbers live in B.recipes / B.stock / B.shop.
 export const RECIPES = {
-  water: { name: 'Station Water', icon: '💧', blurb: 'Recycled, filtered, mostly fine.' },
-  coffee: { name: 'Instant Coffee', icon: '☕', blurb: 'Hot water and a shot of concentrate. The recipe card is in centilitres.' },
-  juice: { name: 'Synth Juice', icon: '🧃', blurb: 'Concentrate, topped up with water. Some of it is written in litres.' },
-  fizz: { name: 'Ration Fizz', icon: '🥤', blurb: 'From an old Earth ration manual: everything is in fluid ounces and cups.' },
+  water: { name: 'Station Water', icon: '💧', blurb: 'Recycled, filtered, mostly fine. Read the glass.' },
+  coffee: { name: 'Instant Coffee', icon: '☕', blurb: 'Concentrate and hot water in parts: "1 to 4, 25 cL". The mug is marked in centilitres.' },
+  juice: { name: 'Synth Juice', icon: '🧃', blurb: 'Concentrate at so-many times strength, watered down to a size the customer names.' },
+  fizz: { name: 'Ration Fizz', icon: '🥤', blurb: 'A metric recipe, poured into an old Earth tumbler marked in fluid ounces.' },
 };
+// Ingredients of each recipe, in pouring order.
+export const INGREDIENTS = {
+  water: ['water'], coffee: ['coffee concentrate', 'hot water'], juice: ['juice concentrate', 'water'], fizz: ['ration syrup', 'soda water'],
+};
+export const VESSELS = { glass: 'glass', mug: 'mug', tumbler: 'tumbler' };
 export const RECIPE_ORDER = ['water', 'coffee', 'juice', 'fizz'];
 
 export const COLOURS = {
@@ -22,7 +27,7 @@ export const MACHINES = {
   water: 'Water dispenser', coffee: 'Coffee maker', juice: 'Juice mixer', fizz: 'Fizz fountain',
 };
 
-// Customers at the seat. Purely flavour.
+// Customers at the counter. Purely flavour.
 export const CUSTOMERS = ['a tired engineer', 'a botanist (no plants yet)', 'a cargo tech', 'a lost tourist', 'the night janitor',
   'a medic on break', 'a very quiet miner', 'someone in a spacesuit', 'a security officer, off duty', 'the station accountant'];
 
@@ -40,4 +45,12 @@ export const CRISES = {
     task: 'Hand-pour his order. Every line is in fluid ounces.',
     reward: 'He pays like it\'s 2150.',
   },
+};
+
+// One-line reactions after a hand-made drink (DESIGN.md §7.4). Purely flavour.
+export const REACTIONS = {
+  perfect: ['"…That\'s exactly right. How?"', '"Perfect. I\'m telling everyone."', '"You could calibrate machines with that pour."', '"Chef\'s kiss. Bartender\'s kiss?"'],
+  good: ['"Nice, thanks."', '"That hits the spot."', '"Good stuff."', '"Cheers."', '"Better than the last station."'],
+  bad: ['"This is… not what I ordered."', '"Did you measure that with your eyes closed?"', '"I\'ll pass."', '"Try again, maybe?"'],
+  walkout: ['got tired of waiting and left.', 'gave up and went back to work.', 'wandered off muttering.', 'left for the vending machine.'],
 };
